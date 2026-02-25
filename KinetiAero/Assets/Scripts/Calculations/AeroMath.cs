@@ -54,14 +54,14 @@ public static class AeroMath
     }
 
     /// <summary>
-    /// Gets drag coefficient of an object based on its lift coefficient, aspect ratio, and Oswald efficiency number.
+    /// Gets induced drag coefficient of an object based on its lift coefficient, aspect ratio, and Oswald efficiency number.
     /// Uses formula Cd = CL^2 / (pi * AR * oswaldEfficiency).
     /// </summary>
     /// <param name="liftCoefficient">Lift coefficient of the object.</param>
     /// <param name="aspectRatio">Aspect ratio of the wing</param>
     /// <param name="oswaldEfficiency"></param>
     /// <returns></returns>
-    public static float DragCoefficient(float liftCoefficient, float aspectRatio, float oswaldEfficiency)
+    public static float InducedDragCoefficient(float liftCoefficient, float aspectRatio, float oswaldEfficiency)
     {
         return (liftCoefficient * liftCoefficient) / (Mathf.PI * aspectRatio * oswaldEfficiency);
     }
@@ -95,28 +95,46 @@ public static class AeroMath
     /// Gets parasitic drag force (N) based on velocity, air density, surface area, and drag coefficient using
     /// the standard formula L = 0.5 * ρ * v^2 * A * Cd.
     /// </summary>
-    /// <param name="velocity">Velocity of the object.</param>
-    /// <param name="airDensity">Air density at object altitude (might need to use atmospheric density method).</param>
+    /// <param name="dynamicPressure">Dynamic pressure on the object in Pa (use dynamic pressure method).</param>
     /// <param name="surfaceArea">Surface area of the object.</param>
-    /// <param name="dragCoefficient">Drag coefficient of the object</param>
+    /// <param name="parasiticDragCoefficient">Parasitic drag coefficient of the object</param>
     /// <returns>Parasitic drag force on the object in Newtons.</returns>
-    public static float ParasiticDrag(float velocity, float airDensity, float surfaceArea, float dragCoefficient)
+    public static float ParasiticDrag(float dynamicPressure, float surfaceArea, float parasiticDragCoefficient)
     {
-        return 0.5f * airDensity * velocity * velocity * surfaceArea * dragCoefficient;
+        return dynamicPressure * surfaceArea * parasiticDragCoefficient;
     }
 
     /// <summary>
     /// Calculates induced drag of a wing (N). This is the drag created as a result of lift produced by the wing.
     /// Calculated with 0.5 * air density * velocity^2 * wing area * drag coefficient.
     /// </summary>
-    /// <param name="dragCoefficient">Drag coefficient of the wing.</param>
-    /// <param name="airDensity">Air density in kg/m^3.</param>
-    /// <param name="velocity">Velocity of the wing in m/s.</param>
-    /// <param name="wingArea">Area of the wing in m^2.</param>
+    /// <param name="dynamicPressure">Dynamic pressure on the object in Pa (use dynamic pressure method).</param>
+    /// <param name="surfaceArea">Area of the wing in m^2.</param>
+    /// <param name="inducedDragCoefficient">Induced drag coefficient of the wing (use induced drag coefficient method).</param>
     /// <returns>Induced drag produced by the wing in Newtons.</returns>
-    public static float InducedDrag(float dragCoefficient, float airDensity, float velocity, float wingArea)
+    public static float InducedDrag(float dynamicPressure, float surfaceArea, float inducedDragCoefficient)
     {
-        return 0.5f * airDensity * velocity * velocity * wingArea * dragCoefficient;
+        return dynamicPressure * surfaceArea * inducedDragCoefficient;
+    }
+
+    /// <summary>
+    /// Gets sum of parasitic and induced drag (N).
+    /// </summary>
+    /// <param name="dynamicPressure">Dynamic pressure on the object in Pa (use dynamic pressure method).</param>
+    /// <param name="surfaceArea">Area of the wing in m^2.</param>
+    /// <param name="liftCoefficient">Lift coefficient of the object.</param>
+    /// <param name="aspectRatio">Aspect ratio of the wing</param>
+    /// <param name="oswaldEfficiency"></param>
+    /// <param name="parasiticDragCoefficient">Parasitic drag coefficient of the wing.</param>
+    /// <returns>Drag force that should be applied to the object in Newtons.</returns>
+    public static float Drag(float dynamicPressure, float surfaceArea, float liftCoefficient, float aspectRatio, float oswaldEfficiency, float parasiticDragCoefficient)
+    {
+        float parasiticDrag = ParasiticDrag(dynamicPressure, surfaceArea, parasiticDragCoefficient);
+
+        float inducedDragCoefficient = InducedDragCoefficient(liftCoefficient, aspectRatio, oswaldEfficiency);
+        float inducedDrag = InducedDrag(dynamicPressure, surfaceArea, inducedDragCoefficient);
+
+        return parasiticDrag + inducedDrag;
     }
 
     /// <summary>

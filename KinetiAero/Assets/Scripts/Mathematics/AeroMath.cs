@@ -12,7 +12,14 @@ namespace Assets.Scripts.Mathematics
         /// <summary>
         /// Earth's gravitational constant in m/s^2
         /// </summary>
-        public const float STANDARD_GRAVITY = 9.80665f;
+        public const float GRAVITATIONAL_ACCELERATION = 9.80665f;
+
+        /// <summary>
+        /// The adiabatic index is the ratio of a gas's heat capacity at constant pressure to
+        /// it's heat capacity at constant volume. It is also called the heat capacity ratio, 
+        /// ratio of specific heats, or Laplace's coefficient.
+        /// </summary>
+        public const float ADIABATIC_INDEX = 1.4f;
 
         /// <summary>
         /// Atmospheric density at sea level in kg/m^3
@@ -20,32 +27,104 @@ namespace Assets.Scripts.Mathematics
         public const float SEA_LEVEL_ATMOSPHERIC_DENSITY = 1.225f;
 
         /// <summary>
-        /// Scale height of air density in the atmosphere. Measured in meters.
+        /// Atmospheric pressure at sea level in Pascals (Pa).
         /// </summary>
-        public const float SCALE_HEIGHT = 8500f;
+        public const float SEA_LEVEL_PRESSURE = 101325f;
 
         /// <summary>
-        /// Speed of sound at sea level in m/s.
+        /// Standard temperature at sea level in Kelvin (K).
         /// </summary>
-        public const float SPEED_OF_SOUND = 343.2f;
+        public const float SEA_LEVEL_TEMPERATURE = 288.15f;
 
         /// <summary>
-        /// Amount that speed of sound decreases by for every meter of altitude gained in m/s.
+        /// Approximation for how much temperature decreases by per meter of altitude gained. Measured in K/m.
         /// </summary>
-        public const float LINEAR_LAPSE_RATE = 0.004f;
+        public const float TEMPERATURE_LAPSE_RATE = 0.0065f;
+
+        /// <summary>
+        /// The molar mass of dry air in kg/mol.
+        /// </summary>
+        public const float MOLAR_MASS_AIR = 0.0289644f;
+
+        /// <summary>
+        /// The universal gas constant in Joules per Kelvin per mole (J/K/m).
+        /// </summary>
+        public const float UNIVERSAL_GAS_CONSTANT = 8.31445f;
+
+        /// <summary>
+        /// Represents the specific gas constant of air as the quotient of the universal gas constant and dry air's molar mass.
+        /// </summary>
+        public const float AIR_SPECIFIC_GAS_CONSTANT = UNIVERSAL_GAS_CONSTANT / MOLAR_MASS_AIR;
+
+        /// <summary>
+        /// Exponent used in the pressure equation (gM/RL).
+        /// </summary>
+        public const float PRESSURE_EXPONENT = (GRAVITATIONAL_ACCELERATION * MOLAR_MASS_AIR) / (UNIVERSAL_GAS_CONSTANT * TEMPERATURE_LAPSE_RATE);
+
+        
 
         #endregion
 
         #region Atmosphere & Environment
 
         /// <summary>
-        /// Gets the atmospheric density at a given altitude using an exponential decay model.
+        /// Calculates temperature delta in Kelvin (K). This is an approximation for how much temperature
+        /// has decreased by after gaining a certain amount of altitude. It is calculated by lapse rate * altitude.
         /// </summary>
-        /// <param name="altitude">Current altitude of the object.</param>
-        /// <returns>Atmospheric density (kg/m^3).</returns>
+        /// <remarks>
+        /// This is used to calculate temperature and pressure.
+        /// </remarks>
+        /// <param name="altitude">Current altitude (m).</param>
+        /// <returns>Temperature delta in Kelvin (K).</returns>
+        public static float TemperatureDelta(float altitude)
+        {
+            return TEMPERATURE_LAPSE_RATE * altitude;
+        }
+
+        /// <summary>
+        /// Calculates the temperature (K) at a given altitude.
+        /// </summary>
+        /// <remarks>
+        /// Uses an approximation involving temperature lapse rate for the purposes of the simulation.
+        /// </remarks>
+        /// <param name="altitude">Current altitude in meters (m).</param>
+        /// <returns>Temperature at the current altitude in Kelvin (K).</returns>
+        public static float Temperature(float altitude)
+        {
+            float temp = SEA_LEVEL_TEMPERATURE - TemperatureDelta(altitude);
+            return Mathf.Max(temp, 0.1f); // Since this is in Kelvin keep temperature above absolute zero
+        }
+
+        /// <summary>
+        /// Returns the current static pressure (Pa) at a specific altitude.
+        /// </summary>
+        /// <remarks>
+        /// Uses an approximation for temperature involving a temperature lapse rate.
+        /// </remarks>
+        /// <param name="altitude">Current altitude in meters (m).</param>
+        /// <returns>Current pressure in Pascals (Pa).</returns>
+        public static float Pressure(float altitude)
+        {
+            float baseValue = 1 - (TemperatureDelta(altitude) / (SEA_LEVEL_TEMPERATURE));
+            baseValue = Mathf.Max(baseValue, 0f);
+
+            return SEA_LEVEL_PRESSURE * Mathf.Pow(baseValue, PRESSURE_EXPONENT);
+        }
+
+        /// <summary>
+        /// Calculates atmospheric density (kg/m^3) using altitude.
+        /// </summary>
+        /// <remarks>
+        /// This calculates the density using the pressure and temperature methods.
+        /// </remarks>
+        /// <param name="altitude">Current altitude in meters (m).</param>
+        /// <returns>Current atmospheric density in kilograms per meter cubed.</returns>
         public static float AtmosphericDensity(float altitude)
         {
-            return SEA_LEVEL_ATMOSPHERIC_DENSITY * Mathf.Exp(-altitude / SCALE_HEIGHT);
+            float pressure = Pressure(altitude);
+            float temperature = Temperature(altitude);
+
+            return pressure / (AIR_SPECIFIC_GAS_CONSTANT * temperature);
         }
 
         /// <summary>
@@ -55,10 +134,11 @@ namespace Assets.Scripts.Mathematics
         /// <returns>Speed of sound at current aircraft altitude in meters per second.</returns>
         public static float SpeedOfSound(float altitude)
         {
-            return SPEED_OF_SOUND - (LINEAR_LAPSE_RATE * altitude);
+            float temperature = Temperature(altitude);
+            return Mathf.Sqrt(ADIABATIC_INDEX * AIR_SPECIFIC_GAS_CONSTANT * temperature);
         }
 
-        /// <summary>
+        /// <summary>   
         /// Calculates the mach number based on velocity and current speed of sound.
         /// </summary>
         /// <param name="velocity">Velocity of the aircraft.</param>
@@ -77,11 +157,11 @@ namespace Assets.Scripts.Mathematics
         /// Calculates the area of a wing using its span and chord length.
         /// </summary>
         /// <param name="wingSpan">The distance from one wingtip to the other in meters. Must be greater than zero.</param>
-        /// <param name="wingChord">The width of the wing at its widest point in meters. Must be greater than zero.</param>
+        /// <param name="meanAerodynamicChord">The MAC of the wing in meters. Must be greater than zero.</param>
         /// <returns>Wing area in meters^2.</returns>
-        public static float Area(float wingSpan, float wingChord)
+        public static float Area(float wingSpan, float meanAerodynamicChord)
         {
-            return wingSpan * wingChord;
+            return wingSpan * meanAerodynamicChord;
         }
 
         /// <summary>
@@ -104,7 +184,8 @@ namespace Assets.Scripts.Mathematics
         /// <returns>Velocity of air flowing over the wing.</returns>
         public static float WingsweepVelocity(float velocity, float wingsweepAngle)
         {
-            return velocity * Mathf.Cos(wingsweepAngle * Mathf.Deg2Rad);
+            float cosSweep = Mathf.Cos(wingsweepAngle * Mathf.Deg2Rad);
+            return velocity * cosSweep * cosSweep;
         }
 
         #endregion

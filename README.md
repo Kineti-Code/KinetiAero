@@ -8,22 +8,26 @@ My personal goal with this project is to bridge the gap between my game developm
 ## SI Units
 
 | Property | Symbol | Unit |
-| --- | --- | --- |
-| Distance | _d_ | Meters (m) |
-| Mass | _m_ | Kilograms (kg) |
-| Time | _t_ | Seconds (s) |
-| Velocity | _v_ | Meters per second (m/s) |
-| Force | _f_ | Newtons (N) |
-| Area | _S_ | Square meters (m^2) |
-| Density | rho (_p_) | Kilograms per cubic meter (kg/m^3) |
-| Pressure | _P_ | Pascals (Pa) |
+| :--- | :---: | :--- |
+| **Distance** | $\mathbf{d}$ | Meters (m) |
+| **Mass** | $\mathbf{m}$ | Kilograms (kg) |
+| **Time** | $\mathbf{t}$ | Seconds (s) |
+| **Temperature** | $\mathbf{T}$ | Kelvin (K) |
+| **Velocity** | $\mathbf{v}$ | Meters per second (m/s) |
+| **Force** | $\mathbf{f}$ | Newtons (N) |
+| **Area** | $\mathbf{S}$ | Square meters (m²) |
+| **Density** | $\mathbf{\rho}$ | Kilograms per cubic meter (kg/m³) |
+| **Pressure** | $\mathbf{P}$ | Pascals (Pa) |
 
 ## Constants
 
 | Constant | Symbol | Value | Description |
-| --- | --- | --- | --- |
-| Gravity | _g_ | 9.80665 m/s^2 | Gravitational acceleration on Earth |
-| Sea Level Air Density | _p_0_ | 1.225 kg/m^3 | Air Density at sea level |
-| Scale Height | H | 8500 m | Scale height for air density in the atmosphere. Used to approximate air density at varying altitudes. |
-| Sea Level Speed of Sound | _c_0_ | 343.2 m/s | Speed of sound at sea level |
-| Linear Lapse Rate | L | 0.004 m/s | Amount speed of sound decreases by per meter of altitude gained. Used to approximate speed of sound using only altitude for simplicity. |
+| :--- | :---: | :--- | :--- |
+| **Gravitational Acceleration** | $g$ | $9.80665 \text{ m/s}^2$ | Earth's gravitational constant in $m/s^2$. |
+| **Adiabatic Index** | $\gamma$ | $1.4$ | Ratio of a gas's heat capacity at constant pressure to its heat capacity at constant volume. |
+| **Sea Level Density** | $\rho_0$ | $1.225 \text{ kg/m}^3$ | Atmospheric density at sea level. |
+| **Sea Level Pressure** | $P_0$ | $101325 \text{ Pa}$ | Atmospheric pressure at sea level in Pascals. |
+| **Sea Level Temperature** | $T_0$ | $288.15 \text{ K}$ | Standard temperature at sea level in Kelvin ($15^\circ\text{C}$). |
+| **Temperature Lapse Rate** | $L$ | $0.0065 \text{ K/m}$ | Approximation for how much temperature decreases per meter of altitude gained. |
+| **Molar Mass of Air** | $M$ | $0.0289644 \text{ kg/mol}$ | The molar mass of dry air. |
+| **Universal Gas Constant** | $R$ | $8.31445 \text{ J/(K}\cdot\text{mol)}$ | The universal gas constant used in the Ideal Gas Law. |

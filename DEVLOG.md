@@ -11,6 +11,13 @@
 
 ## Log
 
+## 2/26/2026
+
+**Goal**: Create aerofoil script.
+**Description**: Created test version of aerofoil script to understand general code flow and test different cases.
+**Status**: In Progress
+**To-do**: Optimize code flow for greater efficiency in full aircraft simulations. Find better way to populate data.
+
 ## 2/25/2026
 
 **Goal**: Initialize project, setup physics calculations.  

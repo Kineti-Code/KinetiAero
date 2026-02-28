@@ -15,6 +15,11 @@ namespace Assets.Scripts.Mathematics
         public const float GRAVITATIONAL_ACCELERATION = 9.80665f;
 
         /// <summary>
+        /// Vector representation of the force of gravity.
+        /// </summary>
+        public static Vector3 GRAVITY_FORCE = GRAVITATIONAL_ACCELERATION * Vector3.down;
+
+        /// <summary>
         /// The adiabatic index is the ratio of a gas's heat capacity at constant pressure to
         /// it's heat capacity at constant volume. It is also called the heat capacity ratio, 
         /// ratio of specific heats, or Laplace's coefficient.
@@ -89,7 +94,7 @@ namespace Assets.Scripts.Mathematics
         /// </remarks>
         /// <param name="altitude">Current altitude in meters (m).</param>
         /// <returns>Temperature at the current altitude in Kelvin (K).</returns>
-        public static float Temperature(float altitude)
+        private static float Temperature(float altitude)
         {
             float temp = SEA_LEVEL_TEMPERATURE - TemperatureDelta(altitude);
             return Mathf.Max(temp, 0.1f); // Since this is in Kelvin keep temperature above absolute zero
@@ -103,7 +108,7 @@ namespace Assets.Scripts.Mathematics
         /// </remarks>
         /// <param name="altitude">Current altitude in meters (m).</param>
         /// <returns>Current pressure in Pascals (Pa).</returns>
-        public static float Pressure(float altitude)
+        private static float Pressure(float altitude)
         {
             float baseValue = 1 - (TemperatureDelta(altitude) / (SEA_LEVEL_TEMPERATURE));
             baseValue = Mathf.Max(baseValue, 0f);
@@ -147,6 +152,34 @@ namespace Assets.Scripts.Mathematics
         public static float MachNumber(float velocity, float speedOfSound)
         {
             return velocity / speedOfSound;
+        }
+
+        /// <summary>
+        /// Calculates the critical mach number of an aircraft based on current lift production and wing dimensions.
+        /// Also includes an offset to tweak the final critical mach. This is based on thickness-ratio scaling and the Prandtl-Glauert effect.
+        /// </summary>
+        /// <param name="thicknessRatio">
+        /// Thickness ratio of the wing. This is the maximum wing thickness divided by the wing chord at the area with the maximum thickness times 100.
+        /// It can also be calculated using the thickness ratio method.
+        /// </param>
+        /// <param name="liftCoefficient">Lift coefficient of the aerofoil.</param>
+        /// <param name="wingSweepAngle">Wing sweep angle in degrees.</param>
+        /// <param name="offset">Optional offset that is added to the final critical mach number before being returned.</param>
+        /// <returns>Critical mach number of the aircraft.</returns>
+        public static float CriticalMach(float thicknessRatio, float liftCoefficient, float wingSweepAngle, float offset)
+        {
+            float baseMcrit = 0.9f - (thicknessRatio * 1.8f);
+
+            // When the wing makes more lift air moves faster so it reaches mach 1 earlier
+            float liftPenalty = Mathf.Abs(liftCoefficient) * 0.1f;
+
+            float mCritStraight = baseMcrit - liftPenalty;
+
+            float cosSweep = Mathf.Max(Mathf.Cos(wingSweepAngle * Mathf.Deg2Rad), 0.1f);
+            float mCrit = mCritStraight / Mathf.Sqrt(cosSweep);
+
+            // Safety clamp because basically no airfoil will have critical mach number not between these two values
+            return Mathf.Clamp(mCrit, 0.3f, 0.9f) + offset;
         }
 
         #endregion
@@ -239,10 +272,24 @@ namespace Assets.Scripts.Mathematics
         /// <param name="liftCoefficient">Lift coefficient of the object.</param>
         /// <param name="aspectRatio">Aspect ratio of the wing</param>
         /// <param name="oswaldEfficiency"></param>
-        /// <returns></returns>
+        /// <returns>The induced drag coefficient (C_Di).</returns>
         public static float InducedDragCoefficient(float liftCoefficient, float aspectRatio, float oswaldEfficiency)
         {
             return (liftCoefficient * liftCoefficient) / (Mathf.PI * aspectRatio * oswaldEfficiency);
+        }
+
+        /// <summary>
+        /// Calculates wave drag coefficient of an object based on it's current mach number and the critical mach.
+        /// </summary>
+        /// <param name="machNumber">How fast the object is going relative to the local speed of sound.</param>
+        /// <param name="criticalMach">Threshold where air flow over the wing exceeds Mach 1.</param>
+        /// <returns>The wave drag coefficient.</returns>
+        public static float WaveDragCoefficient(float machNumber, float criticalMach)
+        {
+            if (machNumber < criticalMach) return 0f;
+
+            float mDiff = machNumber - criticalMach;
+            return 20f * Mathf.Pow(mDiff, 4);
         }
 
         /// <summary>
@@ -287,7 +334,7 @@ namespace Assets.Scripts.Mathematics
         }
 
         /// <summary>
-        /// Gets parasitic drag force (N) based on dynamic pressure, surface area, and drag coefficient using
+        /// Gets parasitic drag force (N) based on dynamic pressure, surface area, and parasitic drag coefficient using
         /// the standard formula L = 0.5 * ρ * v^2 * A * Cd.
         /// </summary>
         /// <param name="dynamicPressure">Dynamic pressure on the object in Pa (use dynamic pressure method).</param>
@@ -301,7 +348,7 @@ namespace Assets.Scripts.Mathematics
 
         /// <summary>
         /// Calculates induced drag of a wing (N). This is the drag created as a result of lift produced by the wing.
-        /// Calculated with 0.5 * air density * velocity^2 * wing area * drag coefficient.
+        /// Calculated with 0.5 * air density * velocity^2 * wing area * induced drag coefficient.
         /// </summary>
         /// <param name="dynamicPressure">Dynamic pressure on the object in Pa (use dynamic pressure method).</param>
         /// <param name="surfaceArea">Area of the wing in m^2.</param>
@@ -313,23 +360,15 @@ namespace Assets.Scripts.Mathematics
         }
 
         /// <summary>
-        /// Gets sum of parasitic and induced drag (N).
+        /// Calculates wave drag (N) produced as air over a wing approaches the speed of sound. Calculated by 0.5 * air density * velocity^2 * wing area * waveDragCoefficient.
         /// </summary>
-        /// <param name="dynamicPressure">Dynamic pressure on the object in Pa (use dynamic pressure method).</param>
-        /// <param name="surfaceArea">Area of the wing in m^2.</param>
-        /// <param name="liftCoefficient">Lift coefficient of the object.</param>
-        /// <param name="aspectRatio">Aspect ratio of the wing</param>
-        /// <param name="oswaldEfficiency"></param>
-        /// <param name="parasiticDragCoefficient">Parasitic drag coefficient of the wing.</param>
-        /// <returns>Drag force that should be applied to the object in Newtons.</returns>
-        public static float Drag(float dynamicPressure, float surfaceArea, float liftCoefficient, float aspectRatio, float oswaldEfficiency, float parasiticDragCoefficient)
+        /// <param name="dynamicPressure">Dynamic pressure on the object in Pa.</param>
+        /// <param name="surfaceArea">Planform area in m^2.</param>
+        /// <param name="waveDragCoefficient">Wave drag coefficient of the wing (use wave drag coefficient method).</param>
+        /// <returns></returns>
+        public static float WaveDrag(float dynamicPressure, float surfaceArea, float waveDragCoefficient)
         {
-            float parasiticDrag = ParasiticDrag(dynamicPressure, surfaceArea, parasiticDragCoefficient);
-
-            float inducedDragCoefficient = InducedDragCoefficient(liftCoefficient, aspectRatio, oswaldEfficiency);
-            float inducedDrag = InducedDrag(dynamicPressure, surfaceArea, inducedDragCoefficient);
-
-            return parasiticDrag + inducedDrag;
+            return ForceFromCoefficient(dynamicPressure, surfaceArea, waveDragCoefficient);
         }
 
         /// <summary>

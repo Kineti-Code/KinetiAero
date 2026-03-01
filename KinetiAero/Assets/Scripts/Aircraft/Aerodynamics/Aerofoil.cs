@@ -34,24 +34,14 @@ namespace Assets.Scripts.Aircraft.Aerodynamics
         }
 
         [Header("Physical Properties")]
-        public float wingSpan;
-        public float wingMAC;
-        public float wingSweepAngle;
-        public float thicknessRatio;
-        public float criticalMachOffset;
-        private Vector3 SurfaceNormal => orientation == AerofoilOrientation.Horizontal ? transform.up : transform.forward;
-        private Vector3 SpanDirection => orientation == AerofoilOrientation.Horizontal ? transform.forward : transform.up;
+        [SerializeField] private AirfoilProfile airfoilProfile;
+        [SerializeField] private float wingSpan;
+        [SerializeField] private float wingMAC;
+        [SerializeField] private float oswaldEfficiency = 0.9f;
+        [SerializeField] private float parasiticDragCoefficient = 0.02f;
 
-        [Tooltip("Models lift coefficient over angle of attack (aoa)")]
-        public AnimationCurve liftCurve;
-
-        public float oswaldEfficiency = 0.9f;
-        public float parasiticDragCoefficient = 0.02f;
-
-        [Header("Control settings")]
-        public AerofoilOrientation orientation;
-        public float surfaceDeflection;
-        public float surfaceEffectiveness;
+        private Vector3 SurfaceNormal => airfoilProfile.orientation == AerofoilOrientation.Horizontal ? transform.up : -transform.right;
+        private Vector3 SpanDirection => airfoilProfile.orientation == AerofoilOrientation.Horizontal ? transform.right : transform.up;
 
         [Header("Debug settings")]
         public bool showDebugLogs = true;
@@ -64,12 +54,12 @@ namespace Assets.Scripts.Aircraft.Aerodynamics
         public AerodynamicForce GetForce(AircraftState aircraftState, AtmosphericState atmosphericState, float normalDynamicPressure)
         {
             AirfoilData airfoilData = GetAirfoilData();
-            WingFlowState flowState = GetFlowState(aircraftState);
+            WingFlowState wingFlowState = GetFlowState(aircraftState);
 
             // Calculate coefficients
             float sweptDynamicPressure = AeroMath.DynamicPressure(aircraftState.velocity.magnitude, atmosphericState.rho);
-            float liftCoefficient = GetLiftCoefficient(flowState);
-            float criticalMach = AeroMath.WingCriticalMach(thicknessRatio, liftCoefficient, wingSweepAngle, criticalMachOffset);
+            float liftCoefficient = airfoilProfile.liftCurve.Evaluate(wingFlowState.airflowAngle);
+            float criticalMach = AeroMath.WingCriticalMach(airfoilProfile.thicknessRatio, liftCoefficient, airfoilProfile.wingSweepAngle, airfoilProfile.criticalMachOffset);
             float inducedDragCoefficient = AeroMath.InducedDragCoefficient(liftCoefficient, airfoilData.aspectRatio, oswaldEfficiency);
             float waveDragCoefficient = AeroMath.WaveDragCoefficient(atmosphericState.mach, criticalMach);
 
@@ -82,22 +72,23 @@ namespace Assets.Scripts.Aircraft.Aerodynamics
             float liftMag = AeroMath.Lift(sweptDynamicPressure, airfoilData.planformArea, liftCoefficient);
 
             Vector3 netForce = AeroMath.ResolveForceVectors(aircraftState.velocity, liftMag, dragMag, SurfaceNormal, SpanDirection);
+            AerodynamicForce appliedForce = new(netForce, transform.position);
 
             // Update debugging data
             debugData = new DebugData(
-                flowState.airflowAngle,
+                wingFlowState.airflowAngle,
                 atmosphericState.mach,
                 liftMag,
                 parasiticDragMag,
                 inducedDragMag,
                 waveDragMag,
-                flowState.wingSweepVelocity * aircraftState.velocity.normalized,
-                netForce
+                wingFlowState.wingSweepVelocity * aircraftState.velocity.normalized,
+                appliedForce
             );
             
             if (showDebugLogs) Debug.Log(debugData);
 
-            return new AerodynamicForce(netForce, transform.position);
+            return appliedForce;
         }
 
         #region Data Collection
@@ -112,21 +103,13 @@ namespace Assets.Scripts.Aircraft.Aerodynamics
 
         private WingFlowState GetFlowState(AircraftState currentAircraftState)
         {
-            float wingSweepVelocity = AeroMath.WingsweepVelocity(currentAircraftState.velocity.magnitude, wingSweepAngle); // If its a vertical surface find sideslip angle instead
+            float wingSweepVelocity = AeroMath.WingsweepVelocity(currentAircraftState.velocity.magnitude, airfoilProfile.wingSweepAngle); // If its a vertical surface find sideslip angle instead
             float airflowAngle;
 
-            if (orientation == AerofoilOrientation.Horizontal) airflowAngle = AeroMath.AngleOfAttack(currentAircraftState.velocity, transform);
+            if (airfoilProfile.orientation == AerofoilOrientation.Horizontal) airflowAngle = AeroMath.AngleOfAttack(currentAircraftState.velocity, transform);
             else airflowAngle = AeroMath.SideSlipAngle(currentAircraftState.velocity, transform);
 
             return new WingFlowState(wingSweepVelocity, airflowAngle);
-        }
-
-        private float GetLiftCoefficient(WingFlowState currentWingFlowState)
-        {
-            float liftCoefficientDelta = AeroMath.ControlSurfaceLiftDelta(surfaceDeflection, surfaceEffectiveness);
-            float liftCoefficient = liftCurve.Evaluate(currentWingFlowState.airflowAngle) + liftCoefficientDelta;
-
-            return liftCoefficient;
         }
 
         #endregion
@@ -137,10 +120,10 @@ namespace Assets.Scripts.Aircraft.Aerodynamics
         {
             Vector3 dragDir = -velocity.normalized;
 
-            Vector3 crossDir = orientation == AerofoilOrientation.Horizontal ? transform.right : transform.up;
+            Vector3 crossDir = airfoilProfile.orientation == AerofoilOrientation.Horizontal ? transform.right : transform.up;
             Vector3 liftDir = Vector3.Cross(dragDir, crossDir).normalized;
 
-            Vector3 referenceAxis = (orientation == AerofoilOrientation.Horizontal) ? transform.up : transform.right;
+            Vector3 referenceAxis = (airfoilProfile.orientation == AerofoilOrientation.Horizontal) ? transform.up : transform.right;
 
             if (Vector3.Dot(liftDir, referenceAxis) < 0)
                 liftDir = -liftDir;
@@ -157,19 +140,22 @@ namespace Assets.Scripts.Aircraft.Aerodynamics
 
         private void OnDrawGizmos()
         {
-            // 1. Visualize the actual Net Force Vector (Lift + Drag combined)
-            // This is the most accurate representation of what the physics engine sees.
-            Gizmos.color = Color.green;
-            Gizmos.DrawRay(transform.position, debugData.netForce * gizmoScale);
+            if (!drawDebugGizmos) return;
 
-            // 2. Draw Velocity (Yellow) - always helpful for orientation
-            Gizmos.color = Color.yellow;
-            Gizmos.DrawRay(transform.position, debugData.velocity);
+            // Move this to 
+            //// 2. Draw Velocity (Yellow) - always helpful for orientation
+            //Gizmos.color = Color.yellow;
+            //Gizmos.DrawRay(debugData.appliedForce.position, debugData.velocity);
 
             // 3. Optional: If you want to see Drag specifically
             Gizmos.color = Color.red;
             Vector3 dragVector = -debugData.velocity.normalized * debugData.GetNetDrag();
-            Gizmos.DrawRay(transform.position, dragVector * gizmoScale);
+            Gizmos.DrawRay(debugData.appliedForce.position, dragVector * gizmoScale);
+
+            // 1. Visualize the actual Net Force Vector (Lift + Drag combined)
+            // This is the most accurate representation of what the physics engine sees.
+            Gizmos.color = Color.green;
+            Gizmos.DrawRay(debugData.appliedForce.position, (debugData.appliedForce.force - dragVector) * gizmoScale);
         }
     }
 }

@@ -23,9 +23,9 @@ public struct DebugData
     public float waveDrag;
 
     public Vector3 velocity;
-    public Vector3 netForce;
+    public AerodynamicForce appliedForce;
 
-    public DebugData(float aoa, float mach, float lift, float parasiticDrag, float inducedDrag, float waveDrag, Vector3 velocity, Vector3 netForce)
+    public DebugData(float aoa, float mach, float lift, float parasiticDrag, float inducedDrag, float waveDrag, Vector3 velocity, AerodynamicForce appliedForce)
     {
         this.aoa = aoa;
         this.mach = mach;
@@ -36,7 +36,8 @@ public struct DebugData
         this.waveDrag = waveDrag;
 
         this.velocity = velocity;
-        this.netForce = netForce;
+
+        this.appliedForce = appliedForce;
     }
 
     public readonly float GetNetDrag()
@@ -54,6 +55,6 @@ public struct DebugData
                $"Total Drag: {totalDrag:F0}N " +
                $"(P: {parasiticDrag:F0}N, I: {inducedDrag:F0}N, W: {waveDrag:F0}N) | " +
                $"Velocity: {velocity:F2}m/s | " +
-               $"Net Magnitude: {netForce.magnitude:F0}N";
+               $"Applied Force: {appliedForce}";
     }
 }

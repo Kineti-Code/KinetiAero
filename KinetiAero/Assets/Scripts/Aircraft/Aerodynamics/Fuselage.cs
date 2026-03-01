@@ -47,13 +47,14 @@ namespace Assets.Scripts.Aircraft.Aerodynamics
             
             // Get Force magnitudes
             float liftMag = AeroMath.Lift(normalDynamicPressure, frontalArea, liftCoefficient);
-            Debug.Log(liftMag);
             float frontParasiticDragMag = AeroMath.ParasiticDrag(normalDynamicPressure, frontalArea, parasiticDragCoefficient);
             float sideParasiticDragMag = AeroMath.LateralDrag(normalDynamicPressure, sideArea, sideSlipAngle, sideslipDragCoefficient);
             float waveDragMag = AeroMath.WaveDrag(normalDynamicPressure, frontalArea, waveDragCoefficient);
             float netDragMag = frontParasiticDragMag + sideParasiticDragMag + waveDragMag;
 
             Vector3 netForce = AeroMath.ResolveForceVectors(aircraftState.velocity, liftMag, netDragMag, transform.up, transform.forward);
+            Vector3 pressureCenter = transform.position + (transform.forward * AeroMath.PressureCenterOffset(aoa, length));
+            AerodynamicForce appliedForce = new(netForce, pressureCenter);
 
             debugData = new DebugData(
                 aoa,
@@ -62,31 +63,32 @@ namespace Assets.Scripts.Aircraft.Aerodynamics
                 frontParasiticDragMag + sideParasiticDragMag,
                 0f,
                 waveDragMag,
-                aircraftState.velocity.normalized,
-                netForce
+                aircraftState.velocity,
+                appliedForce
             );
 
             if (showDebugLogs) Debug.Log(debugData);
 
-            Vector3 pressureCenter = transform.position + (transform.forward * AeroMath.PressureCenterOffset(aoa, length));
-            return new AerodynamicForce(netForce, pressureCenter);
+            return appliedForce;
         }
 
         private void OnDrawGizmos()
         {
+            if (!drawDebugGizmos) return;
+
             // 1. Visualize the actual Net Force Vector (Lift + Drag combined)
             // This is the most accurate representation of what the physics engine sees.
             Gizmos.color = Color.green;
-            Gizmos.DrawRay(transform.position, debugData.netForce * gizmoScale);
+            Gizmos.DrawRay(debugData.appliedForce.position, debugData.appliedForce.force * gizmoScale);
 
             // 2. Draw Velocity (Yellow) - always helpful for orientation
             Gizmos.color = Color.yellow;
-            Gizmos.DrawRay(transform.position, debugData.velocity);
+            Gizmos.DrawRay(debugData.appliedForce.position, debugData.velocity);
 
             // 3. Optional: If you want to see Drag specifically
             Gizmos.color = Color.red;
             Vector3 dragVector = -debugData.velocity.normalized * debugData.GetNetDrag();
-            Gizmos.DrawRay(transform.position, dragVector * gizmoScale);
+            Gizmos.DrawRay(debugData.appliedForce.position, dragVector * gizmoScale);
         }
     }
 }

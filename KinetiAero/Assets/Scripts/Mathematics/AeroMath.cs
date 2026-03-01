@@ -312,18 +312,6 @@ namespace Assets.Scripts.Mathematics
             return 20f * Mathf.Pow(mDiff, 4);
         }
 
-        /// <summary>
-        /// Calculates how much lift coefficient changes as a result of wing deflection.
-        /// This delta can be impacted by flaps, slats, or ailerons.
-        /// </summary>
-        /// <param name="deflectionAngle">How much this portion of the wing is deflected by. Usually -1 to 1 for wings and -30 to 30 degrees for flaps/slats.</param>
-        /// <param name="effectiveness">Effectiveness of the deflection angle (usually 0.01 to 0.05 per degree).</param>
-        /// <returns>How much lift coefficient should be modified by.</returns>
-        public static float ControlSurfaceLiftDelta(float deflectionAngle, float effectiveness)
-        {
-            return deflectionAngle * effectiveness;
-        }
-
         #endregion
 
         #region Force Calculations

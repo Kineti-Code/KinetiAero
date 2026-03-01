@@ -119,6 +119,144 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
+--- !u!1 &186255657
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 186255658}
+  - component: {fileID: 186255661}
+  - component: {fileID: 186255660}
+  - component: {fileID: 186255659}
+  - component: {fileID: 186255662}
+  m_Layer: 0
+  m_Name: Fuselage
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &186255658
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 186255657}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.7071068, y: 0, z: 0, w: 0.7071068}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 10, y: 36, z: 10}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1461637456}
+  m_LocalEulerAnglesHint: {x: 90, y: 0, z: 0}
+--- !u!136 &186255659
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 186255657}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 0.5000001
+  m_Height: 2
+  m_Direction: 1
+  m_Center: {x: 0.000000059604645, y: 0, z: -0.00000008940697}
+--- !u!23 &186255660
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 186255657}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: ab6322b6c38b0ff4aa5a772da89ab423, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &186255661
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 186255657}
+  m_Mesh: {fileID: 10206, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &186255662
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 186255657}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ae2249f047374db4db33ba9ec76f8360, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Aircraft.Aerodynamics.Fuselage
+  frontalArea: 1
+  sideArea: 6
+  length: 6
+  diameter: 1
+  bodyLiftSlope: 0.1
+  parasiticDragCoefficient: 0.05
+  sideslipDragCoefficient: 0.6
+  criticalMachOffset: 0
+  showDebugLogs: 0
+  drawDebugGizmos: 0
+  gizmoScale: 0.01
 --- !u!1 &221932529
 GameObject:
   m_ObjectHideFlags: 0
@@ -131,6 +269,7 @@ GameObject:
   - component: {fileID: 221932532}
   - component: {fileID: 221932531}
   - component: {fileID: 221932530}
+  - component: {fileID: 221932534}
   m_Layer: 0
   m_Name: L_Wing_Main
   m_TagString: Untagged
@@ -231,6 +370,26 @@ Transform:
   m_Children: []
   m_Father: {fileID: 353806557}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &221932534
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 221932529}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 90fee0a20c321ad4e865c298ad13862c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Aerofoil
+  airfoilProfile: {fileID: 11400000, guid: 7f8bf18e4a265c54fa57646c794e38a8, type: 2}
+  wingSpan: 10
+  wingMAC: 2
+  oswaldEfficiency: 0.9
+  parasiticDragCoefficient: 0.02
+  showDebugLogs: 0
+  drawDebugGizmos: 0
+  gizmoScale: 0.01
 --- !u!1 &231615060
 GameObject:
   m_ObjectHideFlags: 0
@@ -243,6 +402,7 @@ GameObject:
   - component: {fileID: 231615064}
   - component: {fileID: 231615063}
   - component: {fileID: 231615062}
+  - component: {fileID: 231615065}
   m_Layer: 0
   m_Name: L_Wing_Slats
   m_TagString: Untagged
@@ -343,6 +503,26 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 231615060}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &231615065
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 231615060}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 90fee0a20c321ad4e865c298ad13862c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Aircraft.Aerodynamics.Aerofoil
+  airfoilProfile: {fileID: 11400000, guid: 7f8bf18e4a265c54fa57646c794e38a8, type: 2}
+  wingSpan: 10
+  wingMAC: 0.5
+  oswaldEfficiency: 1
+  parasiticDragCoefficient: 0
+  showDebugLogs: 0
+  drawDebugGizmos: 1
+  gizmoScale: 0.01
 --- !u!1 &330585543
 GameObject:
   m_ObjectHideFlags: 0
@@ -354,6 +534,7 @@ GameObject:
   - component: {fileID: 330585546}
   - component: {fileID: 330585545}
   - component: {fileID: 330585544}
+  - component: {fileID: 330585547}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -435,6 +616,50 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1461637456}
   m_LocalEulerAnglesHint: {x: 15.91, y: 0, z: 0}
+--- !u!114 &330585547
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 330585543}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a79441f348de89743a2939f4d699eac1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalCameraData
+  m_RenderShadows: 1
+  m_RequiresDepthTextureOption: 2
+  m_RequiresOpaqueTextureOption: 2
+  m_CameraType: 0
+  m_Cameras: []
+  m_RendererIndex: -1
+  m_VolumeLayerMask:
+    serializedVersion: 2
+    m_Bits: 1
+  m_VolumeTrigger: {fileID: 0}
+  m_VolumeFrameworkUpdateModeOption: 2
+  m_RenderPostProcessing: 0
+  m_Antialiasing: 0
+  m_AntialiasingQuality: 2
+  m_StopNaN: 0
+  m_Dithering: 0
+  m_ClearDepth: 1
+  m_AllowXRRendering: 1
+  m_AllowHDROutput: 1
+  m_UseScreenCoordOverride: 0
+  m_ScreenSizeOverride: {x: 0, y: 0, z: 0, w: 0}
+  m_ScreenCoordScaleBias: {x: 0, y: 0, z: 0, w: 0}
+  m_RequiresDepthTexture: 0
+  m_RequiresColorTexture: 0
+  m_TaaSettings:
+    m_Quality: 3
+    m_FrameInfluence: 0.1
+    m_JitterScale: 1
+    m_MipBias: 0
+    m_VarianceClampScale: 0.9
+    m_ContrastAdaptiveSharpening: 0
+  m_Version: 2
 --- !u!1 &353806556
 GameObject:
   m_ObjectHideFlags: 0
@@ -444,7 +669,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 353806557}
-  - component: {fileID: 353806558}
   m_Layer: 0
   m_Name: L_Wing
   m_TagString: Untagged
@@ -471,100 +695,6 @@ Transform:
   - {fileID: 1282702394}
   m_Father: {fileID: 1996461745}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &353806558
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 353806556}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 90fee0a20c321ad4e865c298ad13862c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Aerofoil
-  wingSpan: 10
-  wingMAC: 2
-  wingSweepAngle: 0
-  thicknessRatio: 0.12
-  criticalMachOffset: 0.02
-  liftCurve:
-    serializedVersion: 2
-    m_Curve:
-    - serializedVersion: 3
-      time: -90
-      value: 0
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 136
-      weightedMode: 0
-      inWeight: 0.33333334
-      outWeight: 0.33333334
-    - serializedVersion: 3
-      time: -20
-      value: -0.8
-      inSlope: -0.010666667
-      outSlope: -0.010666667
-      tangentMode: 136
-      weightedMode: 0
-      inWeight: 0.33333334
-      outWeight: 0.33333334
-    - serializedVersion: 3
-      time: -15
-      value: -1
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 136
-      weightedMode: 0
-      inWeight: 0.33333334
-      outWeight: 0.33333334
-    - serializedVersion: 3
-      time: 0
-      value: 0.1
-      inSlope: 0.07333334
-      outSlope: 0.07333334
-      tangentMode: 136
-      weightedMode: 0
-      inWeight: 0.33333334
-      outWeight: 0.33333334
-    - serializedVersion: 3
-      time: 15
-      value: 1.2
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 136
-      weightedMode: 0
-      inWeight: 0.33333334
-      outWeight: 0.33333334
-    - serializedVersion: 3
-      time: 20
-      value: 0.8
-      inSlope: -0.016
-      outSlope: -0.016
-      tangentMode: 136
-      weightedMode: 0
-      inWeight: 0.33333334
-      outWeight: 0.33333334
-    - serializedVersion: 3
-      time: 90
-      value: 0
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 136
-      weightedMode: 0
-      inWeight: 0.33333334
-      outWeight: 0.33333334
-    m_PreInfinity: 2
-    m_PostInfinity: 2
-    m_RotationOrder: 4
-  oswaldEfficiency: 0.9
-  parasiticDragCoefficient: 0.02
-  orientation: 0
-  surfaceDeflection: 0
-  surfaceEffectiveness: 1
-  showDebugLogs: 0
-  drawDebugGizmos: 0
-  gizmoScale: 0.01
 --- !u!1 &410087039
 GameObject:
   m_ObjectHideFlags: 0
@@ -701,7 +831,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 447090796}
-  - component: {fileID: 447090797}
   m_Layer: 0
   m_Name: R_Wing
   m_TagString: Untagged
@@ -728,100 +857,6 @@ Transform:
   - {fileID: 873792118}
   m_Father: {fileID: 1996461745}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &447090797
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 447090795}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 90fee0a20c321ad4e865c298ad13862c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Aerofoil
-  wingSpan: 10
-  wingMAC: 2
-  wingSweepAngle: 0
-  thicknessRatio: 0.12
-  criticalMachOffset: 0.02
-  liftCurve:
-    serializedVersion: 2
-    m_Curve:
-    - serializedVersion: 3
-      time: -90
-      value: 0
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 136
-      weightedMode: 0
-      inWeight: 0.33333334
-      outWeight: 0.33333334
-    - serializedVersion: 3
-      time: -20
-      value: -0.8
-      inSlope: -0.010666667
-      outSlope: -0.010666667
-      tangentMode: 136
-      weightedMode: 0
-      inWeight: 0.33333334
-      outWeight: 0.33333334
-    - serializedVersion: 3
-      time: -15
-      value: -1
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 136
-      weightedMode: 0
-      inWeight: 0.33333334
-      outWeight: 0.33333334
-    - serializedVersion: 3
-      time: 0
-      value: 0.1
-      inSlope: 0.07333334
-      outSlope: 0.07333334
-      tangentMode: 136
-      weightedMode: 0
-      inWeight: 0.33333334
-      outWeight: 0.33333334
-    - serializedVersion: 3
-      time: 15
-      value: 1.2
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 136
-      weightedMode: 0
-      inWeight: 0.33333334
-      outWeight: 0.33333334
-    - serializedVersion: 3
-      time: 20
-      value: 0.8
-      inSlope: -0.016
-      outSlope: -0.016
-      tangentMode: 136
-      weightedMode: 0
-      inWeight: 0.33333334
-      outWeight: 0.33333334
-    - serializedVersion: 3
-      time: 90
-      value: 0
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 136
-      weightedMode: 0
-      inWeight: 0.33333334
-      outWeight: 0.33333334
-    m_PreInfinity: 2
-    m_PostInfinity: 2
-    m_RotationOrder: 4
-  oswaldEfficiency: 0.9
-  parasiticDragCoefficient: 0.02
-  orientation: 0
-  surfaceDeflection: 0
-  surfaceEffectiveness: 1
-  showDebugLogs: 0
-  drawDebugGizmos: 0
-  gizmoScale: 0.01
 --- !u!1 &489994689
 GameObject:
   m_ObjectHideFlags: 0
@@ -866,6 +901,7 @@ GameObject:
   - component: {fileID: 626688293}
   - component: {fileID: 626688292}
   - component: {fileID: 626688291}
+  - component: {fileID: 626688294}
   m_Layer: 0
   m_Name: R_Wing_Aileron
   m_TagString: Untagged
@@ -966,6 +1002,26 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 626688289}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &626688294
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 626688289}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 90fee0a20c321ad4e865c298ad13862c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Aircraft.Aerodynamics.Aerofoil
+  airfoilProfile: {fileID: 11400000, guid: 7f8bf18e4a265c54fa57646c794e38a8, type: 2}
+  wingSpan: 3.33
+  wingMAC: 1.25
+  oswaldEfficiency: 1
+  parasiticDragCoefficient: 0
+  showDebugLogs: 0
+  drawDebugGizmos: 1
+  gizmoScale: 0.01
 --- !u!1 &747163672
 GameObject:
   m_ObjectHideFlags: 0
@@ -1010,8 +1066,9 @@ GameObject:
   - component: {fileID: 785776296}
   - component: {fileID: 785776295}
   - component: {fileID: 785776294}
+  - component: {fileID: 785776297}
   m_Layer: 0
-  m_Name: L_H_Stab_Main
+  m_Name: R_H_Stab_Main
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1110,6 +1167,26 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 785776292}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &785776297
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 785776292}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 90fee0a20c321ad4e865c298ad13862c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Aircraft.Aerodynamics.Aerofoil
+  airfoilProfile: {fileID: 11400000, guid: dc33905c7e9388344bae2932cd9bea37, type: 2}
+  wingSpan: 4
+  wingMAC: 1.2
+  oswaldEfficiency: 0.85
+  parasiticDragCoefficient: 0.01
+  showDebugLogs: 0
+  drawDebugGizmos: 0
+  gizmoScale: 0.01
 --- !u!1 &832575517
 GameObject:
   m_ObjectHideFlags: 0
@@ -1185,6 +1262,7 @@ GameObject:
   - component: {fileID: 881912337}
   - component: {fileID: 881912336}
   - component: {fileID: 881912335}
+  - component: {fileID: 881912338}
   m_Layer: 0
   m_Name: L_Elevator
   m_TagString: Untagged
@@ -1285,6 +1363,26 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 881912333}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &881912338
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 881912333}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 90fee0a20c321ad4e865c298ad13862c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Aircraft.Aerodynamics.Aerofoil
+  airfoilProfile: {fileID: 11400000, guid: dc33905c7e9388344bae2932cd9bea37, type: 2}
+  wingSpan: 4
+  wingMAC: 1
+  oswaldEfficiency: 1
+  parasiticDragCoefficient: 0
+  showDebugLogs: 0
+  drawDebugGizmos: 1
+  gizmoScale: 0.01
 --- !u!1 &925180860
 GameObject:
   m_ObjectHideFlags: 0
@@ -1310,7 +1408,7 @@ Transform:
   m_GameObject: {fileID: 925180860}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 12.5, y: 0, z: 0}
+  m_LocalPosition: {x: 11.7, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -1363,6 +1461,7 @@ GameObject:
   - component: {fileID: 994731841}
   - component: {fileID: 994731840}
   - component: {fileID: 994731839}
+  - component: {fileID: 994731842}
   m_Layer: 0
   m_Name: V_Stab_Main
   m_TagString: Untagged
@@ -1463,6 +1562,26 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 994731837}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &994731842
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 994731837}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 90fee0a20c321ad4e865c298ad13862c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Aircraft.Aerodynamics.Aerofoil
+  airfoilProfile: {fileID: 11400000, guid: 83d998615a3e1ce42b7021773a746480, type: 2}
+  wingSpan: 2.5
+  wingMAC: 1.2
+  oswaldEfficiency: 0.7
+  parasiticDragCoefficient: 0.015
+  showDebugLogs: 0
+  drawDebugGizmos: 0
+  gizmoScale: 0.01
 --- !u!1 &1003990020
 GameObject:
   m_ObjectHideFlags: 0
@@ -1507,6 +1626,7 @@ GameObject:
   - component: {fileID: 1174870699}
   - component: {fileID: 1174870698}
   - component: {fileID: 1174870697}
+  - component: {fileID: 1174870700}
   m_Layer: 0
   m_Name: L_H_Stab_Main
   m_TagString: Untagged
@@ -1607,6 +1727,26 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1174870695}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1174870700
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1174870695}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 90fee0a20c321ad4e865c298ad13862c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Aircraft.Aerodynamics.Aerofoil
+  airfoilProfile: {fileID: 11400000, guid: dc33905c7e9388344bae2932cd9bea37, type: 2}
+  wingSpan: 4
+  wingMAC: 1.2
+  oswaldEfficiency: 0.85
+  parasiticDragCoefficient: 0.01
+  showDebugLogs: 0
+  drawDebugGizmos: 0
+  gizmoScale: 0.01
 --- !u!1 &1198672126
 GameObject:
   m_ObjectHideFlags: 0
@@ -1619,6 +1759,7 @@ GameObject:
   - component: {fileID: 1198672130}
   - component: {fileID: 1198672129}
   - component: {fileID: 1198672128}
+  - component: {fileID: 1198672131}
   m_Layer: 0
   m_Name: V_Stab_Rudder
   m_TagString: Untagged
@@ -1719,6 +1860,26 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1198672126}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1198672131
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1198672126}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 90fee0a20c321ad4e865c298ad13862c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Aircraft.Aerodynamics.Aerofoil
+  airfoilProfile: {fileID: 11400000, guid: 83d998615a3e1ce42b7021773a746480, type: 2}
+  wingSpan: 2.5
+  wingMAC: 1
+  oswaldEfficiency: 1
+  parasiticDragCoefficient: 0
+  showDebugLogs: 0
+  drawDebugGizmos: 1
+  gizmoScale: 0.01
 --- !u!1 &1241072767
 GameObject:
   m_ObjectHideFlags: 0
@@ -1816,142 +1977,6 @@ Transform:
   - {fileID: 1241072768}
   m_Father: {fileID: 1461637456}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1422213214
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1422213215}
-  - component: {fileID: 1422213218}
-  - component: {fileID: 1422213217}
-  - component: {fileID: 1422213216}
-  - component: {fileID: 1422213219}
-  m_Layer: 0
-  m_Name: Fuselage
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1422213215
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1422213214}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 10, y: 10, z: 72.155}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1461637456}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &1422213216
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1422213214}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 1, y: 1, z: 1}
-  m_Center: {x: 0, y: 0, z: 0}
---- !u!23 &1422213217
-MeshRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1422213214}
-  m_Enabled: 1
-  m_CastShadows: 1
-  m_ReceiveShadows: 1
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 2
-  m_RayTraceProcedural: 0
-  m_RayTracingAccelStructBuildFlagsOverride: 0
-  m_RayTracingAccelStructBuildFlags: 1
-  m_SmallMeshCulling: 1
-  m_ForceMeshLod: -1
-  m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 2100000, guid: ab6322b6c38b0ff4aa5a772da89ab423, type: 2}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 0
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 3
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 0
-  m_MaskInteraction: 0
-  m_AdditionalVertexStreams: {fileID: 0}
---- !u!33 &1422213218
-MeshFilter:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1422213214}
-  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
---- !u!114 &1422213219
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1422213214}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ae2249f047374db4db33ba9ec76f8360, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Aircraft.Aerodynamics.Fuselage
-  frontalArea: 1
-  sideArea: 6
-  length: 6
-  diameter: 1
-  bodyLiftSlope: 0.1
-  parasiticDragCoefficient: 0.05
-  sideslipDragCoefficient: 0.6
-  criticalMachOffset: 0
-  showDebugLogs: 1
-  drawDebugGizmos: 1
-  gizmoScale: 0.01
 --- !u!1 &1461637455
 GameObject:
   m_ObjectHideFlags: 0
@@ -1984,7 +2009,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 1422213215}
+  - {fileID: 186255658}
   - {fileID: 1996461745}
   - {fileID: 1311242629}
   - {fileID: 984256341}
@@ -2042,7 +2067,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 44549618dc22bbd4f84620748f81c638, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Aircraft
-  launchVelocity: {x: 0, y: 0, z: 0}
+  launchVelocity: {x: 0, y: 0, z: 100}
 --- !u!1 &1587943408
 GameObject:
   m_ObjectHideFlags: 0
@@ -2055,6 +2080,7 @@ GameObject:
   - component: {fileID: 1587943412}
   - component: {fileID: 1587943411}
   - component: {fileID: 1587943410}
+  - component: {fileID: 1587943413}
   m_Layer: 0
   m_Name: L_Wing_Flaps
   m_TagString: Untagged
@@ -2155,6 +2181,26 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1587943408}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1587943413
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1587943408}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 90fee0a20c321ad4e865c298ad13862c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Aircraft.Aerodynamics.Aerofoil
+  airfoilProfile: {fileID: 11400000, guid: 7f8bf18e4a265c54fa57646c794e38a8, type: 2}
+  wingSpan: 6.66
+  wingMAC: 1.25
+  oswaldEfficiency: 1
+  parasiticDragCoefficient: 0
+  showDebugLogs: 0
+  drawDebugGizmos: 1
+  gizmoScale: 0.01
 --- !u!1 &1669341099
 GameObject:
   m_ObjectHideFlags: 0
@@ -2165,7 +2211,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1669341100}
   m_Layer: 0
-  m_Name: L_Elevator_Hinge
+  m_Name: R_Elevator_Hinge
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2263,6 +2309,7 @@ GameObject:
   - component: {fileID: 1864679478}
   - component: {fileID: 1864679477}
   - component: {fileID: 1864679476}
+  - component: {fileID: 1864679479}
   m_Layer: 0
   m_Name: L_Wing_Aileron
   m_TagString: Untagged
@@ -2363,6 +2410,26 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1864679474}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1864679479
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1864679474}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 90fee0a20c321ad4e865c298ad13862c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Aircraft.Aerodynamics.Aerofoil
+  airfoilProfile: {fileID: 11400000, guid: 7f8bf18e4a265c54fa57646c794e38a8, type: 2}
+  wingSpan: 3.33
+  wingMAC: 1.25
+  oswaldEfficiency: 1
+  parasiticDragCoefficient: 0
+  showDebugLogs: 0
+  drawDebugGizmos: 1
+  gizmoScale: 0.01
 --- !u!1 &1883510379
 GameObject:
   m_ObjectHideFlags: 0
@@ -2375,6 +2442,7 @@ GameObject:
   - component: {fileID: 1883510384}
   - component: {fileID: 1883510383}
   - component: {fileID: 1883510382}
+  - component: {fileID: 1883510385}
   m_Layer: 0
   m_Name: R_Wing_Main
   m_TagString: Untagged
@@ -2475,6 +2543,26 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1883510379}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1883510385
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1883510379}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 90fee0a20c321ad4e865c298ad13862c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Aerofoil
+  airfoilProfile: {fileID: 11400000, guid: 7f8bf18e4a265c54fa57646c794e38a8, type: 2}
+  wingSpan: 10
+  wingMAC: 2
+  oswaldEfficiency: 0.9
+  parasiticDragCoefficient: 0.02
+  showDebugLogs: 0
+  drawDebugGizmos: 0
+  gizmoScale: 0.01
 --- !u!1 &1886873072
 GameObject:
   m_ObjectHideFlags: 0
@@ -2487,6 +2575,7 @@ GameObject:
   - component: {fileID: 1886873076}
   - component: {fileID: 1886873075}
   - component: {fileID: 1886873074}
+  - component: {fileID: 1886873077}
   m_Layer: 0
   m_Name: R_Wing_Flaps
   m_TagString: Untagged
@@ -2587,6 +2676,26 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1886873072}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1886873077
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1886873072}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 90fee0a20c321ad4e865c298ad13862c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Aircraft.Aerodynamics.Aerofoil
+  airfoilProfile: {fileID: 11400000, guid: 7f8bf18e4a265c54fa57646c794e38a8, type: 2}
+  wingSpan: 6.66
+  wingMAC: 1.25
+  oswaldEfficiency: 1
+  parasiticDragCoefficient: 0
+  showDebugLogs: 0
+  drawDebugGizmos: 1
+  gizmoScale: 0.01
 --- !u!1 &1931713633
 GameObject:
   m_ObjectHideFlags: 0
@@ -2599,6 +2708,7 @@ GameObject:
   - component: {fileID: 1931713637}
   - component: {fileID: 1931713636}
   - component: {fileID: 1931713635}
+  - component: {fileID: 1931713638}
   m_Layer: 0
   m_Name: R_Wing_Slats
   m_TagString: Untagged
@@ -2699,6 +2809,26 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1931713633}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1931713638
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1931713633}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 90fee0a20c321ad4e865c298ad13862c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Aircraft.Aerodynamics.Aerofoil
+  airfoilProfile: {fileID: 11400000, guid: 7f8bf18e4a265c54fa57646c794e38a8, type: 2}
+  wingSpan: 10
+  wingMAC: 0.5
+  oswaldEfficiency: 1
+  parasiticDragCoefficient: 0
+  showDebugLogs: 0
+  drawDebugGizmos: 1
+  gizmoScale: 0.01
 --- !u!1 &1996461744
 GameObject:
   m_ObjectHideFlags: 0
@@ -2744,8 +2874,9 @@ GameObject:
   - component: {fileID: 2045161365}
   - component: {fileID: 2045161364}
   - component: {fileID: 2045161363}
+  - component: {fileID: 2045161366}
   m_Layer: 0
-  m_Name: L_Elevator
+  m_Name: R_Elevator
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2844,6 +2975,26 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2045161361}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &2045161366
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2045161361}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 90fee0a20c321ad4e865c298ad13862c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Aircraft.Aerodynamics.Aerofoil
+  airfoilProfile: {fileID: 11400000, guid: dc33905c7e9388344bae2932cd9bea37, type: 2}
+  wingSpan: 4
+  wingMAC: 1
+  oswaldEfficiency: 1
+  parasiticDragCoefficient: 0
+  showDebugLogs: 0
+  drawDebugGizmos: 1
+  gizmoScale: 0.01
 --- !u!1 &2111269317
 GameObject:
   m_ObjectHideFlags: 0
@@ -2869,7 +3020,7 @@ Transform:
   m_GameObject: {fileID: 2111269317}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -12.5, y: 0, z: 0}
+  m_LocalPosition: {x: -11.7, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:

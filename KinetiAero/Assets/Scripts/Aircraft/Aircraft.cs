@@ -17,6 +17,12 @@ public struct AerodynamicForce
         this.force = force;
         this.position = position;
     }
+
+    public readonly override string ToString()
+    {
+        return $"Force: {force:F2} | " +
+               $"Position: {position:F2}";
+    }
 }
 
 [RequireComponent(typeof(Rigidbody))]
@@ -47,8 +53,23 @@ public class Aircraft : MonoBehaviour
         AtmosphericState atmosphericState = GetAtmosphericState(aircraftState);
         float normalDynamicPressure = AeroMath.DynamicPressure(aircraftState.velocity.magnitude, atmosphericState.rho);
 
+        Vector3 totalForce = Vector3.zero;
+        Vector3 totalTorque = Vector3.zero;
+
         foreach (IAircraftComponent component in aircraftComponents)
-            ApplyForce(component.GetForce(aircraftState, atmosphericState, normalDynamicPressure));
+        {
+            AerodynamicForce aeroForce = component.GetForce(aircraftState, atmosphericState, normalDynamicPressure);
+
+            totalForce += aeroForce.force;
+
+            Vector3 forceDistance = aeroForce.position - rb.worldCenterOfMass;
+            totalTorque += Vector3.Cross(forceDistance, aeroForce.force);
+        }
+
+        totalForce = ClampForce(totalForce);
+
+        rb.AddForce(totalForce);
+        rb.AddTorque(totalTorque);
     }
 
     private AircraftState GetAircraftState()

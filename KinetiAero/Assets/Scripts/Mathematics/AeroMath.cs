@@ -1,4 +1,6 @@
 using UnityEngine;
+using UnityEngine.UIElements;
+using static Assets.Scripts.Aircraft.Aerodynamics.Aerofoil;
 
 namespace Assets.Scripts.Mathematics
 {
@@ -166,7 +168,7 @@ namespace Assets.Scripts.Mathematics
         /// <param name="wingSweepAngle">Wing sweep angle in degrees.</param>
         /// <param name="offset">Optional offset that is added to the final critical mach number before being returned.</param>
         /// <returns>Critical mach number of the aircraft.</returns>
-        public static float CriticalMach(float thicknessRatio, float liftCoefficient, float wingSweepAngle, float offset)
+        public static float WingCriticalMach(float thicknessRatio, float liftCoefficient, float wingSweepAngle, float offset)
         {
             float baseMcrit = 0.9f - (thicknessRatio * 1.8f);
 
@@ -180,6 +182,19 @@ namespace Assets.Scripts.Mathematics
 
             // Safety clamp because basically no airfoil will have critical mach number not between these two values
             return Mathf.Clamp(mCrit, 0.3f, 0.9f) + offset;
+        }
+
+        public static float BodyCriticalMach(float finenessRatio, float aoa, float offset)
+        {
+            // Higher fineness ratio (length / diameter) gives higher critical mach
+
+            float baseMcrit = 0.85f - (1.0f / finenessRatio);
+
+            float anglePenalty = Mathf.Abs(aoa) * 0.005f;
+
+            float mCritBody = baseMcrit - anglePenalty;
+
+            return Mathf.Clamp(mCritBody, 0.5f, 0.85f) + offset;
         }
 
         #endregion
@@ -207,6 +222,11 @@ namespace Assets.Scripts.Mathematics
         public static float AspectRatio(float wingSpan, float area)
         {
             return (wingSpan * wingSpan) / area;
+        }
+
+        public static float FinenessRatio(float length, float diameter)
+        {
+            return length / diameter;
         }
 
         /// <summary>
@@ -308,6 +328,22 @@ namespace Assets.Scripts.Mathematics
 
         #region Force Calculations
 
+        public static Vector3 ResolveForceVectors(Vector3 velocity, float liftMag, float dragMag, Vector3 surfaceNormal, Vector3 spanDirection)
+        {
+            Vector3 dragDir = -velocity.normalized;
+            Vector3 liftDir = Vector3.Cross(dragDir, spanDirection).normalized;
+
+            if (Vector3.Dot(liftDir, surfaceNormal) < 0)
+                liftDir = -liftDir;
+
+            Vector3 dragVector = dragDir * dragMag;
+            Vector3 liftVector = liftDir * liftMag;
+
+            Vector3 netForce = dragVector + liftVector;
+
+            return netForce;
+        }
+
         /// <summary>
         /// Calculates dynamic pressure (Pa) from velocity and air density.
         /// Dynamic pressure is 0.5 * velocity^2 * air density.
@@ -318,6 +354,12 @@ namespace Assets.Scripts.Mathematics
         public static float DynamicPressure(float velocity, float airDensity)
         {
             return 0.5f * velocity * velocity * airDensity;
+        }
+
+        public static float PressureCenterOffset(float angleOfAttack, float length)
+        {
+            float offset = angleOfAttack * Mathf.Deg2Rad * length * 0.25f;
+            return Mathf.Clamp(offset, -length * 0.45f, length * 0.45f);
         }
 
         /// <summary>
@@ -344,6 +386,12 @@ namespace Assets.Scripts.Mathematics
         public static float ParasiticDrag(float dynamicPressure, float surfaceArea, float parasiticDragCoefficient)
         {
             return ForceFromCoefficient(dynamicPressure, surfaceArea, parasiticDragCoefficient);
+        }
+
+        public static float LateralDrag(float dynamicPressure, float totalSurfaceArea, float sideslipAngle, float sideslipDragCoefficient)
+        {
+            float angledDragCoefficient = sideslipDragCoefficient * Mathf.Abs(sideslipAngle) * Mathf.Deg2Rad;
+            return ForceFromCoefficient(dynamicPressure, totalSurfaceArea, angledDragCoefficient);
         }
 
         /// <summary>

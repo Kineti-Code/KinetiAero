@@ -5,13 +5,88 @@ namespace Assets.Scripts.Aircraft.Aerodynamics
 {
     public class Fuselage : MonoBehaviour, IAircraftComponent
     {
+        [Header("Physical Properties")]
+        public float frontalArea;
+        public float sideArea;
+
+        public float length;
+        public float diameter;
+
+        public float bodyLiftSlope;
+
+        public float parasiticDragCoefficient;
+        public float sideslipDragCoefficient;
+
+        public float criticalMachOffset;
+
+        private float finenessRatio;
+
+        [Header("Debug settings")]
+        public bool showDebugLogs = true;
+        public bool drawDebugGizmos = true;
+        public float gizmoScale = 0.01f;
+
+        [Header("Flight stats")]
+        private DebugData debugData;
+
+        private void Start()
+        {
+            finenessRatio = AeroMath.FinenessRatio(length, diameter);
+        }
+
         public AerodynamicForce GetForce(AircraftState aircraftState, AtmosphericState atmosphericState, float normalDynamicPressure)
         {
-            // Get lift
-            // Get parasitic drag
-            // Get wave drag
+            float aoa = AeroMath.AngleOfAttack(aircraftState.velocity, transform);
+            float sideSlipAngle = AeroMath.SideSlipAngle(aircraftState.velocity, transform);
 
-            return new AerodynamicForce(Vector3.zero, Vector3.zero);
+            // Get coefficients
+            float liftCoefficient = bodyLiftSlope * aoa * Mathf.Deg2Rad;
+
+            float criticalMach = AeroMath.BodyCriticalMach(finenessRatio, aoa, criticalMachOffset);
+            float waveDragCoefficient = AeroMath.WaveDragCoefficient(atmosphericState.mach, criticalMach);
+            
+            // Get Force magnitudes
+            float liftMag = AeroMath.Lift(normalDynamicPressure, frontalArea, liftCoefficient);
+            Debug.Log(liftMag);
+            float frontParasiticDragMag = AeroMath.ParasiticDrag(normalDynamicPressure, frontalArea, parasiticDragCoefficient);
+            float sideParasiticDragMag = AeroMath.LateralDrag(normalDynamicPressure, sideArea, sideSlipAngle, sideslipDragCoefficient);
+            float waveDragMag = AeroMath.WaveDrag(normalDynamicPressure, frontalArea, waveDragCoefficient);
+            float netDragMag = frontParasiticDragMag + sideParasiticDragMag + waveDragMag;
+
+            Vector3 netForce = AeroMath.ResolveForceVectors(aircraftState.velocity, liftMag, netDragMag, transform.up, transform.forward);
+
+            debugData = new DebugData(
+                aoa,
+                atmosphericState.mach,
+                liftMag,
+                frontParasiticDragMag + sideParasiticDragMag,
+                0f,
+                waveDragMag,
+                aircraftState.velocity.normalized,
+                netForce
+            );
+
+            if (showDebugLogs) Debug.Log(debugData);
+
+            Vector3 pressureCenter = transform.position + (transform.forward * AeroMath.PressureCenterOffset(aoa, length));
+            return new AerodynamicForce(netForce, pressureCenter);
+        }
+
+        private void OnDrawGizmos()
+        {
+            // 1. Visualize the actual Net Force Vector (Lift + Drag combined)
+            // This is the most accurate representation of what the physics engine sees.
+            Gizmos.color = Color.green;
+            Gizmos.DrawRay(transform.position, debugData.netForce * gizmoScale);
+
+            // 2. Draw Velocity (Yellow) - always helpful for orientation
+            Gizmos.color = Color.yellow;
+            Gizmos.DrawRay(transform.position, debugData.velocity);
+
+            // 3. Optional: If you want to see Drag specifically
+            Gizmos.color = Color.red;
+            Vector3 dragVector = -debugData.velocity.normalized * debugData.GetNetDrag();
+            Gizmos.DrawRay(transform.position, dragVector * gizmoScale);
         }
     }
 }

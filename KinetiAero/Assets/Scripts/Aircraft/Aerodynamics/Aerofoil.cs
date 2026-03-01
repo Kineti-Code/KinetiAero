@@ -39,6 +39,8 @@ namespace Assets.Scripts.Aircraft.Aerodynamics
         public float wingSweepAngle;
         public float thicknessRatio;
         public float criticalMachOffset;
+        private Vector3 SurfaceNormal => orientation == AerofoilOrientation.Horizontal ? transform.up : transform.forward;
+        private Vector3 SpanDirection => orientation == AerofoilOrientation.Horizontal ? transform.forward : transform.up;
 
         [Tooltip("Models lift coefficient over angle of attack (aoa)")]
         public AnimationCurve liftCurve;
@@ -67,7 +69,7 @@ namespace Assets.Scripts.Aircraft.Aerodynamics
             // Calculate coefficients
             float sweptDynamicPressure = AeroMath.DynamicPressure(aircraftState.velocity.magnitude, atmosphericState.rho);
             float liftCoefficient = GetLiftCoefficient(flowState);
-            float criticalMach = AeroMath.CriticalMach(thicknessRatio, liftCoefficient, wingSweepAngle, criticalMachOffset);
+            float criticalMach = AeroMath.WingCriticalMach(thicknessRatio, liftCoefficient, wingSweepAngle, criticalMachOffset);
             float inducedDragCoefficient = AeroMath.InducedDragCoefficient(liftCoefficient, airfoilData.aspectRatio, oswaldEfficiency);
             float waveDragCoefficient = AeroMath.WaveDragCoefficient(atmosphericState.mach, criticalMach);
 
@@ -79,8 +81,7 @@ namespace Assets.Scripts.Aircraft.Aerodynamics
             float dragMag = parasiticDragMag + inducedDragMag + waveDragMag;
             float liftMag = AeroMath.Lift(sweptDynamicPressure, airfoilData.planformArea, liftCoefficient);
 
-            // Determine the direction of each force and add vectors to get net non-conservative forces (gravity is applied earlier)
-            Vector3 netForce = ResolveForces(aircraftState.velocity, liftMag, dragMag);
+            Vector3 netForce = AeroMath.ResolveForceVectors(aircraftState.velocity, liftMag, dragMag, SurfaceNormal, SpanDirection);
 
             // Update debugging data
             debugData = new DebugData(

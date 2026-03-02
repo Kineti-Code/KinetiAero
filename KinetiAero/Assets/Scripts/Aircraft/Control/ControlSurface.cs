@@ -15,10 +15,11 @@ public class ControlSurface : MonoBehaviour
     private void Awake()
     {
         controller = GetComponentInParent<AircraftController>();
-        controller.OnControlSurfaceChanged += SetOrientation;
+        controller.OnControlChanged += SetOrientation;
     }
 
-    private void SetOrientation(ControlChannel channel, float rotation)
+    // TODO: Change rotation name and how it works because it just gives a percentage between the min and max
+    private void SetOrientation(string channel, float rotation)
     {
         if (channel != profile.channel) return;
 

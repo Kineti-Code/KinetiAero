@@ -5,7 +5,7 @@ using UnityEngine;
 public class ControlSurfaceProfile : ScriptableObject
 {
     public ControlMappingType mappingType;
-    public ControlChannel channel;
+    public string channel;
     public Aerofoil.AerofoilOrientation orientation;
     public Vector2 bounds;
     public float travelSpeed;

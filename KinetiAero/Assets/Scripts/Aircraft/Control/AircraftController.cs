@@ -40,6 +40,24 @@ public class AircraftController : MonoBehaviour
     private float thrustDelta;
     private float lastThrustIncrementTime;
 
+    [Header("Flap Settings")]
+    [SerializeField] private DetentProfile detentProfile;
+    [SerializeField] private int startingFlapIndex;
+    private int currentFlapIndex;
+    private int CurrentFlapIndex
+    {
+        get => currentFlapIndex;
+        set
+        {
+            if (value < 0 || value >= detentProfile.detents.Length) return;
+
+            currentFlapIndex = value;
+
+            float normalizedFlapPreset = (float)currentFlapIndex / (detentProfile.detents.Length - 1);
+            OnControlChanged?.Invoke(flapChannel, normalizedFlapPreset);
+        }
+    }
+
     [Header("Input Actions")]
     private InputAction turnAction;
     private InputAction pitchAction;
@@ -66,6 +84,11 @@ public class AircraftController : MonoBehaviour
         // Now get and initialize actions
         GetInputActions();
         InitializeActions();
+    }
+
+    private void Start()
+    {
+        CurrentFlapIndex = startingFlapIndex;
     }
 
     private void OnEnable()
@@ -112,6 +135,9 @@ public class AircraftController : MonoBehaviour
 
         setFlapsKeyboardAction.performed += OnSetFlapsKeyboard;
         setFlapsKeyboardAction.canceled += OnSetFlapsKeyboard;
+
+        setFlapsGamepadAction.performed += OnSetFlapsGamepad;
+        setFlapsGamepadAction.canceled += OnSetFlapsGamepad;
     }
 
     private void DeInitializeActions()
@@ -133,6 +159,9 @@ public class AircraftController : MonoBehaviour
 
         setFlapsKeyboardAction.performed -= OnSetFlapsKeyboard;
         setFlapsKeyboardAction.canceled -= OnSetFlapsKeyboard;
+
+        setFlapsGamepadAction.performed -= OnSetFlapsGamepad;
+        setFlapsGamepadAction.canceled -= OnSetFlapsGamepad;
     }
 
     /// <summary>
@@ -148,48 +177,36 @@ public class AircraftController : MonoBehaviour
 
     private void OnTurn(InputAction.CallbackContext context)
     {
-        if (context.canceled)
-        {
-            Debug.Log("Setting turn amount: 0");
-            return;
-        }
+        float targetTurnAmount;
 
-        float targetTurnAmount = context.ReadValue<float>();
+        if (context.canceled) targetTurnAmount = 0f;
+        else targetTurnAmount = context.ReadValue<float>();
+        
         float normalizedTurnAmount = NormalizeControl(targetTurnAmount);
 
-        Debug.Log($"Setting normalized turn amount: {normalizedTurnAmount}");
-
-        OnControlChanged?.Invoke(rollChannel, targetTurnAmount);
+        OnControlChanged?.Invoke(rollChannel, normalizedTurnAmount);
     }
 
     private void OnPitch(InputAction.CallbackContext context)
     {
-        if (context.canceled)
-        {
-            Debug.Log("Setting pitch amount: 0");
-            return;
-        }
+        float targetPitchAmount;
 
-        float targetPitchAmount = context.ReadValue<float>();
+        if (context.canceled) targetPitchAmount = 0f;
+        else targetPitchAmount = context.ReadValue<float>();
+        
         float normalizedPitchAmount = NormalizeControl(targetPitchAmount);
-
-        Debug.Log($"Setting normalized pitch amount: {normalizedPitchAmount}");
 
         OnControlChanged?.Invoke(pitchChannel, normalizedPitchAmount);
     }
 
     private void OnSetRudder(InputAction.CallbackContext context)
     {
-        if (context.canceled)
-        {
-            Debug.Log("Setting rudder amount: 0");
-            return;
-        }
+        float targetRudderSetting;
 
-        float targetRudderSetting = context.ReadValue<float>();
+        if (context.canceled) targetRudderSetting = 0f;
+        else targetRudderSetting = context.ReadValue<float>();
+
         float normalizedRudderSetting = NormalizeControl(targetRudderSetting);
-
-        Debug.Log($"Setting rudder amount: {normalizedRudderSetting}");
 
         OnControlChanged?.Invoke(yawChannel, normalizedRudderSetting);
     }
@@ -234,7 +251,7 @@ public class AircraftController : MonoBehaviour
     {
         if (!controlFlapsKeyboard || !context.performed) return;
 
-        SetFlaps((int)context.ReadValue<float>());
+        CurrentFlapIndex += Mathf.RoundToInt(context.ReadValue<float>());
     }
 
     private void OnSetFlapsGamepad(InputAction.CallbackContext context)
@@ -242,13 +259,6 @@ public class AircraftController : MonoBehaviour
         if (!context.performed) return;
 
         controlFlapsKeyboard = false;
-        SetFlaps((int)context.ReadValue<float>());
-    }
-
-    private void SetFlaps(int flapDelta)
-    {
-        Debug.Log($"Changing flap setting by {flapDelta}");
-
-        OnControlChanged?.Invoke(flapChannel, NormalizeControl(flapDelta));
+        CurrentFlapIndex += Mathf.RoundToInt(context.ReadValue<float>());
     }
 }

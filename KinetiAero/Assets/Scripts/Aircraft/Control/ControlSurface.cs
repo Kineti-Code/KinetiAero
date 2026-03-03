@@ -8,51 +8,99 @@ public class ControlSurface : MonoBehaviour
     [SerializeField] private bool reverse;
     private AircraftController controller;
 
-    private Vector3 OrientationAxis => profile.orientation == Aerofoil.AerofoilOrientation.Horizontal ? Vector3.right : Vector3.up;
+    private Vector3 OrientationAxis;
+    private Vector3 realBounds;
 
     private Coroutine rotationRoutine;
 
     private void Awake()
     {
+        if (profile == null) return;
+
         controller = GetComponentInParent<AircraftController>();
+
+        OrientationAxis = profile.orientation == Aerofoil.AerofoilOrientation.Horizontal ? Vector3.right : Vector3.up;
+
+        if (profile.mappingType != ControlMappingType.Stepped) SetRealBounds();
+
         controller.OnControlChanged += SetOrientation;
     }
 
+    private void SetRealBounds()
+    {
+        if (reverse) realBounds = new Vector2(profile.bounds.y, profile.bounds.x);
+        else realBounds = profile.bounds;
+    }
+
     // TODO: Change rotation name and how it works because it just gives a percentage between the min and max
-    private void SetOrientation(string channel, float rotation)
+    private void SetOrientation(string channel, float normalizedRotation)
     {
         if (channel != profile.channel) return;
+
+        float targetAngle = 0;
 
         switch (profile.mappingType)
         {
             case ControlMappingType.Linear:
-                StartRotation(rotation);
+                targetAngle = GetRotation(normalizedRotation);
                 break;
 
             case ControlMappingType.Stepped:
-                StartRotation(profile.steps[(int)rotation]);
+                int index = Mathf.RoundToInt(normalizedRotation * (profile.detentProfile.detents.Length - 1));
+                index = Mathf.Clamp(index, 0, profile.detentProfile.detents.Length - 1);
+                targetAngle = profile.detentProfile.detents[index];
                 break;
 
             case ControlMappingType.Binary:
-                if (rotation > 0) StartRotation(profile.bounds.y);
-                else StartRotation(profile.bounds.x);
+                if (normalizedRotation > 0.1) targetAngle = realBounds.y;
+                else targetAngle = realBounds.x;
                 break;
         }
+
+        StartRotation(targetAngle);
+    }
+
+    private float GetRotation(float normalizedRotation)
+    {
+        return Mathf.Lerp(realBounds.x, realBounds.y, normalizedRotation);
     }
 
     private void StartRotation(float rotation)
     {
-        float clampedRotation = Mathf.Clamp(rotation, profile.bounds.x, profile.bounds.y);
-
         if (rotationRoutine != null) StopCoroutine(rotationRoutine);
-        rotationRoutine = StartCoroutine(Rotate(clampedRotation));
+        rotationRoutine = StartCoroutine(Rotate(rotation));
     }
 
-    private IEnumerator Rotate(float targetRotation)
+    private IEnumerator Rotate(float targetAngle)
     {
-        Vector3 endingRotation = targetRotation * OrientationAxis;
+        // We track the CURRENT local angle on our specific axis
+        float currentAngle = profile.orientation == Aerofoil.AerofoilOrientation.Horizontal
+                             ? transform.localEulerAngles.x
+                             : transform.localEulerAngles.y;
 
-        while (true)
-            transform.rotation = Quaternion.Euler(Vector3.MoveTowards(transform.eulerAngles, endingRotation, profile.travelSpeed * Time.deltaTime));
+        // Unity's eulerAngles often wrap (e.g., -10 becomes 350). 
+        // This helper ensures we stay in a clean -180 to 180 range.
+        if (currentAngle > 180) currentAngle -= 360;
+
+        while (Mathf.Abs(currentAngle - targetAngle) > 0.01f)
+        {
+            currentAngle = Mathf.MoveTowards(currentAngle, targetAngle, profile.travelSpeed * Time.deltaTime);
+
+            // Apply only to the correct LOCAL axis
+            if (profile.orientation == Aerofoil.AerofoilOrientation.Horizontal)
+                transform.localRotation = Quaternion.Euler(currentAngle, 0, 0);
+            else
+                transform.localRotation = Quaternion.Euler(0, currentAngle, 0);
+
+            yield return null;
+        }
+
+        // Final snap to target
+        if (profile.orientation == Aerofoil.AerofoilOrientation.Horizontal)
+            transform.localRotation = Quaternion.Euler(targetAngle, 0, 0);
+        else
+            transform.localRotation = Quaternion.Euler(0, targetAngle, 0);
+
+        rotationRoutine = null;
     }
 }

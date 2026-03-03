@@ -402,7 +402,6 @@ GameObject:
   - component: {fileID: 231615064}
   - component: {fileID: 231615063}
   - component: {fileID: 231615062}
-  - component: {fileID: 231615065}
   m_Layer: 0
   m_Name: L_Wing_Slats
   m_TagString: Untagged
@@ -503,26 +502,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 231615060}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
---- !u!114 &231615065
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 231615060}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 90fee0a20c321ad4e865c298ad13862c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Aircraft.Aerodynamics.Aerofoil
-  airfoilProfile: {fileID: 11400000, guid: 7f8bf18e4a265c54fa57646c794e38a8, type: 2}
-  wingSpan: 10
-  wingMAC: 0.5
-  oswaldEfficiency: 1
-  parasiticDragCoefficient: 0
-  showDebugLogs: 0
-  drawDebugGizmos: 1
-  gizmoScale: 0.01
 --- !u!1 &330585543
 GameObject:
   m_ObjectHideFlags: 0
@@ -866,6 +845,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 489994690}
+  - component: {fileID: 489994691}
   m_Layer: 0
   m_Name: L_Elevator_Hinge
   m_TagString: Untagged
@@ -889,6 +869,20 @@ Transform:
   - {fileID: 881912334}
   m_Father: {fileID: 2111269318}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &489994691
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 489994689}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b5040fae7de227847a76bbc3d420585d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ControlSurface
+  profile: {fileID: 11400000, guid: 92e81262305772d42940bef857145946, type: 2}
+  reverse: 1
 --- !u!1 &626688289
 GameObject:
   m_ObjectHideFlags: 0
@@ -1031,6 +1025,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 747163673}
+  - component: {fileID: 747163674}
   m_Layer: 0
   m_Name: R_Wing_Flaps_Hinge
   m_TagString: Untagged
@@ -1054,6 +1049,20 @@ Transform:
   - {fileID: 1886873073}
   m_Father: {fileID: 447090796}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &747163674
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 747163672}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b5040fae7de227847a76bbc3d420585d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ControlSurface
+  profile: {fileID: 11400000, guid: ad36d45ac984db040b2d8f9ba5bcf16d, type: 2}
+  reverse: 0
 --- !u!1 &785776292
 GameObject:
   m_ObjectHideFlags: 0
@@ -1227,6 +1236,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 873792118}
+  - component: {fileID: 873792119}
   m_Layer: 0
   m_Name: R_Wing_Slats_Hinge
   m_TagString: Untagged
@@ -1242,7 +1252,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 873792117}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0.5, z: 4}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -1250,6 +1260,20 @@ Transform:
   - {fileID: 1931713634}
   m_Father: {fileID: 447090796}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &873792119
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 873792117}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b5040fae7de227847a76bbc3d420585d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ControlSurface
+  profile: {fileID: 11400000, guid: dc4452618422550479b0b27438452685, type: 2}
+  reverse: 0
 --- !u!1 &881912333
 GameObject:
   m_ObjectHideFlags: 0
@@ -1377,7 +1401,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Aircraft.Aerodynamics.Aerofoil
   airfoilProfile: {fileID: 11400000, guid: dc33905c7e9388344bae2932cd9bea37, type: 2}
   wingSpan: 4
-  wingMAC: 1
+  wingMAC: 1.5
   oswaldEfficiency: 1
   parasiticDragCoefficient: 0
   showDebugLogs: 0
@@ -1591,6 +1615,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1003990021}
+  - component: {fileID: 1003990022}
   m_Layer: 0
   m_Name: R_Wing_Aileron_Hinge
   m_TagString: Untagged
@@ -1614,6 +1639,20 @@ Transform:
   - {fileID: 626688290}
   m_Father: {fileID: 447090796}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1003990022
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1003990020}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b5040fae7de227847a76bbc3d420585d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ControlSurface
+  profile: {fileID: 11400000, guid: b2e11069a1f12cb49bb494c1cf94efe8, type: 2}
+  reverse: 0
 --- !u!1 &1174870695
 GameObject:
   m_ObjectHideFlags: 0
@@ -1889,6 +1928,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1241072768}
+  - component: {fileID: 1241072769}
   m_Layer: 0
   m_Name: V_Stab_Rudder_Pivot
   m_TagString: Untagged
@@ -1912,6 +1952,20 @@ Transform:
   - {fileID: 1198672127}
   m_Father: {fileID: 1311242629}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1241072769
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1241072767}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b5040fae7de227847a76bbc3d420585d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ControlSurface
+  profile: {fileID: 11400000, guid: be3e1897b4752f940a01d7bc2740769c, type: 2}
+  reverse: 1
 --- !u!1 &1282702393
 GameObject:
   m_ObjectHideFlags: 0
@@ -1921,6 +1975,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1282702394}
+  - component: {fileID: 1282702395}
   m_Layer: 0
   m_Name: L_Wing_Slats_Hinge
   m_TagString: Untagged
@@ -1944,6 +1999,20 @@ Transform:
   - {fileID: 231615061}
   m_Father: {fileID: 353806557}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1282702395
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1282702393}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b5040fae7de227847a76bbc3d420585d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ControlSurface
+  profile: {fileID: 11400000, guid: dc4452618422550479b0b27438452685, type: 2}
+  reverse: 0
 --- !u!1 &1311242628
 GameObject:
   m_ObjectHideFlags: 0
@@ -2057,7 +2126,16 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AircraftController
   aircraftInputAsset: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+  rollChannel: Roll
+  pitchChannel: Pitch
+  yawChannel: Yaw
+  allEnginesChannel: All
+  engine1Channel: Thrust1
+  engine2Channel: Thrust2
+  flapChannel: Flap
   thrustSettingDelay: 0.05
+  detentProfile: {fileID: 11400000, guid: cf937109b702ba04883e59e183829eb5, type: 2}
+  startingFlapIndex: 0
 --- !u!114 &1461637459
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2070,7 +2148,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 44549618dc22bbd4f84620748f81c638, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Aircraft
-  launchVelocity: {x: 0, y: 0, z: 100}
+  launchVelocity: {x: 0, y: 0, z: 250}
 --- !u!114 &1461637460
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2228,7 +2306,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Aircraft.Aerodynamics.Aerofoil
   airfoilProfile: {fileID: 11400000, guid: 7f8bf18e4a265c54fa57646c794e38a8, type: 2}
   wingSpan: 6.66
-  wingMAC: 1.25
+  wingMAC: 0.5
   oswaldEfficiency: 1
   parasiticDragCoefficient: 0
   showDebugLogs: 0
@@ -2243,6 +2321,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1669341100}
+  - component: {fileID: 1669341101}
   m_Layer: 0
   m_Name: R_Elevator_Hinge
   m_TagString: Untagged
@@ -2266,6 +2345,20 @@ Transform:
   - {fileID: 2045161362}
   m_Father: {fileID: 925180861}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1669341101
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1669341099}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b5040fae7de227847a76bbc3d420585d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ControlSurface
+  profile: {fileID: 11400000, guid: 92e81262305772d42940bef857145946, type: 2}
+  reverse: 1
 --- !u!1 &1675961546
 GameObject:
   m_ObjectHideFlags: 0
@@ -2275,6 +2368,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1675961547}
+  - component: {fileID: 1675961548}
   m_Layer: 0
   m_Name: L_Wing_Aileron_Hinge
   m_TagString: Untagged
@@ -2298,6 +2392,20 @@ Transform:
   - {fileID: 1864679475}
   m_Father: {fileID: 353806557}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1675961548
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1675961546}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b5040fae7de227847a76bbc3d420585d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ControlSurface
+  profile: {fileID: 11400000, guid: b2e11069a1f12cb49bb494c1cf94efe8, type: 2}
+  reverse: 1
 --- !u!1 &1699495024
 GameObject:
   m_ObjectHideFlags: 0
@@ -2307,6 +2415,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1699495025}
+  - component: {fileID: 1699495026}
   m_Layer: 0
   m_Name: L_Wing_Flaps_Hinge
   m_TagString: Untagged
@@ -2330,6 +2439,20 @@ Transform:
   - {fileID: 1587943409}
   m_Father: {fileID: 353806557}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1699495026
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1699495024}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b5040fae7de227847a76bbc3d420585d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ControlSurface
+  profile: {fileID: 11400000, guid: ad36d45ac984db040b2d8f9ba5bcf16d, type: 2}
+  reverse: 0
 --- !u!1 &1864679474
 GameObject:
   m_ObjectHideFlags: 0
@@ -2723,7 +2846,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Aircraft.Aerodynamics.Aerofoil
   airfoilProfile: {fileID: 11400000, guid: 7f8bf18e4a265c54fa57646c794e38a8, type: 2}
   wingSpan: 6.66
-  wingMAC: 1.25
+  wingMAC: 0.5
   oswaldEfficiency: 1
   parasiticDragCoefficient: 0
   showDebugLogs: 0
@@ -2741,7 +2864,6 @@ GameObject:
   - component: {fileID: 1931713637}
   - component: {fileID: 1931713636}
   - component: {fileID: 1931713635}
-  - component: {fileID: 1931713638}
   m_Layer: 0
   m_Name: R_Wing_Slats
   m_TagString: Untagged
@@ -2842,26 +2964,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1931713633}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
---- !u!114 &1931713638
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1931713633}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 90fee0a20c321ad4e865c298ad13862c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Aircraft.Aerodynamics.Aerofoil
-  airfoilProfile: {fileID: 11400000, guid: 7f8bf18e4a265c54fa57646c794e38a8, type: 2}
-  wingSpan: 10
-  wingMAC: 0.5
-  oswaldEfficiency: 1
-  parasiticDragCoefficient: 0
-  showDebugLogs: 0
-  drawDebugGizmos: 1
-  gizmoScale: 0.01
 --- !u!1 &1996461744
 GameObject:
   m_ObjectHideFlags: 0
@@ -3022,7 +3124,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Aircraft.Aerodynamics.Aerofoil
   airfoilProfile: {fileID: 11400000, guid: dc33905c7e9388344bae2932cd9bea37, type: 2}
   wingSpan: 4
-  wingMAC: 1
+  wingMAC: 1.5
   oswaldEfficiency: 1
   parasiticDragCoefficient: 0
   showDebugLogs: 0

@@ -1,7 +1,7 @@
 using Assets.Scripts.Aircraft.Aerodynamics;
 using UnityEngine;
 
-[CreateAssetMenu(fileName = "ControlSurfaceProfile", menuName = "Aircraft/New Control Surface Profile")]
+[CreateAssetMenu(fileName = "ControlSurfaceProfile", menuName = "Aircraft/Controls/New Control Surface Profile")]
 public class ControlSurfaceProfile : ScriptableObject
 {
     public ControlMappingType mappingType;
@@ -11,5 +11,5 @@ public class ControlSurfaceProfile : ScriptableObject
     public float travelSpeed;
 
     [Tooltip("Only needed if mapping type is step.")]
-    public float[] steps;
+    public DetentProfile detentProfile;
 }

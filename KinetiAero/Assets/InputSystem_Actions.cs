@@ -239,7 +239,7 @@ namespace Assets.Scripts.Aircraft
                 {
                     ""name"": """",
                     ""id"": ""c078116e-ac01-494a-8138-7be78f0075ad"",
-                    ""path"": ""<Gamepad>/rightStick/y"",
+                    ""path"": ""<Gamepad>/leftStick/y"",
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": "";Gamepad"",
@@ -470,9 +470,9 @@ namespace Assets.Scripts.Aircraft
                 {
                     ""name"": """",
                     ""id"": ""82c58c05-38a1-4d2a-bfaa-d3d60eee68e3"",
-                    ""path"": ""<Gamepad>/dpad/x"",
+                    ""path"": ""<Gamepad>/dpad/y"",
                     ""interactions"": """",
-                    ""processors"": """",
+                    ""processors"": ""Invert"",
                     ""groups"": "";Gamepad"",
                     ""action"": ""Set Flaps Gamepad"",
                     ""isComposite"": false,

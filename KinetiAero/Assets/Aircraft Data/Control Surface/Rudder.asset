@@ -16,5 +16,5 @@ MonoBehaviour:
   channel: Yaw
   orientation: 1
   bounds: {x: -16, y: 16}
-  travelSpeed: 30
-  steps: []
+  travelSpeed: 60
+  detentProfile: {fileID: 0}

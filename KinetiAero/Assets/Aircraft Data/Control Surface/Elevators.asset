@@ -16,5 +16,5 @@ MonoBehaviour:
   channel: Pitch
   orientation: 0
   bounds: {x: -20, y: 20}
-  travelSpeed: 30
-  steps: []
+  travelSpeed: 60
+  detentProfile: {fileID: 0}

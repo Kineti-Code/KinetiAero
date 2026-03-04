@@ -1,4 +1,5 @@
 using Assets.Scripts.Aircraft.Aerodynamics;
+using System;
 using System.Collections;
 using UnityEngine;
 
@@ -12,6 +13,8 @@ public class ControlSurface : MonoBehaviour
     private Vector3 realBounds;
 
     private Coroutine rotationRoutine;
+
+    public event Action<float> OnSurfaceMoved;
 
     private void Awake()
     {
@@ -65,6 +68,27 @@ public class ControlSurface : MonoBehaviour
         return Mathf.Lerp(realBounds.x, realBounds.y, normalizedRotation);
     }
 
+    private float GetNormalizedRotation(float currentRawAngle)
+    {
+        float min, max;
+
+        if (profile.mappingType == ControlMappingType.Stepped)
+        {
+            min = profile.detentProfile.detents[0];
+            max = profile.detentProfile.detents[^1];
+        }
+        else
+        {
+            // Use the raw bounds from the profile
+            min = realBounds.x;
+            max = realBounds.y;
+        }
+
+        // Unclamped InverseLerp allows for reflex/over-extension values since physics might need that at somepoint idk
+        if (Mathf.Approximately(min, max)) return 0;
+        return (currentRawAngle - min) / (max - min);
+    }
+
     private void StartRotation(float rotation)
     {
         if (rotationRoutine != null) StopCoroutine(rotationRoutine);
@@ -92,6 +116,7 @@ public class ControlSurface : MonoBehaviour
             else
                 transform.localRotation = Quaternion.Euler(0, currentAngle, 0);
 
+            OnSurfaceMoved?.Invoke(GetNormalizedRotation(targetAngle));
             yield return null;
         }
 

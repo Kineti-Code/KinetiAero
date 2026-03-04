@@ -16,5 +16,5 @@ MonoBehaviour:
   channel: Flap
   orientation: 0
   bounds: {x: 0, y: 0}
-  travelSpeed: 30
+  travelSpeed: 60
   detentProfile: {fileID: 11400000, guid: aba7429f74e70624eafde725e4e88bc6, type: 2}

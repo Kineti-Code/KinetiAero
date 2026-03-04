@@ -39,9 +39,11 @@ namespace Assets.Scripts.Aircraft.Aerodynamics
         [SerializeField] private float wingMAC;
         [SerializeField] private float oswaldEfficiency = 0.9f;
         [SerializeField] private float parasiticDragCoefficient = 0.02f;
-
         private Vector3 SurfaceNormal => airfoilProfile.orientation == AerofoilOrientation.Horizontal ? transform.up : -transform.right;
         private Vector3 SpanDirection => airfoilProfile.orientation == AerofoilOrientation.Horizontal ? transform.right : transform.up;
+
+        [Header("Dynamic Modifiers")]
+        private float aoaOffset = 0f;
 
         [Header("Debug settings")]
         public bool showDebugLogs = true;
@@ -109,7 +111,7 @@ namespace Assets.Scripts.Aircraft.Aerodynamics
             if (airfoilProfile.orientation == AerofoilOrientation.Horizontal) airflowAngle = AeroMath.AngleOfAttack(currentAircraftState.velocity, transform);
             else airflowAngle = AeroMath.SideSlipAngle(currentAircraftState.velocity, transform);
 
-            return new WingFlowState(wingSweepVelocity, airflowAngle);
+            return new WingFlowState(wingSweepVelocity, airflowAngle - aoaOffset);
         }
 
         #endregion
@@ -134,6 +136,15 @@ namespace Assets.Scripts.Aircraft.Aerodynamics
             Vector3 netForce = dragVector + liftVector;
 
             return netForce;
+        }
+
+        #endregion
+
+        #region Modifiers
+
+        public void ChangeAoAOffset(float newOffset)
+        {
+            aoaOffset = newOffset;
         }
 
         #endregion

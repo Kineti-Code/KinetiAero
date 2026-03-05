@@ -15,6 +15,6 @@ MonoBehaviour:
   mappingType: 0
   channel: Roll
   orientation: 0
-  bounds: {x: -30, y: 30}
+  bounds: {x: -35, y: 35}
   travelSpeed: 60
   detentProfile: {fileID: 0}

@@ -41,7 +41,6 @@ namespace Assets.Scripts.Aircraft.Aerodynamics
 
             // Get coefficients
             float liftCoefficient = bodyLiftSlope * aoa * Mathf.Deg2Rad;
-
             float criticalMach = AeroMath.BodyCriticalMach(finenessRatio, aoa, criticalMachOffset);
             float waveDragCoefficient = AeroMath.WaveDragCoefficient(atmosphericState.mach, criticalMach);
             
@@ -50,24 +49,18 @@ namespace Assets.Scripts.Aircraft.Aerodynamics
             float frontParasiticDragMag = AeroMath.ParasiticDrag(normalDynamicPressure, frontalArea, parasiticDragCoefficient);
             float sideParasiticDragMag = AeroMath.LateralDrag(normalDynamicPressure, sideArea, sideSlipAngle, sideslipDragCoefficient);
             float waveDragMag = AeroMath.WaveDrag(normalDynamicPressure, frontalArea, waveDragCoefficient);
-            float netDragMag = frontParasiticDragMag + sideParasiticDragMag + waveDragMag;
 
-            Vector3 netForce = AeroMath.ResolveForceVectors(aircraftState.velocity, liftMag, netDragMag, transform.up, transform.forward);
-            Vector3 pressureCenter = transform.position + (transform.forward * AeroMath.PressureCenterOffset(aoa, length));
-            AerodynamicForce appliedForce = new(netForce, pressureCenter);
-
-            debugData = new DebugData(
-                aoa,
-                atmosphericState.mach,
+            AerodynamicForce appliedForce = new(
+                aircraftState.velocity,
+                transform.up,
+                transform.right,
                 liftMag,
                 frontParasiticDragMag + sideParasiticDragMag,
                 0f,
                 waveDragMag,
-                aircraftState.velocity,
-                appliedForce
+                0f,
+                transform.position
             );
-
-            if (showDebugLogs) Debug.Log(debugData);
 
             return appliedForce;
         }
@@ -76,19 +69,13 @@ namespace Assets.Scripts.Aircraft.Aerodynamics
         {
             if (!drawDebugGizmos) return;
 
-            // 1. Visualize the actual Net Force Vector (Lift + Drag combined)
-            // This is the most accurate representation of what the physics engine sees.
             Gizmos.color = Color.green;
-            Gizmos.DrawRay(debugData.appliedForce.position, debugData.appliedForce.force * gizmoScale);
-
-            // 2. Draw Velocity (Yellow) - always helpful for orientation
-            Gizmos.color = Color.yellow;
-            Gizmos.DrawRay(debugData.appliedForce.position, debugData.velocity);
+            Gizmos.DrawRay(debugData.aeroForce.position, debugData.aeroForce.lift * gizmoScale);
 
             // 3. Optional: If you want to see Drag specifically
             Gizmos.color = Color.red;
-            Vector3 dragVector = -debugData.velocity.normalized * debugData.GetNetDrag();
-            Gizmos.DrawRay(debugData.appliedForce.position, dragVector * gizmoScale);
+            Vector3 dragVector = debugData.aeroForce.DragSummation();
+            Gizmos.DrawRay(debugData.aeroForce.position, dragVector * gizmoScale);
         }
     }
 }

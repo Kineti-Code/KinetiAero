@@ -17,44 +17,103 @@ public struct DebugData
     public float aoa;
     public float mach;
 
-    public float lift;
-    public float parasiticDrag;
-    public float inducedDrag;
-    public float waveDrag;
-
     public Vector3 velocity;
-    public AerodynamicForce appliedForce;
+    public AerodynamicForce aeroForce;
 
-    public DebugData(float aoa, float mach, float lift, float parasiticDrag, float inducedDrag, float waveDrag, Vector3 velocity, AerodynamicForce appliedForce)
+    public DebugData(float aoa, float mach, Vector3 velocity, AerodynamicForce aeroForce)
     {
         this.aoa = aoa;
         this.mach = mach;
-
-        this.lift = lift;
-        this.parasiticDrag = parasiticDrag;
-        this.inducedDrag = inducedDrag;
-        this.waveDrag = waveDrag;
-
         this.velocity = velocity;
-
-        this.appliedForce = appliedForce;
-    }
-
-    public readonly float GetNetDrag()
-    {
-        return parasiticDrag + inducedDrag + waveDrag;
+        this.aeroForce = aeroForce;
     }
 
     public readonly override string ToString()
     {
-        float totalDrag = parasiticDrag + inducedDrag + waveDrag;
-
         return $"<color=cyan>[AERO]</color> " +
                $"AoA: {aoa:F1}° | Mach: {mach:F2} | " +
-               $"Lift: {lift:F0}N | " +
-               $"Total Drag: {totalDrag:F0}N " +
-               $"(P: {parasiticDrag:F0}N, I: {inducedDrag:F0}N, W: {waveDrag:F0}N) | " +
                $"Velocity: {velocity:F2}m/s | " +
-               $"Applied Force: {appliedForce}";
+               $"Aero Force: {aeroForce}";
+    }
+}
+
+public struct AerodynamicForce
+{
+    public Vector3 lift;
+
+    public Vector3 parasiticDrag;
+    public Vector3 inducedDrag;
+    public Vector3 waveDrag;
+
+    public Vector3 thrust;
+
+    public Vector3 position;
+
+    public AerodynamicForce(Vector3 velocity, Vector3 surfaceNormal, Vector3 spanDirection, float liftMag, float parasiticDragMag, float inducedDragMag, float waveDragMag, float thrustMag, Vector3 position)
+    {
+        Vector3 dragDir = -velocity.normalized;
+        Vector3 liftDir = Vector3.Cross(dragDir, spanDirection).normalized; // Perpendicular to drag in the upwards direction
+        Vector3 thrustDir = velocity.normalized; // Opposite direction of drag
+
+        if (Vector3.Dot(liftDir, surfaceNormal) < 0)
+            liftDir *= -1;
+
+        lift = liftDir * liftMag;
+        parasiticDrag = dragDir * parasiticDragMag;
+        inducedDrag = dragDir * inducedDragMag;
+        waveDrag = dragDir * waveDragMag;
+        thrust = thrustDir * thrustMag;
+        this.position = position;
+    }
+
+    public AerodynamicForce(Vector3 lift, Vector3 parasiticDrag, Vector3 inducedDrag, Vector3 waveDrag, Vector3 thrust, Vector3 position)
+    {
+        this.lift = lift;
+        this.parasiticDrag = parasiticDrag;
+        this.inducedDrag = inducedDrag;
+        this.waveDrag = waveDrag;
+        this.thrust = thrust;
+        this.position = position;
+    }
+
+    public readonly Vector3 DragSummation()
+    {
+        return parasiticDrag + inducedDrag + waveDrag;
+    }
+
+    public readonly Vector3 ForceSummation()
+    {
+        return lift + DragSummation() + thrust;
+    }
+
+    public static AerodynamicForce operator +(AerodynamicForce a, AerodynamicForce b)
+    {
+        float magA = a.ForceSummation().magnitude;
+        float magB = b.ForceSummation().magnitude;
+        float totalMag = magA + magB;
+
+        Vector3 combinedPos = a.position;
+
+        if (totalMag > 0.001f)
+            combinedPos = (a.position * magA + b.position * magB) / totalMag; // Find the average of the two force positions
+
+        return new AerodynamicForce(
+            a.lift + b.lift,
+            a.parasiticDrag + b.parasiticDrag,
+            a.inducedDrag + b.inducedDrag,
+            a.waveDrag + b.waveDrag,
+            a.thrust + b.thrust,
+            combinedPos
+        );
+    }
+
+    public readonly override string ToString()
+    {
+        return $"Lift: {lift:F2} | " +
+               $"Parasitic Drag: {parasiticDrag:F2} | " +
+               $"Induced Drag: {inducedDrag:F2} | " +
+               $"Wave Drag: {waveDrag:F2} | " +
+               $"Thrust: {thrust:F2} | " +
+               $"Position: {position:F2}";
     }
 }

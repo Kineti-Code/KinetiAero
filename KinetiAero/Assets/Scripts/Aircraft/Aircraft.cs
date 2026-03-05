@@ -12,7 +12,8 @@ public interface IAeroDebug
     public bool ShowDebugLogs { get; set; }
     public bool ShowDebugGizmos { get; set; }
     public float GizmoScale { get; set; }
-    public void LogForces(AerodynamicForce totalAeroforce);
+    public DebugData DebugData { get; set; }
+    public void LogForces(DebugData debugData);
     public void DrawGizmos(AerodynamicForce totalAeroforce);
 }
 
@@ -27,9 +28,6 @@ public class Aircraft : AircraftBase
     [Header("Constants")]
     private const float MOVEMENT_THRESHOLD = 0.01f;
     private const float MAX_GFORCE = 981f;
-
-    [Header("Debug Data")]
-    private DebugData debugData;
 
     private void Awake()
     {
@@ -61,7 +59,7 @@ public class Aircraft : AircraftBase
         rb.AddForce(totalForce);
         rb.AddTorque(totalTorque);
 
-        debugData = new DebugData(
+        DebugData = new DebugData(
             AeroMath.AngleOfAttack(rb.linearVelocity, transform),
             atmosphericState.mach,
             rb.linearVelocity,
@@ -76,10 +74,11 @@ public class Aircraft : AircraftBase
 
         // Draw velocity
         Gizmos.color = Color.yellow;
-        //Gizmos.DrawRay(aeroForce.position, )
+        Gizmos.DrawRay(aeroForce.position, GizmoScale * rb.linearVelocity);
 
         // Draw gravity
-        
+        Gizmos.color = Color.green;
+        Gizmos.DrawRay(aeroForce.position, GizmoScale * rb.mass * AeroMath.GRAVITY_FORCE);
     }
 
     private AircraftState GetAircraftState()

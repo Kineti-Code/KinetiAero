@@ -51,6 +51,13 @@ public struct AerodynamicForce
 
     public AerodynamicForce(Vector3 velocity, Vector3 surfaceNormal, Vector3 spanDirection, float liftMag, float parasiticDragMag, float inducedDragMag, float waveDragMag, float thrustMag, Vector3 position)
     {
+        if (velocity.sqrMagnitude < 0.001f)
+        {
+            lift = parasiticDrag = inducedDrag = waveDrag = thrust = Vector3.zero;
+            this.position = position;
+            return;
+        }
+
         Vector3 dragDir = -velocity.normalized;
         Vector3 liftDir = Vector3.Cross(dragDir, spanDirection).normalized; // Perpendicular to drag in the upwards direction
         Vector3 thrustDir = velocity.normalized; // Opposite direction of drag

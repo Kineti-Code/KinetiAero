@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Assets.Scripts.Aircraft.Aerodynamics
 {
-    public class Aerofoil : MonoBehaviour, IAircraftComponent
+    public class Aerofoil : AircraftBase, IAircraftComponent
     {
         /// <summary>
         /// Determines whether an airfoil is horizontal or vertical.
@@ -45,14 +45,6 @@ namespace Assets.Scripts.Aircraft.Aerodynamics
         [Header("Dynamic Modifiers")]
         private float aoaOffset = 0f;
 
-        [Header("Debug settings")]
-        public bool showDebugLogs = true;
-        public bool drawDebugGizmos = true;
-        public float gizmoScale = 0.01f;
-
-        [Header("Flight stats")]
-        private DebugData debugData;
-
         public AerodynamicForce GetForce(AircraftState aircraftState, AtmosphericState atmosphericState, float normalDynamicPressure)
         {
             AirfoilData airfoilData = GetAirfoilData();
@@ -82,7 +74,14 @@ namespace Assets.Scripts.Aircraft.Aerodynamics
                 waveDragMag,
                 0f,
                 transform.position
-            );          
+            );
+
+            DebugData = new DebugData(
+                wingFlowState.airflowAngle,
+                atmosphericState.mach,
+                aircraftState.velocity,
+                appliedForce
+            );
 
             return appliedForce;
         }

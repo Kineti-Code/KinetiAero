@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Assets.Scripts.Aircraft.Aerodynamics
 {
-    public class Fuselage : MonoBehaviour, IAircraftComponent
+    public class Fuselage : AircraftBase, IAircraftComponent
     {
         [Header("Physical Properties")]
         public float frontalArea;
@@ -20,14 +20,6 @@ namespace Assets.Scripts.Aircraft.Aerodynamics
         public float criticalMachOffset;
 
         private float finenessRatio;
-
-        [Header("Debug settings")]
-        public bool showDebugLogs = true;
-        public bool drawDebugGizmos = true;
-        public float gizmoScale = 0.01f;
-
-        [Header("Flight stats")]
-        private DebugData debugData;
 
         private void Start()
         {
@@ -62,20 +54,14 @@ namespace Assets.Scripts.Aircraft.Aerodynamics
                 transform.position
             );
 
+            DebugData = new DebugData(
+                aoa,
+                atmosphericState.mach,
+                aircraftState.velocity,
+                appliedForce
+            );
+
             return appliedForce;
-        }
-
-        private void OnDrawGizmos()
-        {
-            if (!drawDebugGizmos) return;
-
-            Gizmos.color = Color.green;
-            Gizmos.DrawRay(debugData.aeroForce.position, debugData.aeroForce.lift * gizmoScale);
-
-            // 3. Optional: If you want to see Drag specifically
-            Gizmos.color = Color.red;
-            Vector3 dragVector = debugData.aeroForce.DragSummation();
-            Gizmos.DrawRay(debugData.aeroForce.position, dragVector * gizmoScale);
         }
     }
 }

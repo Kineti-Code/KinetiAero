@@ -4,9 +4,10 @@ using UnityEngine.Rendering;
 public class AircraftBase : MonoBehaviour, IAeroDebug
 {
     [Header("Debugging")]
-    private bool showDebugLogs;
-    private bool showDebugGizmos;
-    private float gizmoScale;
+    [SerializeField] private bool showDebugLogs;
+    [SerializeField] private bool showDebugGizmos;
+    [SerializeField] private float gizmoScale = 0.01f;
+    private DebugData debugData;
 
     public bool ShowDebugLogs
     {
@@ -26,15 +27,29 @@ public class AircraftBase : MonoBehaviour, IAeroDebug
         set => gizmoScale = value;
     }
 
-    public void LogForces(AerodynamicForce force)
+    public DebugData DebugData
     {
-        if (showDebugLogs) Debug.Log(force);
+        get => debugData;
+        set => debugData = value;
+    }
+
+    protected virtual void Update()
+    {
+        if (showDebugLogs) LogForces(DebugData);
+    }
+
+    private void OnDrawGizmos()
+    {
+        if (ShowDebugGizmos) DrawGizmos(DebugData.aeroForce);
+    }
+
+    public void LogForces(DebugData debugData)
+    {
+        Debug.Log(debugData);
     }
 
     public virtual void DrawGizmos(AerodynamicForce aeroForce)
     {
-        if (!showDebugGizmos) return;
-
         // Draw drag
         Gizmos.color = Color.red;
         Gizmos.DrawRay(aeroForce.position, aeroForce.DragSummation() * gizmoScale);

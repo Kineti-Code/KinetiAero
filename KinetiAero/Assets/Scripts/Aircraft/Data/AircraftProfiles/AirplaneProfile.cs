@@ -32,6 +32,11 @@ namespace Assets.Scripts.Aircraft.Data.AircraftProfiles
         [Header("Vertical Stabilizer")]
         public PositionData verticalStabilizerPositionData;
         public VerticalStabilizerData verticalStabilizerData;
+
+        private void OnValidate()
+        {
+            // TODO: Check every single value and log if theres anything wrong in an organized way.
+        }
     }
 
     #region Interfaces

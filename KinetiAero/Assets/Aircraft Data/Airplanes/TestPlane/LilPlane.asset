@@ -63,13 +63,13 @@ MonoBehaviour:
     flapDetentProfile: {fileID: 0}
     startingFlapIndex: 0
   fuselagePositionData:
-    position: {x: 0, y: 0, z: 0}
-    rotation: {x: 0, y: 0, z: 0}
+    position: {x: 0, y: 0, z: -2}
+    rotation: {x: 0, y: 2, z: 0}
   fuselageData:
-    frontalArea: 0
-    sideArea: 0
-    length: 0
-    diameter: 0
+    frontalArea: 75
+    sideArea: 100
+    length: 10
+    diameter: 10
     bodyLiftSlope: 0
     parasiticDragCoefficient: 0
     sideslipDragCoefficient: 0

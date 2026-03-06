@@ -1,0 +1,115 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f30580baeaf534eb115a2ac5c0f335, type: 3}
+  m_Name: LilPlane
+  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Aircraft.Data.AircraftProfiles.AirplaneProfile
+  aircraftName: LilPlane
+  aircraftMass: 1500
+  aircraftCM: {x: 0, y: 10, z: 0}
+  rollChannel: Roll
+  pitchChannel: Pitch
+  yawChannel: Yaw
+  allEnginesChannel: AllEngines
+  engine1Channel: Engine1
+  engine2Channel: Engine2
+  flapChannel: Flap
+  thrustSetDelay: 0.05
+  flapDetentProfile: {fileID: 0}
+  startingFlapIndex: 0
+  fuselageData:
+    position: {x: 0, y: 0, z: 0}
+    rotation: {x: 0, y: 0, z: 0}
+    frontalArea: 0
+    sideArea: 0
+    length: 0
+    diameter: 0
+    bodyLiftSlope: 0
+    parasiticDragCoefficient: 0
+    sideslipDragCoefficient: 0
+    criticalMachOffset: 0
+  wingData:
+    position: {x: 0, y: 0, z: 0}
+    rotation: {x: 0, y: 0, z: 0}
+    mirror: 1
+    mainWingData:
+      airfoilProfile: {fileID: 0}
+      airfoilOrientation: 0
+      span: 0
+      mac: 0
+      wingSweepAngle: 0
+      oswaldEfficiency: 0
+      parasiticDragCoefficient: 0
+    aileronData:
+      airfoilProfile: {fileID: 0}
+      airfoilOrientation: 0
+      span: 0
+      mac: 0
+      wingSweepAngle: 0
+      oswaldEfficiency: 0
+      parasiticDragCoefficient: 0
+    flapsData:
+      airfoilProfile: {fileID: 0}
+      airfoilOrientation: 0
+      span: 0
+      mac: 0
+      wingSweepAngle: 0
+      oswaldEfficiency: 0
+      parasiticDragCoefficient: 0
+    slatData:
+      maxStallOffset: 0
+    spoilersData:
+      airfoilProfile: {fileID: 0}
+      airfoilOrientation: 0
+      span: 0
+      mac: 0
+      wingSweepAngle: 0
+      oswaldEfficiency: 0
+      parasiticDragCoefficient: 0
+  horizontalStabilizerData:
+    position: {x: 0, y: 0, z: 0}
+    rotation: {x: 0, y: 0, z: 0}
+    mirror: 1
+    horizontalStabData:
+      airfoilProfile: {fileID: 0}
+      airfoilOrientation: 0
+      span: 0
+      mac: 0
+      wingSweepAngle: 0
+      oswaldEfficiency: 0
+      parasiticDragCoefficient: 0
+    elevatorData:
+      airfoilProfile: {fileID: 0}
+      airfoilOrientation: 0
+      span: 0
+      mac: 0
+      wingSweepAngle: 0
+      oswaldEfficiency: 0
+      parasiticDragCoefficient: 0
+  verticalStabilizerData:
+    position: {x: 0, y: 0, z: 0}
+    rotation: {x: 0, y: 0, z: 0}
+    verticalStabData:
+      airfoilProfile: {fileID: 0}
+      airfoilOrientation: 0
+      span: 0
+      mac: 0
+      wingSweepAngle: 0
+      oswaldEfficiency: 0
+      parasiticDragCoefficient: 0
+    rudderData:
+      airfoilProfile: {fileID: 0}
+      airfoilOrientation: 0
+      span: 0
+      mac: 0
+      wingSweepAngle: 0
+      oswaldEfficiency: 0
+      parasiticDragCoefficient: 0

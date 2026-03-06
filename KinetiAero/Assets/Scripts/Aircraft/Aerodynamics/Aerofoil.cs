@@ -1,9 +1,11 @@
+using Assets.Scripts.Aircraft.Data.AircraftProfiles;
+using Assets.Scripts.Aircraft.Types.Dynamic;
 using Assets.Scripts.Mathematics;
 using UnityEngine;
 
 namespace Assets.Scripts.Aircraft.Aerodynamics
 {
-    public class Aerofoil : AircraftBase, IAircraftComponent
+    public class Aerofoil : AircraftBase, IFlightSurface
     {
         /// <summary>
         /// Determines whether an airfoil is horizontal or vertical.
@@ -44,6 +46,11 @@ namespace Assets.Scripts.Aircraft.Aerodynamics
 
         [Header("Dynamic Modifiers")]
         private float aoaOffset = 0f;
+
+        public override void Serialize(IAircraftData data)
+        {
+            
+        }
 
         public AerodynamicForce GetForce(AircraftState aircraftState, AtmosphericState atmosphericState, float normalDynamicPressure)
         {

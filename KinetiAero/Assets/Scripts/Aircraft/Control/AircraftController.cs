@@ -1,29 +1,24 @@
 using Assets.Scripts.Aircraft;
+using Assets.Scripts.Aircraft.Data.AircraftProfiles;
+using Assets.Scripts.Aircraft.Types.Static;
 using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 [RequireComponent(typeof(Aircraft), typeof(PlayerInput))]
-public class AircraftController : MonoBehaviour
+public class AircraftController : MonoBehaviour, IAircraftComponent
 {
+    [SerializeField] private ControllerData data;
+
+    #region Private Data
+
     [Header("References")]
-    [SerializeField] private InputActionAsset aircraftInputAsset;
     private PlayerInput playerInput;
 
     [Header("General")]
     private bool controlFlapsKeyboard; // Allows the F key to act as a switch between thrust and flap controls
 
-    [Header("Channels")]
-    [SerializeField] private string rollChannel;
-    [SerializeField] private string pitchChannel;
-    [SerializeField] private string yawChannel;
-    [SerializeField] private string allEnginesChannel;
-    [SerializeField] private string engine1Channel;
-    [SerializeField] private string engine2Channel;
-    [SerializeField] private string flapChannel;
-
     [Header("Thrust Settings")]
-    [SerializeField] private float thrustSettingDelay = 0.25f;
     private bool changingThrustSetting;
     private float targetThrustSetting;
     private float TargetThrustSetting
@@ -34,27 +29,25 @@ public class AircraftController : MonoBehaviour
             targetThrustSetting = Mathf.Clamp01(value);
             Debug.Log($"Setting target thrust: {targetThrustSetting * 100:F0}%");
 
-            OnControlChanged?.Invoke(allEnginesChannel, targetThrustSetting); // "All" will be a special keyword that sets thrust for all engines. Each engine will also listen for its own specific ID.
+            OnControlChanged?.Invoke(data.channels.allEnginesChannel, targetThrustSetting); // "All" will be a special keyword that sets thrust for all engines. Each engine will also listen for its own specific ID.
         }
     }
     private float thrustDelta;
     private float lastThrustIncrementTime;
 
     [Header("Flap Settings")]
-    [SerializeField] private DetentProfile detentProfile;
-    [SerializeField] private int startingFlapIndex;
     private int currentFlapIndex;
     private int CurrentFlapIndex
     {
         get => currentFlapIndex;
         set
         {
-            if (value < 0 || value >= detentProfile.detents.Length) return;
+            if (value < 0 || value >= data.flapDetentProfile.detents.Length) return;
 
             currentFlapIndex = value;
 
-            float normalizedFlapPreset = (float)currentFlapIndex / (detentProfile.detents.Length - 1);
-            OnControlChanged?.Invoke(flapChannel, normalizedFlapPreset);
+            float normalizedFlapPreset = (float)currentFlapIndex / (data.flapDetentProfile.detents.Length - 1);
+            OnControlChanged?.Invoke(data.channels.flapChannel, normalizedFlapPreset);
         }
     }
 
@@ -73,12 +66,14 @@ public class AircraftController : MonoBehaviour
     /// </summary>
     public event Action<string, float> OnControlChanged;
 
+    #endregion
+
     private void Awake()
     {
         playerInput = GetComponent<PlayerInput>();
 
         // Setup the asset here instead of Start
-        playerInput.actions = Instantiate(aircraftInputAsset);
+        playerInput.actions = Instantiate(data.inputActionAsset);
         playerInput.currentActionMap = playerInput.actions.FindActionMap("Airplane");
 
         // Now get and initialize actions
@@ -88,7 +83,7 @@ public class AircraftController : MonoBehaviour
 
     private void Start()
     {
-        CurrentFlapIndex = startingFlapIndex;
+        CurrentFlapIndex = data.startingFlapIndex;
     }
 
     private void OnEnable()
@@ -175,6 +170,12 @@ public class AircraftController : MonoBehaviour
         return (rawControl + 1) * 0.5f;
     }
 
+    public void Serialize(IAircraftData data)
+    {
+        var controllerData = data as ControllerData;
+        this.data = controllerData;
+    }
+
     private void OnTurn(InputAction.CallbackContext context)
     {
         float targetTurnAmount;
@@ -184,7 +185,7 @@ public class AircraftController : MonoBehaviour
         
         float normalizedTurnAmount = NormalizeControl(targetTurnAmount);
 
-        OnControlChanged?.Invoke(rollChannel, normalizedTurnAmount);
+        OnControlChanged?.Invoke(data.channels.rollChannel, normalizedTurnAmount);
     }
 
     private void OnPitch(InputAction.CallbackContext context)
@@ -196,7 +197,7 @@ public class AircraftController : MonoBehaviour
         
         float normalizedPitchAmount = NormalizeControl(targetPitchAmount);
 
-        OnControlChanged?.Invoke(pitchChannel, normalizedPitchAmount);
+        OnControlChanged?.Invoke(data.channels.pitchChannel, normalizedPitchAmount);
     }
 
     private void OnSetRudder(InputAction.CallbackContext context)
@@ -208,7 +209,7 @@ public class AircraftController : MonoBehaviour
 
         float normalizedRudderSetting = NormalizeControl(targetRudderSetting);
 
-        OnControlChanged?.Invoke(yawChannel, normalizedRudderSetting);
+        OnControlChanged?.Invoke(data.channels.yawChannel, normalizedRudderSetting);
     }
 
     private void OnSetThrust(InputAction.CallbackContext context)
@@ -236,7 +237,7 @@ public class AircraftController : MonoBehaviour
         if (!changingThrustSetting) return;
 
         lastThrustIncrementTime += Time.deltaTime;
-        if (lastThrustIncrementTime < thrustSettingDelay) return;
+        if (lastThrustIncrementTime < data.thrustSetDelay) return;
 
         TargetThrustSetting += thrustDelta;
         lastThrustIncrementTime = 0f;

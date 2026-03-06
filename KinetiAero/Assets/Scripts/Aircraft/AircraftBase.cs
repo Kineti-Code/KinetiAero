@@ -1,7 +1,9 @@
+using Assets.Scripts.Aircraft.Data.AircraftProfiles;
+using Assets.Scripts.Aircraft.Types.Dynamic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-public class AircraftBase : MonoBehaviour, IAeroDebug
+public abstract class AircraftBase : MonoBehaviour, IAeroDebug, IAircraftComponent
 {
     [Header("Debugging")]
     [SerializeField] private bool showDebugLogs;
@@ -40,8 +42,10 @@ public class AircraftBase : MonoBehaviour, IAeroDebug
 
     private void OnDrawGizmos()
     {
-        if (ShowDebugGizmos) DrawGizmos(DebugData.aeroForce);
+        if (Application.isPlaying && ShowDebugGizmos) DrawGizmos(DebugData.aeroForce);
     }
+
+    public abstract void Serialize(IAircraftData data);
 
     public void LogForces(DebugData debugData)
     {

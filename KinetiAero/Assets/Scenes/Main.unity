@@ -1376,7 +1376,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 984256340}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.01745245, y: 0, z: 0, w: 0.99984777}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 1.5, z: -26}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -1384,7 +1384,7 @@ Transform:
   - {fileID: 2111269318}
   - {fileID: 925180861}
   m_Father: {fileID: 1461637456}
-  m_LocalEulerAnglesHint: {x: 2, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &994731837
 GameObject:
   m_ObjectHideFlags: 0
@@ -1690,8 +1690,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ae2249f047374db4db33ba9ec76f8360, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Aircraft.Aerodynamics.Fuselage
-  showDebugLogs: 0
-  showDebugGizmos: 0
+  showDebugLogs: 1
+  showDebugGizmos: 1
   gizmoScale: 0.01
   frontalArea: 78.5
   sideArea: 360
@@ -2142,9 +2142,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1461637455}
   serializedVersion: 5
-  m_Mass: 40000
+  m_Mass: 10000
   m_LinearDamping: 0
-  m_AngularDamping: 3
+  m_AngularDamping: 0
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -2173,17 +2173,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c03a6c420d30cb9438b2f25eecdff94d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AircraftController
-  aircraftInputAsset: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
-  rollChannel: Roll
-  pitchChannel: Pitch
-  yawChannel: Yaw
-  allEnginesChannel: All
-  engine1Channel: Thrust1
-  engine2Channel: Thrust2
-  flapChannel: Flap
-  thrustSettingDelay: 0.05
-  detentProfile: {fileID: 11400000, guid: cf937109b702ba04883e59e183829eb5, type: 2}
-  startingFlapIndex: 0
+  data:
+    inputActionAsset: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+    channels:
+      rollChannel: Roll
+      pitchChannel: Pitch
+      yawChannel: Yaw
+      allEnginesChannel: AllEngines
+      engine1Channel: Engine1
+      engine2Channel: Engine2
+      flapChannel: Flap
+    thrustSetDelay: 0.05
+    flapDetentProfile: {fileID: 11400000, guid: cf937109b702ba04883e59e183829eb5, type: 2}
+    startingFlapIndex: 0
 --- !u!114 &1461637459
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2196,8 +2198,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 44549618dc22bbd4f84620748f81c638, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Aircraft
-  showDebugLogs: 1
-  showDebugGizmos: 1
+  showDebugLogs: 0
+  showDebugGizmos: 0
   gizmoScale: 0.01
   launchVelocity: {x: 0, y: 0, z: 150}
 --- !u!114 &1461637460
@@ -3053,15 +3055,15 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1996461744}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.008726465, y: 0, z: 0, w: 0.999962}
-  m_LocalPosition: {x: 0, y: -1, z: 0}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: -0.5}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 353806557}
   - {fileID: 447090796}
   m_Father: {fileID: 1461637456}
-  m_LocalEulerAnglesHint: {x: -1, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2045161361
 GameObject:
   m_ObjectHideFlags: 0

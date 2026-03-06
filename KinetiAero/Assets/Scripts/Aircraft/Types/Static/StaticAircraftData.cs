@@ -1,0 +1,151 @@
+using Assets.Scripts.Aircraft.Aerodynamics;
+using Assets.Scripts.Aircraft.Data.AircraftProfiles;
+using System;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace Assets.Scripts.Aircraft.Types.Static
+{
+    #region General Properties
+
+    public abstract class PositionData : IHasTransform
+    {
+        [Tooltip("Position of this surface relative to center of the aircraft.")]
+        [SerializeField] private Vector3 position;
+        public Vector3 Position
+        {
+            get => position;
+            set => position = value;
+        }
+
+        [Tooltip("Rotation of this surface in euler angles (duh).")]
+        [SerializeField] private Vector3 rotation;
+        public Vector3 Rotation
+        {
+            get => rotation;
+            set => rotation = value;
+        }
+    }
+
+    public abstract class MirrorablePositionData : PositionData, IMirrorable
+    {
+        [SerializeField] private bool mirror = true;
+        public bool Mirror
+        {
+            get => mirror;
+            set => mirror = value;
+        }
+    }
+
+    #endregion
+
+    #region General Aero
+
+    [Serializable]
+    public class ControlSurfaceData
+    {
+        public ControlSurfaceProfile surfaceProfile;
+        public bool reverse;
+    }
+
+    [Serializable]
+    public class AirfoilData
+    {
+        public AirfoilProfile airfoilProfile;
+        public Aerofoil.AerofoilOrientation airfoilOrientation;
+        public float span;
+        public float mac;
+        public float wingSweepAngle;
+        public float oswaldEfficiency;
+        public float parasiticDragCoefficient;
+    }
+
+    #endregion
+
+    #region Component Data
+
+    [Serializable]
+    public class ControllerData
+    {
+        [Header("Project References")]
+        public InputActionAsset inputActionAsset;
+
+        [Header("Channels")]
+        public AirplaneChannels channels;
+
+        [Header("Thrust Settings")]
+        public float thrustSetDelay = 0.05f;
+
+        [Header("Flap Settings")]
+        public DetentProfile flapDetentProfile;
+        public int startingFlapIndex = 0;
+    }
+
+    [Serializable]
+    public class AirplaneChannels
+    {
+        public string rollChannel = "Roll";
+        public string pitchChannel = "Pitch";
+        public string yawChannel = "Yaw";
+        public string allEnginesChannel = "AllEngines";
+        public string engine1Channel = "Engine1";
+        public string engine2Channel = "Engine2";
+        public string flapChannel = "Flap";
+    }
+
+    [Serializable]
+    public class FuselageData
+    {
+        public float frontalArea;
+        public float sideArea;
+        public float length;
+        public float diameter;
+        public float bodyLiftSlope;
+        public float parasiticDragCoefficient;
+        public float sideslipDragCoefficient;
+        public float criticalMachOffset;
+    }
+
+    [Serializable]
+    public class WingAssemblyData
+    {
+        public GameObject mainWing;
+        public GameObject aileron;
+        public GameObject flaps;
+        public GameObject slats;
+        public GameObject spoilers;
+    }
+
+    [Serializable]
+    public class WingData
+    {
+        [Header("Components")]
+        public AirfoilData mainWingData;
+        public AirfoilData aileronData;
+        public AirfoilData flapsData;
+        public SlatData slatData;
+        public AirfoilData spoilersData;
+    }
+
+    [Serializable]
+    public class SlatData
+    {
+        public float maxStallOffset;
+    }
+
+    [Serializable]
+    public class HorizontalStabilizerData
+    {
+        public AirfoilData horizontalStabData;
+        public AirfoilData elevatorData;
+    }
+
+    [Serializable]
+    public class VerticalStabilizerData
+    {
+        public AirfoilData verticalStabData;
+        public AirfoilData rudderData;
+    }
+
+    #endregion
+}

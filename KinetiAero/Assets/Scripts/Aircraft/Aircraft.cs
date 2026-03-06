@@ -1,8 +1,15 @@
+using Assets.Scripts.Aircraft.Data.AircraftProfiles;
+using Assets.Scripts.Aircraft.Types.Dynamic;
 using Assets.Scripts.Mathematics;
 using System.Collections.Generic;
 using UnityEngine;
 
 public interface IAircraftComponent
+{
+    public void Serialize(IAircraftData data);
+}
+
+public interface IFlightSurface
 {
     public AerodynamicForce GetForce(AircraftState aircraftState, AtmosphericState atmosphericState, float normalDynamicPressure);
 }
@@ -21,7 +28,7 @@ public interface IAeroDebug
 public class Aircraft : AircraftBase
 {
     private Rigidbody rb;
-    private IAircraftComponent[] aircraftComponents;
+    private IFlightSurface[] flightSurfaces;
 
     [SerializeField] private Vector3 launchVelocity;
 
@@ -32,7 +39,7 @@ public class Aircraft : AircraftBase
     private void Awake()
     {
         rb = GetComponent<Rigidbody>();
-        aircraftComponents = GetComponentsInChildren<IAircraftComponent>();
+        flightSurfaces = GetComponentsInChildren<IFlightSurface>();
 
         rb.linearVelocity = launchVelocity;
     }
@@ -47,7 +54,7 @@ public class Aircraft : AircraftBase
 
         AerodynamicForce totalAeroForce = new();
 
-        foreach (IAircraftComponent component in aircraftComponents)
+        foreach (IFlightSurface component in flightSurfaces)
         {
             AerodynamicForce aeroForce = component.GetForce(aircraftState, atmosphericState, normalDynamicPressure);
             totalAeroForce += aeroForce;
@@ -67,7 +74,8 @@ public class Aircraft : AircraftBase
         );
     }
 
-    // Use debug data instead of aerodynamic forces
+    public override void Serialize(IAircraftData data) { } // Empty because aircraft doesn't have anything to serialize right now
+
     public override void DrawGizmos(AerodynamicForce aeroForce)
     {
         base.DrawGizmos(aeroForce);

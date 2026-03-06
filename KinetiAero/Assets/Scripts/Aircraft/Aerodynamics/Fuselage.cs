@@ -1,9 +1,11 @@
+using Assets.Scripts.Aircraft.Data.AircraftProfiles;
+using Assets.Scripts.Aircraft.Types.Dynamic;
 using Assets.Scripts.Mathematics;
 using UnityEngine;
 
 namespace Assets.Scripts.Aircraft.Aerodynamics
 {
-    public class Fuselage : AircraftBase, IAircraftComponent
+    public class Fuselage : AircraftBase, IFlightSurface
     {
         [Header("Physical Properties")]
         public float frontalArea;
@@ -24,6 +26,11 @@ namespace Assets.Scripts.Aircraft.Aerodynamics
         private void Start()
         {
             finenessRatio = AeroMath.FinenessRatio(length, diameter);
+        }
+
+        public override void Serialize(IAircraftData data)
+        {
+            throw new System.NotImplementedException();
         }
 
         public AerodynamicForce GetForce(AircraftState aircraftState, AtmosphericState atmosphericState, float normalDynamicPressure)

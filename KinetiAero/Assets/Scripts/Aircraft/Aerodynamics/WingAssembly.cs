@@ -1,14 +1,10 @@
 using Assets.Scripts.Aircraft.Aerodynamics;
+using Assets.Scripts.Aircraft.Types.Static;
 using UnityEngine;
 
 public class WingAssembly : MonoBehaviour
 {
-    [Header("References")]
-    [field: SerializeField] public GameObject MainWing { get; private set; }
-    [field: SerializeField] public GameObject Aileron { get; private set; }
-    [field: SerializeField] public GameObject Flaps { get; private set; }
-    [field: SerializeField] public GameObject Slats { get; private set; }
-    [field: SerializeField] public GameObject Spoilers { get; private set; }
+    public WingAssemblyData assemblyReferences;
 
     [Header("Aerofoils")]
     public Aerofoil MainWingFoil { get; private set; }
@@ -31,16 +27,21 @@ public class WingAssembly : MonoBehaviour
 
     private void Awake()
     {
-        MainWingFoil = GetAerofoil(MainWing);
-        AileronFoil = GetAerofoil(Aileron);
-        FlapFoil = GetAerofoil(Flaps);
-        SlatFoil = GetAerofoil(Slats);
-        SpoilerFoil = GetAerofoil(Spoilers);
+        MainWingFoil = GetAerofoil(assemblyReferences.mainWing);
+        AileronFoil = GetAerofoil(assemblyReferences.aileron);
+        FlapFoil = GetAerofoil(assemblyReferences.flaps);
+        SlatFoil = GetAerofoil(assemblyReferences.slats);
+        SpoilerFoil = GetAerofoil(assemblyReferences.spoilers);
     }
 
     private Aerofoil GetAerofoil(GameObject airfoilParent)
     {
         if (airfoilParent == null) return null;
         return airfoilParent.GetComponent<Aerofoil>();
+    }
+
+    public void Serialize(WingAssemblyData assemblyReferences)
+    {
+        this.assemblyReferences = assemblyReferences;
     }
 }

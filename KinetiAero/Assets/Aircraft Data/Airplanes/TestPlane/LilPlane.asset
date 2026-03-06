@@ -15,19 +15,57 @@ MonoBehaviour:
   aircraftName: LilPlane
   aircraftMass: 1500
   aircraftCM: {x: 0, y: 10, z: 0}
-  rollChannel: Roll
-  pitchChannel: Pitch
-  yawChannel: Yaw
-  allEnginesChannel: AllEngines
-  engine1Channel: Engine1
-  engine2Channel: Engine2
-  flapChannel: Flap
-  thrustSetDelay: 0.05
-  flapDetentProfile: {fileID: 0}
-  startingFlapIndex: 0
-  fuselageData:
+  aircraftMaterials:
+    fuselageMaterial: {fileID: 0}
+    monoWing: 0
+    centerWingMaterials:
+      baseMaterial: {fileID: 0}
+      aileronMaterial: {fileID: 0}
+      flapsMaterial: {fileID: 0}
+      slatsMaterial: {fileID: 0}
+      spoilersMaterial: {fileID: 0}
+    leftWingMaterials:
+      baseMaterial: {fileID: 0}
+      aileronMaterial: {fileID: 0}
+      flapsMaterial: {fileID: 0}
+      slatsMaterial: {fileID: 0}
+      spoilersMaterial: {fileID: 0}
+    rightWingMaterials:
+      baseMaterial: {fileID: 0}
+      aileronMaterial: {fileID: 0}
+      flapsMaterial: {fileID: 0}
+      slatsMaterial: {fileID: 0}
+      spoilersMaterial: {fileID: 0}
+    monoHorizontalStabilizer: 0
+    horizontalStabilizerMaterials:
+      baseMaterial: {fileID: 0}
+      elevatorMaterial: {fileID: 0}
+    leftHorizontalStabilizerMaterials:
+      baseMaterial: {fileID: 0}
+      elevatorMaterial: {fileID: 0}
+    rightHorizontalStabilizerMaterials:
+      baseMaterial: {fileID: 0}
+      elevatorMaterial: {fileID: 0}
+    verticalStabilizerMaterials:
+      baseMaterial: {fileID: 0}
+      rudderMaterial: {fileID: 0}
+  aircraftControllerData:
+    inputActionAsset: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+    channels:
+      rollChannel: Roll
+      pitchChannel: Pitch
+      yawChannel: Yaw
+      allEnginesChannel: AllEngines
+      engine1Channel: Engine1
+      engine2Channel: Engine2
+      flapChannel: Flap
+    thrustSetDelay: 0.05
+    flapDetentProfile: {fileID: 0}
+    startingFlapIndex: 0
+  fuselagePositionData:
     position: {x: 0, y: 0, z: 0}
     rotation: {x: 0, y: 0, z: 0}
+  fuselageData:
     frontalArea: 0
     sideArea: 0
     length: 0
@@ -36,10 +74,11 @@ MonoBehaviour:
     parasiticDragCoefficient: 0
     sideslipDragCoefficient: 0
     criticalMachOffset: 0
-  wingData:
+  wingPositionData:
     position: {x: 0, y: 0, z: 0}
     rotation: {x: 0, y: 0, z: 0}
-    mirror: 1
+    mirror: 0
+  wingData:
     mainWingData:
       airfoilProfile: {fileID: 0}
       airfoilOrientation: 0
@@ -74,10 +113,11 @@ MonoBehaviour:
       wingSweepAngle: 0
       oswaldEfficiency: 0
       parasiticDragCoefficient: 0
-  horizontalStabilizerData:
+  horizontalStabilizerPositionData:
     position: {x: 0, y: 0, z: 0}
     rotation: {x: 0, y: 0, z: 0}
     mirror: 1
+  horizontalStabilizerData:
     horizontalStabData:
       airfoilProfile: {fileID: 0}
       airfoilOrientation: 0
@@ -94,9 +134,10 @@ MonoBehaviour:
       wingSweepAngle: 0
       oswaldEfficiency: 0
       parasiticDragCoefficient: 0
-  verticalStabilizerData:
+  verticalStabilizerPositionData:
     position: {x: 0, y: 0, z: 0}
     rotation: {x: 0, y: 0, z: 0}
+  verticalStabilizerData:
     verticalStabData:
       airfoilProfile: {fileID: 0}
       airfoilOrientation: 0

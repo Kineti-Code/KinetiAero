@@ -1,13 +1,11 @@
 using UnityEngine;
 using UnityEditor;
 using Assets.Scripts.Aircraft.Data.AircraftProfiles;
-using Assets.Scripts.Aircraft.Aerodynamics;
 using UnityEngine.InputSystem;
 
 public class AircraftCreator : EditorWindow
 {
     private AirplaneProfile profile;
-    private InputActionAsset inputActions;
 
     [MenuItem("Tools/Aircraft Generator")]
     public static void ShowWindow()
@@ -18,17 +16,10 @@ public class AircraftCreator : EditorWindow
     private void OnGUI()
     {
         profile = (AirplaneProfile)EditorGUILayout.ObjectField("Airplane Profile", profile, typeof(AirplaneProfile), false);
-        inputActions = (InputActionAsset)EditorGUILayout.ObjectField("Input Action Asset", inputActions, typeof(InputActionAsset), false);
 
         if (profile == null)
         {
             EditorGUILayout.HelpBox("Assign an Airplane Profile ScriptableObject to begin.", MessageType.Info);
-            return;
-        }
-
-        if (inputActions == null)
-        {
-            EditorGUILayout.HelpBox("Assign an input action asset to begin.", MessageType.Info);
             return;
         }
 
@@ -38,7 +29,6 @@ public class AircraftCreator : EditorWindow
         }
     }
 
-    // TODO: Give every aircraft component a way to update itself in the inspector
     private void Generate()
     {
         // 1. Root Setup
@@ -50,15 +40,35 @@ public class AircraftCreator : EditorWindow
         InitializeRigidBody(rb);
 
         // Create aircraft component
-        //Aircraft aircraft = root.AddComponent<Aircraft>();
-        
-
-        // Create aircraft controller
+        root.AddComponent<Aircraft>();
 
         // Create player input component
+        PlayerInput playerInput = root.AddComponent<PlayerInput>();
+        playerInput.actions = null;
+        playerInput.notificationBehavior = PlayerNotifications.InvokeUnityEvents;
 
+        // Create aircraft controller
+        AircraftController controller = root.AddComponent<AircraftController>();
+        controller.Serialize(profile.aircraftControllerData);
+
+        // Create fuselage
+        GameObject fuselageObj = new("Fuselage");
+        fuselageObj.transform.SetParent(root.transform);
+
+        GameObject wingObj = new(profile.wingPositionData.Mirror ? "Wings" : "Wing");
+        wingObj.transform.SetParent(root.transform);
+
+        GameObject verticalStabObj = new("V_Stab");
+        verticalStabObj.transform.SetParent(root.transform);
+
+        GameObject horizontalStabObj = new("H_Stab");
+        horizontalStabObj.transform.SetParent(root.transform);
+
+        // Select the new plane object in the inspector
         Selection.activeGameObject = root;
     }
+
+    #region Root Setup
 
     private void InitializeRigidBody(Rigidbody rb)
     {
@@ -70,4 +80,6 @@ public class AircraftCreator : EditorWindow
         rb.useGravity = false;
         rb.isKinematic = false;
     }
+
+    #endregion
 }

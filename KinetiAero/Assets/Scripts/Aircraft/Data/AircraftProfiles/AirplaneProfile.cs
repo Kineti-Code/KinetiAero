@@ -1,8 +1,5 @@
-using Assets.Scripts.Aircraft.Aerodynamics;
 using Assets.Scripts.Aircraft.Types.Static;
-using System;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace Assets.Scripts.Aircraft.Data.AircraftProfiles
 {
@@ -13,6 +10,9 @@ namespace Assets.Scripts.Aircraft.Data.AircraftProfiles
         public string aircraftName = "New Aircraft";
         public float aircraftMass;
         public Vector3 aircraftCM;
+
+        [Header("Materials")]
+        public AirplaneMaterials aircraftMaterials;
 
         [Header("Controller Data")]
         public ControllerData aircraftControllerData;
@@ -35,8 +35,6 @@ namespace Assets.Scripts.Aircraft.Data.AircraftProfiles
     }
 
     #region Interfaces
-
-    public interface IAircraftData { }
 
     public interface IHasTransform
     {

@@ -1,5 +1,6 @@
 using Assets.Scripts.Aircraft.Data.AircraftProfiles;
 using Assets.Scripts.Aircraft.Types.Dynamic;
+using Assets.Scripts.Aircraft.Types.Static;
 using Assets.Scripts.Mathematics;
 using UnityEngine;
 
@@ -7,30 +8,17 @@ namespace Assets.Scripts.Aircraft.Aerodynamics
 {
     public class Fuselage : AircraftBase, IFlightSurface
     {
-        [Header("Physical Properties")]
-        public float frontalArea;
-        public float sideArea;
-
-        public float length;
-        public float diameter;
-
-        public float bodyLiftSlope;
-
-        public float parasiticDragCoefficient;
-        public float sideslipDragCoefficient;
-
-        public float criticalMachOffset;
-
+        [SerializeField] private FuselageData fuselageData;
         private float finenessRatio;
 
         private void Start()
         {
-            finenessRatio = AeroMath.FinenessRatio(length, diameter);
+            finenessRatio = AeroMath.FinenessRatio(fuselageData.length, fuselageData.diameter);
         }
 
-        public override void Serialize(IAircraftData data)
+        public void Serialize(FuselageData fuselageData)
         {
-            throw new System.NotImplementedException();
+            this.fuselageData = fuselageData;
         }
 
         public AerodynamicForce GetForce(AircraftState aircraftState, AtmosphericState atmosphericState, float normalDynamicPressure)
@@ -39,15 +27,15 @@ namespace Assets.Scripts.Aircraft.Aerodynamics
             float sideSlipAngle = AeroMath.SideSlipAngle(aircraftState.velocity, transform);
 
             // Get coefficients
-            float liftCoefficient = bodyLiftSlope * aoa * Mathf.Deg2Rad;
-            float criticalMach = AeroMath.BodyCriticalMach(finenessRatio, aoa, criticalMachOffset);
+            float liftCoefficient = fuselageData.bodyLiftSlope * aoa * Mathf.Deg2Rad;
+            float criticalMach = AeroMath.BodyCriticalMach(finenessRatio, aoa, fuselageData.criticalMachOffset);
             float waveDragCoefficient = AeroMath.WaveDragCoefficient(atmosphericState.mach, criticalMach);
             
             // Get Force magnitudes
-            float liftMag = AeroMath.Lift(normalDynamicPressure, frontalArea, liftCoefficient);
-            float frontParasiticDragMag = AeroMath.ParasiticDrag(normalDynamicPressure, frontalArea, parasiticDragCoefficient);
-            float sideParasiticDragMag = AeroMath.LateralDrag(normalDynamicPressure, sideArea, sideSlipAngle, sideslipDragCoefficient);
-            float waveDragMag = AeroMath.WaveDrag(normalDynamicPressure, frontalArea, waveDragCoefficient);
+            float liftMag = AeroMath.Lift(normalDynamicPressure, fuselageData.frontalArea, liftCoefficient);
+            float frontParasiticDragMag = AeroMath.ParasiticDrag(normalDynamicPressure, fuselageData.frontalArea, fuselageData.parasiticDragCoefficient);
+            float sideParasiticDragMag = AeroMath.LateralDrag(normalDynamicPressure, fuselageData.sideArea, sideSlipAngle, fuselageData.sideslipDragCoefficient);
+            float waveDragMag = AeroMath.WaveDrag(normalDynamicPressure, fuselageData.frontalArea, waveDragCoefficient);
 
             AerodynamicForce appliedForce = new(
                 aircraftState.velocity,

@@ -8,7 +8,8 @@ namespace Assets.Scripts.Aircraft.Types.Static
 {
     #region General Properties
 
-    public abstract class PositionData : IHasTransform
+    [Serializable]
+    public class PositionData : IHasTransform
     {
         [Tooltip("Position of this surface relative to center of the aircraft.")]
         [SerializeField] private Vector3 position;
@@ -27,7 +28,8 @@ namespace Assets.Scripts.Aircraft.Types.Static
         }
     }
 
-    public abstract class MirrorablePositionData : PositionData, IMirrorable
+    [Serializable]
+    public class MirrorablePositionData : PositionData, IMirrorable
     {
         [SerializeField] private bool mirror = true;
         public bool Mirror
@@ -35,6 +37,56 @@ namespace Assets.Scripts.Aircraft.Types.Static
             get => mirror;
             set => mirror = value;
         }
+    }
+
+    #endregion
+
+    #region Physical Properties
+
+    [Serializable]
+    public class AirplaneMaterials
+    {
+        [Header("Fuselage")]
+        public Material fuselageMaterial;
+
+        [Header("Wings")]
+        public bool monoWing;
+        public WingMaterials centerWingMaterials;
+        public WingMaterials leftWingMaterials;
+        public WingMaterials rightWingMaterials;
+
+        [Header("Horizontal Stabilizer")]
+        public bool monoHorizontalStabilizer;
+        public HorizontalStabilizerMaterials horizontalStabilizerMaterials;
+        public HorizontalStabilizerMaterials leftHorizontalStabilizerMaterials;
+        public HorizontalStabilizerMaterials rightHorizontalStabilizerMaterials;
+
+        [Header("Vertical Stabilizer")]
+        public VerticalStabilizerMaterials verticalStabilizerMaterials;
+    }
+
+    [Serializable]
+    public class WingMaterials
+    {
+        public Material baseMaterial;
+        public Material aileronMaterial;
+        public Material flapsMaterial;
+        public Material slatsMaterial;
+        public Material spoilersMaterial;
+    }
+
+    [Serializable]
+    public class HorizontalStabilizerMaterials
+    {
+        public Material baseMaterial;
+        public Material elevatorMaterial;
+    }
+
+    [Serializable]
+    public class VerticalStabilizerMaterials
+    {
+        public Material baseMaterial;
+        public Material rudderMaterial;
     }
 
     #endregion

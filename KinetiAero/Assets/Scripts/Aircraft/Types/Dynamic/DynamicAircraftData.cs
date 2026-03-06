@@ -2,12 +2,12 @@ using UnityEngine;
 
 namespace Assets.Scripts.Aircraft.Types.Dynamic
 {
-    public struct AirfoilData
+    public struct AirfoilFlowData
     {
         public float planformArea;
         public float aspectRatio;
 
-        public AirfoilData(float planformArea, float aspectRatio)
+        public AirfoilFlowData(float planformArea, float aspectRatio)
         {
             this.planformArea = planformArea;
             this.aspectRatio = aspectRatio;

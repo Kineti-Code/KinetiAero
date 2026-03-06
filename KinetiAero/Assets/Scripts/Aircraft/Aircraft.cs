@@ -1,13 +1,7 @@
 using Assets.Scripts.Aircraft.Data.AircraftProfiles;
 using Assets.Scripts.Aircraft.Types.Dynamic;
 using Assets.Scripts.Mathematics;
-using System.Collections.Generic;
 using UnityEngine;
-
-public interface IAircraftComponent
-{
-    public void Serialize(IAircraftData data);
-}
 
 public interface IFlightSurface
 {
@@ -33,7 +27,6 @@ public class Aircraft : AircraftBase
     [SerializeField] private Vector3 launchVelocity;
 
     [Header("Constants")]
-    private const float MOVEMENT_THRESHOLD = 0.01f;
     private const float MAX_GFORCE = 981f;
 
     private void Awake()
@@ -73,8 +66,6 @@ public class Aircraft : AircraftBase
             totalAeroForce
         );
     }
-
-    public override void Serialize(IAircraftData data) { } // Empty because aircraft doesn't have anything to serialize right now
 
     public override void DrawGizmos(AerodynamicForce aeroForce)
     {

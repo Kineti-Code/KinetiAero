@@ -1,15 +1,16 @@
 using Assets.Scripts.Aircraft.Aerodynamics;
+using Assets.Scripts.Aircraft.Data.AircraftProfiles;
+using Assets.Scripts.Aircraft.Types.Static;
 using System;
 using System.Collections;
 using UnityEngine;
 
 public class ControlSurface : MonoBehaviour
 {
-    [SerializeField] private ControlSurfaceProfile profile;
-    [SerializeField] private bool reverse;
+    [SerializeField] private ControlSurfaceData surfaceData;
+
     private AircraftController controller;
 
-    private Vector3 OrientationAxis;
     private Vector3 realBounds;
 
     private Coroutine rotationRoutine;
@@ -18,40 +19,43 @@ public class ControlSurface : MonoBehaviour
 
     private void Awake()
     {
-        if (profile == null) return;
+        if (surfaceData.surfaceProfile == null) return;
 
         controller = GetComponentInParent<AircraftController>();
 
-        OrientationAxis = profile.orientation == Aerofoil.AerofoilOrientation.Horizontal ? Vector3.right : Vector3.up;
-
-        if (profile.mappingType != ControlMappingType.Stepped) SetRealBounds();
+        if (surfaceData.surfaceProfile.mappingType != ControlMappingType.Stepped) SetRealBounds();
 
         controller.OnControlChanged += SetOrientation;
     }
 
+    public void Serialize(ControlSurfaceData surfaceData)
+    {
+        this.surfaceData = surfaceData;
+    }
+
     private void SetRealBounds()
     {
-        if (reverse) realBounds = new Vector2(profile.bounds.y, profile.bounds.x);
-        else realBounds = profile.bounds;
+        if (surfaceData.reverse) realBounds = new Vector2(surfaceData.surfaceProfile.bounds.y, surfaceData.surfaceProfile.bounds.x);
+        else realBounds = surfaceData.surfaceProfile.bounds;
     }
 
     // TODO: Change rotation name and how it works because it just gives a percentage between the min and max
     private void SetOrientation(string channel, float normalizedRotation)
     {
-        if (channel != profile.channel) return;
+        if (channel != surfaceData.surfaceProfile.channel) return;
 
         float targetAngle = 0;
 
-        switch (profile.mappingType)
+        switch (surfaceData.surfaceProfile.mappingType)
         {
             case ControlMappingType.Linear:
                 targetAngle = GetRotation(normalizedRotation);
                 break;
 
             case ControlMappingType.Stepped:
-                int index = Mathf.RoundToInt(normalizedRotation * (profile.detentProfile.detents.Length - 1));
-                index = Mathf.Clamp(index, 0, profile.detentProfile.detents.Length - 1);
-                targetAngle = profile.detentProfile.detents[index];
+                int index = Mathf.RoundToInt(normalizedRotation * (surfaceData.surfaceProfile.detentProfile.detents.Length - 1));
+                index = Mathf.Clamp(index, 0, surfaceData.surfaceProfile.detentProfile.detents.Length - 1);
+                targetAngle = surfaceData.surfaceProfile.detentProfile.detents[index];
                 break;
 
             case ControlMappingType.Binary:
@@ -72,10 +76,10 @@ public class ControlSurface : MonoBehaviour
     {
         float min, max;
 
-        if (profile.mappingType == ControlMappingType.Stepped)
+        if (surfaceData.surfaceProfile.mappingType == ControlMappingType.Stepped)
         {
-            min = profile.detentProfile.detents[0];
-            max = profile.detentProfile.detents[^1];
+            min = surfaceData.surfaceProfile.detentProfile.detents[0];
+            max = surfaceData.surfaceProfile.detentProfile.detents[^1];
         }
         else
         {
@@ -98,7 +102,7 @@ public class ControlSurface : MonoBehaviour
     private IEnumerator Rotate(float targetAngle)
     {
         // We track the CURRENT local angle on our specific axis
-        float currentAngle = profile.orientation == Aerofoil.AerofoilOrientation.Horizontal
+        float currentAngle = surfaceData.surfaceProfile.orientation == Aerofoil.AerofoilOrientation.Horizontal
                              ? transform.localEulerAngles.x
                              : transform.localEulerAngles.y;
 
@@ -108,10 +112,10 @@ public class ControlSurface : MonoBehaviour
 
         while (Mathf.Abs(currentAngle - targetAngle) > 0.01f)
         {
-            currentAngle = Mathf.MoveTowards(currentAngle, targetAngle, profile.travelSpeed * Time.deltaTime);
+            currentAngle = Mathf.MoveTowards(currentAngle, targetAngle, surfaceData.surfaceProfile.travelSpeed * Time.deltaTime);
 
             // Apply only to the correct LOCAL axis
-            if (profile.orientation == Aerofoil.AerofoilOrientation.Horizontal)
+            if (surfaceData.surfaceProfile.orientation == Aerofoil.AerofoilOrientation.Horizontal)
                 transform.localRotation = Quaternion.Euler(currentAngle, 0, 0);
             else
                 transform.localRotation = Quaternion.Euler(0, currentAngle, 0);
@@ -121,7 +125,7 @@ public class ControlSurface : MonoBehaviour
         }
 
         // Final snap to target
-        if (profile.orientation == Aerofoil.AerofoilOrientation.Horizontal)
+        if (surfaceData.surfaceProfile.orientation == Aerofoil.AerofoilOrientation.Horizontal)
             transform.localRotation = Quaternion.Euler(targetAngle, 0, 0);
         else
             transform.localRotation = Quaternion.Euler(0, targetAngle, 0);

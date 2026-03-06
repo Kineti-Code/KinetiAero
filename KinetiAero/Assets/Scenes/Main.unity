@@ -247,11 +247,14 @@ MonoBehaviour:
   showDebugLogs: 0
   showDebugGizmos: 0
   gizmoScale: 0.01
-  airfoilProfile: {fileID: 11400000, guid: 7f8bf18e4a265c54fa57646c794e38a8, type: 2}
-  wingSpan: 45
-  wingMAC: 4
-  oswaldEfficiency: 0.8
-  parasiticDragCoefficient: 0.02
+  airfoilData:
+    airfoilProfile: {fileID: 0}
+    airfoilOrientation: 0
+    span: 0
+    mac: 0
+    wingSweepAngle: 0
+    oswaldEfficiency: 0
+    parasiticDragCoefficient: 0
 --- !u!1 &231615060
 GameObject:
   m_ObjectHideFlags: 0
@@ -563,11 +566,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9839f34a620e5d2448562dda5983609d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WingAssembly
-  <MainWing>k__BackingField: {fileID: 221932529}
-  <Aileron>k__BackingField: {fileID: 1864679474}
-  <Flaps>k__BackingField: {fileID: 1587943408}
-  <Slats>k__BackingField: {fileID: 231615060}
-  <Spoilers>k__BackingField: {fileID: 0}
+  assemblyReferences:
+    mainWing: {fileID: 0}
+    aileron: {fileID: 0}
+    flaps: {fileID: 0}
+    slats: {fileID: 0}
+    spoilers: {fileID: 0}
 --- !u!1 &410087039
 GameObject:
   m_ObjectHideFlags: 0
@@ -743,11 +747,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9839f34a620e5d2448562dda5983609d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WingAssembly
-  <MainWing>k__BackingField: {fileID: 1883510379}
-  <Aileron>k__BackingField: {fileID: 626688289}
-  <Flaps>k__BackingField: {fileID: 1886873072}
-  <Slats>k__BackingField: {fileID: 1931713633}
-  <Spoilers>k__BackingField: {fileID: 0}
+  assemblyReferences:
+    mainWing: {fileID: 0}
+    aileron: {fileID: 0}
+    flaps: {fileID: 0}
+    slats: {fileID: 0}
+    spoilers: {fileID: 0}
 --- !u!1 &489994689
 GameObject:
   m_ObjectHideFlags: 0
@@ -793,8 +798,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b5040fae7de227847a76bbc3d420585d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ControlSurface
-  profile: {fileID: 11400000, guid: 92e81262305772d42940bef857145946, type: 2}
-  reverse: 1
+  surfaceData:
+    surfaceProfile: {fileID: 0}
+    reverse: 0
 --- !u!1 &626688289
 GameObject:
   m_ObjectHideFlags: 0
@@ -923,11 +929,14 @@ MonoBehaviour:
   showDebugLogs: 0
   showDebugGizmos: 0
   gizmoScale: 0.01
-  airfoilProfile: {fileID: 11400000, guid: 7f8bf18e4a265c54fa57646c794e38a8, type: 2}
-  wingSpan: 14
-  wingMAC: 4.5
-  oswaldEfficiency: 0.7
-  parasiticDragCoefficient: 0.03
+  airfoilData:
+    airfoilProfile: {fileID: 0}
+    airfoilOrientation: 0
+    span: 0
+    mac: 0
+    wingSweepAngle: 0
+    oswaldEfficiency: 0
+    parasiticDragCoefficient: 0
 --- !u!1 &747163672
 GameObject:
   m_ObjectHideFlags: 0
@@ -973,8 +982,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b5040fae7de227847a76bbc3d420585d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ControlSurface
-  profile: {fileID: 11400000, guid: ad36d45ac984db040b2d8f9ba5bcf16d, type: 2}
-  reverse: 0
+  surfaceData:
+    surfaceProfile: {fileID: 0}
+    reverse: 0
 --- !u!1 &785776292
 GameObject:
   m_ObjectHideFlags: 0
@@ -1103,11 +1113,14 @@ MonoBehaviour:
   showDebugLogs: 0
   showDebugGizmos: 0
   gizmoScale: 0.01
-  airfoilProfile: {fileID: 11400000, guid: dc33905c7e9388344bae2932cd9bea37, type: 2}
-  wingSpan: 4
-  wingMAC: 1.2
-  oswaldEfficiency: 0.85
-  parasiticDragCoefficient: 0.01
+  airfoilData:
+    airfoilProfile: {fileID: 0}
+    airfoilOrientation: 0
+    span: 0
+    mac: 0
+    wingSweepAngle: 0
+    oswaldEfficiency: 0
+    parasiticDragCoefficient: 0
 --- !u!1 &832575517
 GameObject:
   m_ObjectHideFlags: 0
@@ -1184,8 +1197,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b5040fae7de227847a76bbc3d420585d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ControlSurface
-  profile: {fileID: 11400000, guid: dc4452618422550479b0b27438452685, type: 2}
-  reverse: 0
+  surfaceData:
+    surfaceProfile: {fileID: 0}
+    reverse: 0
 --- !u!1 &881912333
 GameObject:
   m_ObjectHideFlags: 0
@@ -1314,11 +1328,14 @@ MonoBehaviour:
   showDebugLogs: 0
   showDebugGizmos: 0
   gizmoScale: 0.01
-  airfoilProfile: {fileID: 11400000, guid: dc33905c7e9388344bae2932cd9bea37, type: 2}
-  wingSpan: 14
-  wingMAC: 4.5
-  oswaldEfficiency: 0.7
-  parasiticDragCoefficient: 0.03
+  airfoilData:
+    airfoilProfile: {fileID: 0}
+    airfoilOrientation: 0
+    span: 0
+    mac: 0
+    wingSweepAngle: 0
+    oswaldEfficiency: 0
+    parasiticDragCoefficient: 0
 --- !u!1 &925180860
 GameObject:
   m_ObjectHideFlags: 0
@@ -1513,11 +1530,14 @@ MonoBehaviour:
   showDebugLogs: 0
   showDebugGizmos: 0
   gizmoScale: 0.01
-  airfoilProfile: {fileID: 11400000, guid: 83d998615a3e1ce42b7021773a746480, type: 2}
-  wingSpan: 2.5
-  wingMAC: 1.2
-  oswaldEfficiency: 0.7
-  parasiticDragCoefficient: 0.015
+  airfoilData:
+    airfoilProfile: {fileID: 0}
+    airfoilOrientation: 0
+    span: 0
+    mac: 0
+    wingSweepAngle: 0
+    oswaldEfficiency: 0
+    parasiticDragCoefficient: 0
 --- !u!1 &1003990020
 GameObject:
   m_ObjectHideFlags: 0
@@ -1563,8 +1583,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b5040fae7de227847a76bbc3d420585d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ControlSurface
-  profile: {fileID: 11400000, guid: b2e11069a1f12cb49bb494c1cf94efe8, type: 2}
-  reverse: 0
+  surfaceData:
+    surfaceProfile: {fileID: 0}
+    reverse: 0
 --- !u!1 &1031378409
 GameObject:
   m_ObjectHideFlags: 0
@@ -1693,14 +1714,15 @@ MonoBehaviour:
   showDebugLogs: 1
   showDebugGizmos: 1
   gizmoScale: 0.01
-  frontalArea: 78.5
-  sideArea: 360
-  length: 36
-  diameter: 10
-  bodyLiftSlope: 0.05
-  parasiticDragCoefficient: 0.02
-  sideslipDragCoefficient: 0.6
-  criticalMachOffset: 0
+  fuselageData:
+    frontalArea: 0
+    sideArea: 0
+    length: 0
+    diameter: 0
+    bodyLiftSlope: 0
+    parasiticDragCoefficient: 0
+    sideslipDragCoefficient: 0
+    criticalMachOffset: 0
 --- !u!1 &1174870695
 GameObject:
   m_ObjectHideFlags: 0
@@ -1829,11 +1851,14 @@ MonoBehaviour:
   showDebugLogs: 0
   showDebugGizmos: 0
   gizmoScale: 0.01
-  airfoilProfile: {fileID: 11400000, guid: dc33905c7e9388344bae2932cd9bea37, type: 2}
-  wingSpan: 4
-  wingMAC: 1.2
-  oswaldEfficiency: 0.85
-  parasiticDragCoefficient: 0.01
+  airfoilData:
+    airfoilProfile: {fileID: 0}
+    airfoilOrientation: 0
+    span: 0
+    mac: 0
+    wingSweepAngle: 0
+    oswaldEfficiency: 0
+    parasiticDragCoefficient: 0
 --- !u!1 &1198672126
 GameObject:
   m_ObjectHideFlags: 0
@@ -1962,11 +1987,14 @@ MonoBehaviour:
   showDebugLogs: 0
   showDebugGizmos: 0
   gizmoScale: 0.01
-  airfoilProfile: {fileID: 11400000, guid: 83d998615a3e1ce42b7021773a746480, type: 2}
-  wingSpan: 14
-  wingMAC: 4.5
-  oswaldEfficiency: 0.7
-  parasiticDragCoefficient: 0.03
+  airfoilData:
+    airfoilProfile: {fileID: 0}
+    airfoilOrientation: 0
+    span: 0
+    mac: 0
+    wingSweepAngle: 0
+    oswaldEfficiency: 0
+    parasiticDragCoefficient: 0
 --- !u!1 &1241072767
 GameObject:
   m_ObjectHideFlags: 0
@@ -2012,8 +2040,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b5040fae7de227847a76bbc3d420585d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ControlSurface
-  profile: {fileID: 11400000, guid: be3e1897b4752f940a01d7bc2740769c, type: 2}
-  reverse: 1
+  surfaceData:
+    surfaceProfile: {fileID: 0}
+    reverse: 0
 --- !u!1 &1282702393
 GameObject:
   m_ObjectHideFlags: 0
@@ -2059,8 +2088,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b5040fae7de227847a76bbc3d420585d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ControlSurface
-  profile: {fileID: 11400000, guid: dc4452618422550479b0b27438452685, type: 2}
-  reverse: 0
+  surfaceData:
+    surfaceProfile: {fileID: 0}
+    reverse: 0
 --- !u!1 &1311242628
 GameObject:
   m_ObjectHideFlags: 0
@@ -2173,8 +2203,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c03a6c420d30cb9438b2f25eecdff94d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AircraftController
-  data:
-    inputActionAsset: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+  controllerData:
+    inputActionAsset: {fileID: 0}
     channels:
       rollChannel: Roll
       pitchChannel: Pitch
@@ -2184,7 +2214,7 @@ MonoBehaviour:
       engine2Channel: Engine2
       flapChannel: Flap
     thrustSetDelay: 0.05
-    flapDetentProfile: {fileID: 11400000, guid: cf937109b702ba04883e59e183829eb5, type: 2}
+    flapDetentProfile: {fileID: 0}
     startingFlapIndex: 0
 --- !u!114 &1461637459
 MonoBehaviour:
@@ -2360,11 +2390,14 @@ MonoBehaviour:
   showDebugLogs: 0
   showDebugGizmos: 0
   gizmoScale: 0.01
-  airfoilProfile: {fileID: 11400000, guid: 7f8bf18e4a265c54fa57646c794e38a8, type: 2}
-  wingSpan: 14
-  wingMAC: 4.5
-  oswaldEfficiency: 0.7
-  parasiticDragCoefficient: 0.03
+  airfoilData:
+    airfoilProfile: {fileID: 0}
+    airfoilOrientation: 0
+    span: 0
+    mac: 0
+    wingSweepAngle: 0
+    oswaldEfficiency: 0
+    parasiticDragCoefficient: 0
 --- !u!1 &1669341099
 GameObject:
   m_ObjectHideFlags: 0
@@ -2410,8 +2443,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b5040fae7de227847a76bbc3d420585d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ControlSurface
-  profile: {fileID: 11400000, guid: 92e81262305772d42940bef857145946, type: 2}
-  reverse: 1
+  surfaceData:
+    surfaceProfile: {fileID: 0}
+    reverse: 0
 --- !u!1 &1675961546
 GameObject:
   m_ObjectHideFlags: 0
@@ -2457,8 +2491,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b5040fae7de227847a76bbc3d420585d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ControlSurface
-  profile: {fileID: 11400000, guid: b2e11069a1f12cb49bb494c1cf94efe8, type: 2}
-  reverse: 1
+  surfaceData:
+    surfaceProfile: {fileID: 0}
+    reverse: 0
 --- !u!1 &1699495024
 GameObject:
   m_ObjectHideFlags: 0
@@ -2504,8 +2539,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b5040fae7de227847a76bbc3d420585d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ControlSurface
-  profile: {fileID: 11400000, guid: ad36d45ac984db040b2d8f9ba5bcf16d, type: 2}
-  reverse: 0
+  surfaceData:
+    surfaceProfile: {fileID: 0}
+    reverse: 0
 --- !u!1 &1864679474
 GameObject:
   m_ObjectHideFlags: 0
@@ -2634,11 +2670,14 @@ MonoBehaviour:
   showDebugLogs: 0
   showDebugGizmos: 0
   gizmoScale: 0.01
-  airfoilProfile: {fileID: 11400000, guid: 7f8bf18e4a265c54fa57646c794e38a8, type: 2}
-  wingSpan: 14
-  wingMAC: 4.5
-  oswaldEfficiency: 0.7
-  parasiticDragCoefficient: 0.03
+  airfoilData:
+    airfoilProfile: {fileID: 0}
+    airfoilOrientation: 0
+    span: 0
+    mac: 0
+    wingSweepAngle: 0
+    oswaldEfficiency: 0
+    parasiticDragCoefficient: 0
 --- !u!1 &1883510379
 GameObject:
   m_ObjectHideFlags: 0
@@ -2767,11 +2806,14 @@ MonoBehaviour:
   showDebugLogs: 0
   showDebugGizmos: 0
   gizmoScale: 0.01
-  airfoilProfile: {fileID: 11400000, guid: 7f8bf18e4a265c54fa57646c794e38a8, type: 2}
-  wingSpan: 45
-  wingMAC: 4
-  oswaldEfficiency: 0.8
-  parasiticDragCoefficient: 0.02
+  airfoilData:
+    airfoilProfile: {fileID: 0}
+    airfoilOrientation: 0
+    span: 0
+    mac: 0
+    wingSweepAngle: 0
+    oswaldEfficiency: 0
+    parasiticDragCoefficient: 0
 --- !u!1 &1886873072
 GameObject:
   m_ObjectHideFlags: 0
@@ -2900,11 +2942,14 @@ MonoBehaviour:
   showDebugLogs: 0
   showDebugGizmos: 0
   gizmoScale: 0.01
-  airfoilProfile: {fileID: 11400000, guid: 7f8bf18e4a265c54fa57646c794e38a8, type: 2}
-  wingSpan: 14
-  wingMAC: 4.5
-  oswaldEfficiency: 0.7
-  parasiticDragCoefficient: 0.03
+  airfoilData:
+    airfoilProfile: {fileID: 0}
+    airfoilOrientation: 0
+    span: 0
+    mac: 0
+    wingSweepAngle: 0
+    oswaldEfficiency: 0
+    parasiticDragCoefficient: 0
 --- !u!1 &1931713633
 GameObject:
   m_ObjectHideFlags: 0
@@ -3192,11 +3237,14 @@ MonoBehaviour:
   showDebugLogs: 0
   showDebugGizmos: 0
   gizmoScale: 0.01
-  airfoilProfile: {fileID: 11400000, guid: dc33905c7e9388344bae2932cd9bea37, type: 2}
-  wingSpan: 14
-  wingMAC: 4.5
-  oswaldEfficiency: 0.7
-  parasiticDragCoefficient: 0.03
+  airfoilData:
+    airfoilProfile: {fileID: 0}
+    airfoilOrientation: 0
+    span: 0
+    mac: 0
+    wingSweepAngle: 0
+    oswaldEfficiency: 0
+    parasiticDragCoefficient: 0
 --- !u!1 &2111269317
 GameObject:
   m_ObjectHideFlags: 0

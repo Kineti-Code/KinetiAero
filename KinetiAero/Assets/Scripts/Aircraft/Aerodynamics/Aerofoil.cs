@@ -1,5 +1,6 @@
 using Assets.Scripts.Aircraft.Data.AircraftProfiles;
 using Assets.Scripts.Aircraft.Types.Dynamic;
+using Assets.Scripts.Aircraft.Types.Static;
 using Assets.Scripts.Mathematics;
 using UnityEngine;
 
@@ -7,6 +8,8 @@ namespace Assets.Scripts.Aircraft.Aerodynamics
 {
     public class Aerofoil : AircraftBase, IFlightSurface
     {
+        #region Datatypes
+
         /// <summary>
         /// Determines whether an airfoil is horizontal or vertical.
         /// </summary>
@@ -35,40 +38,37 @@ namespace Assets.Scripts.Aircraft.Aerodynamics
             }
         }
 
-        [Header("Physical Properties")]
-        [SerializeField] private AirfoilProfile airfoilProfile;
-        [SerializeField] private float wingSpan;
-        [SerializeField] private float wingMAC;
-        [SerializeField] private float oswaldEfficiency = 0.9f;
-        [SerializeField] private float parasiticDragCoefficient = 0.02f;
-        private Vector3 SurfaceNormal => airfoilProfile.orientation == AerofoilOrientation.Horizontal ? transform.up : -transform.right;
-        private Vector3 SpanDirection => airfoilProfile.orientation == AerofoilOrientation.Horizontal ? transform.right : transform.up;
+        #endregion
+
+        [SerializeField] private AirfoilData airfoilData;
+        private Vector3 SurfaceNormal => airfoilData.airfoilOrientation == AerofoilOrientation.Horizontal ? transform.up : -transform.right;
+        private Vector3 SpanDirection => airfoilData.airfoilOrientation == AerofoilOrientation.Horizontal ? transform.right : transform.up;
 
         [Header("Dynamic Modifiers")]
         private float aoaOffset = 0f;
 
-        public override void Serialize(IAircraftData data)
+        public void Serialize(AirfoilData airfoilData)
         {
-            
+            this.airfoilData = airfoilData;
         }
 
         public AerodynamicForce GetForce(AircraftState aircraftState, AtmosphericState atmosphericState, float normalDynamicPressure)
         {
-            AirfoilData airfoilData = GetAirfoilData();
+            AirfoilFlowData flowData = GetAirfoilData();
             WingFlowState wingFlowState = GetFlowState(aircraftState);
 
             // Calculate coefficients
             float sweptDynamicPressure = AeroMath.DynamicPressure(aircraftState.velocity.magnitude, atmosphericState.rho);
-            float liftCoefficient = airfoilProfile.liftCurve.Evaluate(wingFlowState.airflowAngle);
-            float criticalMach = AeroMath.WingCriticalMach(airfoilProfile.thicknessRatio, liftCoefficient, airfoilProfile.wingSweepAngle, airfoilProfile.criticalMachOffset);
-            float inducedDragCoefficient = AeroMath.InducedDragCoefficient(liftCoefficient, airfoilData.aspectRatio, oswaldEfficiency);
+            float liftCoefficient = airfoilData.airfoilProfile.liftCurve.Evaluate(wingFlowState.airflowAngle);
+            float criticalMach = AeroMath.WingCriticalMach(airfoilData.airfoilProfile.thicknessRatio, liftCoefficient, airfoilData.wingSweepAngle, airfoilData.airfoilProfile.criticalMachOffset);
+            float inducedDragCoefficient = AeroMath.InducedDragCoefficient(liftCoefficient, flowData.aspectRatio, airfoilData.oswaldEfficiency);
             float waveDragCoefficient = AeroMath.WaveDragCoefficient(atmosphericState.mach, criticalMach);
 
             // Calculate force magnitudes
-            float parasiticDragMag = AeroMath.ParasiticDrag(normalDynamicPressure, airfoilData.planformArea, parasiticDragCoefficient);
-            float inducedDragMag = AeroMath.InducedDrag(sweptDynamicPressure, airfoilData.planformArea, inducedDragCoefficient);
-            float waveDragMag = AeroMath.WaveDrag(normalDynamicPressure, airfoilData.planformArea, waveDragCoefficient);
-            float liftMag = AeroMath.Lift(sweptDynamicPressure, airfoilData.planformArea, liftCoefficient);
+            float parasiticDragMag = AeroMath.ParasiticDrag(normalDynamicPressure, flowData.planformArea, airfoilData.parasiticDragCoefficient);
+            float inducedDragMag = AeroMath.InducedDrag(sweptDynamicPressure, flowData.planformArea, inducedDragCoefficient);
+            float waveDragMag = AeroMath.WaveDrag(normalDynamicPressure, flowData.planformArea, waveDragCoefficient);
+            float liftMag = AeroMath.Lift(sweptDynamicPressure, flowData.planformArea, liftCoefficient);
 
             AerodynamicForce appliedForce = new
             (
@@ -95,47 +95,23 @@ namespace Assets.Scripts.Aircraft.Aerodynamics
 
         #region Data Collection
 
-        private AirfoilData GetAirfoilData()
+        private AirfoilFlowData GetAirfoilData()
         {
-            float planformArea = AeroMath.Area(wingSpan, wingMAC);
-            float aspectRatio = AeroMath.AspectRatio(wingSpan, planformArea);
+            float planformArea = AeroMath.Area(airfoilData.span, airfoilData.mac);
+            float aspectRatio = AeroMath.AspectRatio(airfoilData.span, planformArea);
 
-            return new AirfoilData(planformArea, aspectRatio);
+            return new AirfoilFlowData(planformArea, aspectRatio);
         }
 
         private WingFlowState GetFlowState(AircraftState currentAircraftState)
         {
-            float wingSweepVelocity = AeroMath.WingsweepVelocity(currentAircraftState.velocity.magnitude, airfoilProfile.wingSweepAngle); // If its a vertical surface find sideslip angle instead
+            float wingSweepVelocity = AeroMath.WingsweepVelocity(currentAircraftState.velocity.magnitude, airfoilData.wingSweepAngle); // If its a vertical surface find sideslip angle instead
             float airflowAngle;
 
-            if (airfoilProfile.orientation == AerofoilOrientation.Horizontal) airflowAngle = AeroMath.AngleOfAttack(currentAircraftState.velocity, transform);
+            if (airfoilData.airfoilOrientation == AerofoilOrientation.Horizontal) airflowAngle = AeroMath.AngleOfAttack(currentAircraftState.velocity, transform);
             else airflowAngle = AeroMath.SideSlipAngle(currentAircraftState.velocity, transform);
 
             return new WingFlowState(wingSweepVelocity, airflowAngle - aoaOffset);
-        }
-
-        #endregion
-
-        #region Force Application
-
-        private Vector3 ResolveForces(Vector3 velocity, float liftMag, float dragMag)
-        {
-            Vector3 dragDir = -velocity.normalized;
-
-            Vector3 crossDir = airfoilProfile.orientation == AerofoilOrientation.Horizontal ? transform.right : transform.up;
-            Vector3 liftDir = Vector3.Cross(dragDir, crossDir).normalized;
-
-            Vector3 referenceAxis = (airfoilProfile.orientation == AerofoilOrientation.Horizontal) ? transform.up : transform.right;
-
-            if (Vector3.Dot(liftDir, referenceAxis) < 0)
-                liftDir = -liftDir;
-
-            Vector3 dragVector = dragDir * dragMag;
-            Vector3 liftVector = liftDir * liftMag;
-
-            Vector3 netForce = dragVector + liftVector;
-
-            return netForce;
         }
 
         #endregion

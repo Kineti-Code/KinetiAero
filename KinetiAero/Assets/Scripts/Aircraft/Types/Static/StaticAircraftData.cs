@@ -171,11 +171,29 @@ namespace Assets.Scripts.Aircraft.Types.Static
     [Serializable]
     public class WingData
     {
-        [Header("Components")]
+        [Header("Main Wing")]
         public AirfoilData mainWingData;
+
+        [Header("Aileron")]
+        [Tooltip("Percent from the inside of the wing to the edge this control surface should be positioned.")]
+        [Range(0, 1)] public float aileronOutboardPercent;
         public AirfoilData aileronData;
+
+        [Header("Flaps")]
+        [Tooltip("Percent from the inside of the wing to the edge this control surface should be positioned.")]
+        [Range(0, 1)] public float flapsOutboardPercent;
         public AirfoilData flapsData;
+
+        [Header("Slats")]
+        [Tooltip("Percent from the inside of the wing to the edge this control surface should be positioned.")]
+        [Range(0, 1)] public float slatsOutboardPercent;
         public SlatData slatData;
+
+        [Header("Spoilers")]
+        [Tooltip("Percent from the inside of the wing to the edge this control surface should be positioned.")]
+        [Range(0, 1)] public float spoilersOutboardPercent;
+        [Tooltip("Percent from the front to back of the wing this control surface should be positioned.")]
+        [Range(0, 1)] public float spoilersChordwisePercent;
         public AirfoilData spoilersData;
     }
 

@@ -80,21 +80,23 @@ MonoBehaviour:
     mirror: 0
   wingData:
     mainWingData:
-      airfoilProfile: {fileID: 0}
+      airfoilProfile: {fileID: 11400000, guid: 7f8bf18e4a265c54fa57646c794e38a8, type: 2}
       airfoilOrientation: 0
-      span: 0
-      mac: 0
+      span: 30
+      mac: 10
       wingSweepAngle: 0
       oswaldEfficiency: 0
       parasiticDragCoefficient: 0
+    aileronOutboardPercent: 1
     aileronData:
-      airfoilProfile: {fileID: 0}
+      airfoilProfile: {fileID: 11400000, guid: 7f8bf18e4a265c54fa57646c794e38a8, type: 2}
       airfoilOrientation: 0
-      span: 0
-      mac: 0
+      span: 10
+      mac: 3
       wingSweepAngle: 0
       oswaldEfficiency: 0
       parasiticDragCoefficient: 0
+    flapsOutboardPercent: 0
     flapsData:
       airfoilProfile: {fileID: 0}
       airfoilOrientation: 0
@@ -103,8 +105,11 @@ MonoBehaviour:
       wingSweepAngle: 0
       oswaldEfficiency: 0
       parasiticDragCoefficient: 0
+    slatsOutboardPercent: 0
     slatData:
       maxStallOffset: 0
+    spoilersOutboardPercent: 0
+    spoilersChordwisePercent: 0
     spoilersData:
       airfoilProfile: {fileID: 0}
       airfoilOrientation: 0

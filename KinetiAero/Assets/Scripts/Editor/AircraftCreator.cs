@@ -3,6 +3,8 @@ using UnityEditor;
 using Assets.Scripts.Aircraft.Data.AircraftProfiles;
 using UnityEngine.InputSystem;
 using Assets.Scripts.Aircraft.Aerodynamics;
+using Assets.Scripts.Aircraft.Types.Static;
+using UnityEngine.XR;
 
 public class AircraftCreator : EditorWindow
 {
@@ -58,9 +60,39 @@ public class AircraftCreator : EditorWindow
 
     #region Helpers
 
-    private static void SetParent(GameObject child, GameObject parent)
+    /// <summary>
+    /// Creates and returns primitive object with the specified name.
+    /// </summary>
+    /// <param name="type">Type of primitive to create.</param>
+    /// <param name="name">Name to assign to the primitive object.</param>
+    /// <returns>Named object of the specified primitive type.</returns>
+    private static GameObject CreateNamedPrimitive(PrimitiveType type, string name)
     {
-        SetParent(child, parent, false);
+        GameObject obj = GameObject.CreatePrimitive(type);
+        obj.name = name;
+
+        return obj;
+    }
+
+    /// <summary>
+    /// Calculates and returns HadamardProduct of two 3D vectors.
+    /// </summary>
+    /// <param name="v1">First vector.</param>
+    /// <param name="v2">Second vector.</param>
+    /// <returns></returns>
+    private static Vector3 HadamardProduct(Vector3 v1, Vector3 v2)
+    {
+        return new Vector3(
+            v1.x * v2.x,
+            v1.y * v2.y,
+            v1.z * v2.z
+        );
+    }
+
+    private static void SetLocalPositionAndRotation(GameObject obj, Vector3 position, Vector3 rotation)
+    {
+        Quaternion quatRotation = Quaternion.Euler(rotation);
+        obj.transform.SetLocalPositionAndRotation(position, quatRotation);
     }
 
     private static void SetParent(GameObject child, GameObject parent, bool worldPositionStays)
@@ -113,7 +145,7 @@ public class AircraftCreator : EditorWindow
 
     private void InstantiateFuselage(GameObject root)
     {
-        GameObject fuselageObj = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        GameObject fuselageObj = CreateNamedPrimitive(PrimitiveType.Cube, "Fuselage");
         SetupFuselageTransform(fuselageObj, root);
 
         // Add the fuselage component and set it up
@@ -179,27 +211,37 @@ public class AircraftCreator : EditorWindow
         GameObject wingObj;
 
         if (profile.wingPositionData.Mirror)
-            wingObj = InstantiateDoubleWing(root);
+            wingObj = InstantiateDoubleWing();
         else
-            wingObj = InstantiateSingleWing(root);
+            wingObj = InstantiateSingleWing();
 
-        wingObj.transform.SetParent(root.transform, false);
+        SetParent(wingObj, root, false);
+        Debug.Log("setted parente");
     }
 
-    private GameObject InstantiateDoubleWing(GameObject root)
+    private GameObject InstantiateDoubleWing()
     {
         // Create a container for the two wings
-        // Create two wings with opposite positions
+        // Set the container rotation and position (y and z)
+        // Create two wings where one is reversed and one isn't
         // Set the two wings as children of the container
         // Return the container
 
         return new GameObject();
     }
 
-    private GameObject InstantiateSingleWing(GameObject root)
+    private GameObject InstantiateSingleWing()
     {
-        // Create one wing with the profile position
+        // Create one wing without reversing
+        // Set the wing position and rotation
         // Return the created wing
+        GameObject centralWingObj = CreateWing("C_Wing", false);
+
+        SetLocalPositionAndRotation(
+            centralWingObj,
+            HadamardProduct(profile.wingPositionData.Position, Vector3.right),
+            profile.wingPositionData.Rotation
+        );
 
         return new GameObject();
     }
@@ -210,9 +252,136 @@ public class AircraftCreator : EditorWindow
         // need the name and if its reversed or not
 
         // Create the object with the name of name
-        // Set the position of it (multiply x-position by -1 if reversed)
+        GameObject wingObj = new(name);
 
-        return new GameObject();
+        // Set the position of it (multiply x-position by -1 if reversed; x only)
+        Vector3 wingObjPosition = HadamardProduct(profile.wingPositionData.Position, new Vector3(0, 1, 1));
+        if (reversed)
+            wingObjPosition *= -1;
+
+        wingObj.transform.localPosition = wingObjPosition;
+
+        // Create all the children objects from top to bottom & scale them
+        // Only main wing & Ailerons are required to build an airplane
+
+        // First part of hierarchy
+        // Main wing cube (name + _Main)
+
+        GameObject mainWing = CreateNamedPrimitive(PrimitiveType.Cube, name + "_Main");
+        SetParent(mainWing, wingObj, false);
+        mainWing.transform.localPosition = Vector3.zero; // Main wing should be at the local origin
+
+        // Aileron hinge (name + _Aileron_Hinge)
+
+        ComponentTransform aileronData = GetEdgeControlSurfaceData(
+            profile.wingData.mainWingData,
+            profile.wingData.aileronData,
+            FlightSurfacePosition.TrailingEdge,
+            profile.wingData.aileronOutboardPercent
+        );
+
+        GameObject aileronHinge = new(name + "_Aileron_Hinge");
+        SetParent(aileronHinge, wingObj, false);
+        aileronHinge.transform.localPosition = aileronData.hingePos;
+
+        // Aileron cube (name + _Aileron)
+
+        GameObject aileronObj = CreateNamedPrimitive(PrimitiveType.Cube, name + "_Aileron");
+        SetParent(aileronObj, aileronHinge, false);
+        aileronObj.transform.localPosition = aileronData.meshLocalOffset;
+        aileronObj.transform.localScale = aileronData.meshScale;
+
+        // Flap hinge (name + _Flap_Hinge)
+        // Slat hinge (name + _Slat_Hinge)
+        // Spoiler hinge (name + _Spoiler_Hinge)
+
+        // Second part of hierarchy
+        // Flap cube (name + _Flaps)
+        // Slat cube (name + _Slats)
+        // Spoilers cube (name + _Spoilers)
+
+        // Set positions of the parent objects
+
+        // Create scripts from bottom to top
+        // Aileron, flaps, spoilers --> Aerofoil script
+        // Slat --> Slat script
+
+        // Aileron hinge, flap hinge, slat hinge, spoiler hinge --> control surface script
+        // Main wing --> Aerofoil 
+
+        return wingObj;
+    }
+
+    public struct ComponentTransform
+    {
+        public Vector3 hingePos;
+        public Vector3 meshScale;
+        public Vector3 meshLocalOffset;
+
+        public ComponentTransform(Vector3 hingePos, Vector3 meshScale, Vector3 meshLocalOffset)
+        {
+            this.hingePos = hingePos;
+            this.meshScale = meshScale;
+            this.meshLocalOffset = meshLocalOffset;
+        }
+    }
+    
+    private enum FlightSurfacePosition
+    {
+        LeadingEdge,
+        TrailingEdge,
+    }
+
+    private ComponentTransform GetEdgeControlSurfaceData(AirfoilData mainWing, AirfoilData surface, FlightSurfacePosition surfacePosition, float outboardPercent)
+    {
+        return GetControlSurfaceData(
+            mainWing,
+            surface,
+            outboardPercent,
+            (int)surfacePosition
+        );
+    }
+
+    private ComponentTransform GetControlSurfaceData(AirfoilData mainWing, AirfoilData surface, float outboardPercent, float chordPercent)
+    {
+        // 1. Calculate Physical Scale
+        // Derive thickness from the ratio and MAC to ensure proportional sizing.
+        float surfaceThickness = surface.airfoilProfile.thicknessRatio * surface.mac;
+        Vector3 meshScale = new(surface.span, surfaceThickness, surface.mac);
+
+        // 2. Calculate Horizontal Position (X)
+        // Lerps from -Span/2 (Root) to +Span/2 (Tip).
+        float xPos = Mathf.Lerp(-mainWing.span / 2f, mainWing.span / 2f, outboardPercent);
+
+        // 3. Calculate Sweep Correction (Z)
+        // Shift the hinge back based on the wing's sweep angle at this specific X position.
+        float sweepOffset = Mathf.Tan(mainWing.wingSweepAngle * Mathf.Deg2Rad) * Mathf.Abs(xPos);
+
+        // 4. Calculate Chordwise Position (Z)
+        // Lerps from Leading Edge (+Mac/2) to Trailing Edge (-Mac/2) and applies sweep.
+        float hingeZ = Mathf.Lerp(mainWing.mac / 2f, -mainWing.mac / 2f, chordPercent) - sweepOffset;
+
+        // 5. Calculate Vertical Position (Y)
+        // If it's a spoiler (not on an edge), place the hinge on the wing's upper skin.
+        float mainWingThickness = mainWing.airfoilProfile.thicknessRatio * mainWing.mac;
+        bool isSurfaceMounted = chordPercent > 0.05f && chordPercent < 0.95f;
+        float yPos = isSurfaceMounted ? (mainWingThickness / 2f) : 0;
+
+        // 6. Calculate Mesh Local Offset
+        // Pivot at the back for Slats (near LE), pivot at front for everything else.
+        float meshZOffset = (chordPercent < 0.5f) ? (surface.mac / 2f) : (-surface.mac / 2f);
+
+        // For surface-mounted parts, lift the mesh so it sits on top of the hinge.
+        float meshYOffset = isSurfaceMounted ? (surfaceThickness / 2f) : 0;
+
+        Vector3 meshOffset = new(0, meshYOffset, meshZOffset);
+
+        return new ComponentTransform
+        {
+            hingePos = new Vector3(xPos, yPos, hingeZ),
+            meshScale = meshScale,
+            meshLocalOffset = meshOffset
+        };
     }
 
     #endregion

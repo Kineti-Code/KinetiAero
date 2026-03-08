@@ -64,20 +64,19 @@ MonoBehaviour:
     startingFlapIndex: 0
   fuselagePositionData:
     position: {x: 0, y: 0, z: -2}
-    rotation: {x: 0, y: 2, z: 0}
+    rotation: {x: 0, y: 0, z: 0}
   fuselageData:
     frontalArea: 75
-    sideArea: 100
-    length: 10
+    sideArea: 300
+    length: 30
     diameter: 10
     bodyLiftSlope: 0
     parasiticDragCoefficient: 0
     sideslipDragCoefficient: 0
     criticalMachOffset: 0
   wingPositionData:
-    position: {x: 0, y: 0, z: 0}
+    position: {x: 20, y: 0, z: 0}
     rotation: {x: 0, y: 0, z: 0}
-    mirror: 0
   wingData:
     mainWingData:
       airfoilProfile: {fileID: 11400000, guid: 7f8bf18e4a265c54fa57646c794e38a8, type: 2}
@@ -98,10 +97,10 @@ MonoBehaviour:
       parasiticDragCoefficient: 0
     flapsOutboardPercent: 0
     flapsData:
-      airfoilProfile: {fileID: 0}
+      airfoilProfile: {fileID: 11400000, guid: 7f8bf18e4a265c54fa57646c794e38a8, type: 2}
       airfoilOrientation: 0
-      span: 0
-      mac: 0
+      span: 20
+      mac: 3
       wingSweepAngle: 0
       oswaldEfficiency: 0
       parasiticDragCoefficient: 0

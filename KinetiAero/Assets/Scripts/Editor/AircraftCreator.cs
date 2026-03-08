@@ -213,6 +213,20 @@ public class AircraftCreator : EditorWindow
         // Create two wings where one is reversed and one isn't
         // Set the two wings as children of the container
         // Return the container
+
+        GameObject wingsObj = new("Wings");
+        SetParent(wingsObj, root, false);
+        SetLocalPositionAndRotation(
+            wingsObj,
+            HadamardProduct(profile.wingPositionData.Position, new Vector3(0, 1, 1)),
+            profile.wingPositionData.Rotation
+        );
+
+        GameObject leftWingObj = CreateWing("L_Wing", true);
+        GameObject rightWingObj = CreateWing("R_Wing", false);
+
+        SetParent(leftWingObj, wingsObj, false);
+        SetParent(rightWingObj, wingsObj, false);
     }
 
     private GameObject CreateWing(string name, bool reversed)
@@ -224,7 +238,7 @@ public class AircraftCreator : EditorWindow
         GameObject wingObj = new(name);
 
         // Set the position of it (multiply x-position by -1 if reversed; x only)
-        Vector3 wingObjPosition = HadamardProduct(profile.wingPositionData.Position, new Vector3(0, 1, 1));
+        Vector3 wingObjPosition = HadamardProduct(profile.wingPositionData.Position, Vector3.right);
         if (reversed)
             wingObjPosition *= -1;
 
@@ -251,7 +265,8 @@ public class AircraftCreator : EditorWindow
             profile.wingData.mainWingData,
             profile.wingData.aileronData,
             FlightSurfacePosition.TrailingEdge,
-            profile.wingData.aileronOutboardPercent
+            profile.wingData.aileronOutboardPercent,
+            reversed
         );
 
         GameObject aileronHinge = new(name + "_Aileron_Hinge");
@@ -266,11 +281,29 @@ public class AircraftCreator : EditorWindow
         aileronObj.transform.localScale = aileronData.meshScale;
 
         // Flap hinge (name + _Flap_Hinge)
+
+        ComponentTransform flapData = GetEdgeControlSurfaceData(
+            profile.wingData.mainWingData,
+            profile.wingData.flapsData,
+            FlightSurfacePosition.TrailingEdge,
+            profile.wingData.flapsOutboardPercent,
+            reversed
+        );
+
+        GameObject flapHinge = new(name + "_Flap_Hinge");
+        SetParent(flapHinge, wingObj, false);
+        flapHinge.transform.localPosition = flapData.hingePos;
+
+        // Flap cube (name + _Flaps)
+
+        GameObject flapsObj = CreateNamedPrimitive(PrimitiveType.Cube, name + "_Flaps");
+        SetParent(flapsObj, flapHinge, false);
+        flapsObj.transform.localPosition = flapData.meshLocalOffset;
+        flapsObj.transform.localScale = flapData.meshScale;
+
         // Slat hinge (name + _Slat_Hinge)
         // Spoiler hinge (name + _Spoiler_Hinge)
 
-        // Second part of hierarchy
-        // Flap cube (name + _Flaps)
         // Slat cube (name + _Slats)
         // Spoilers cube (name + _Spoilers)
 
@@ -316,17 +349,18 @@ public class AircraftCreator : EditorWindow
         TrailingEdge,
     }
 
-    private ComponentTransform GetEdgeControlSurfaceData(AirfoilData mainWing, AirfoilData surface, FlightSurfacePosition surfacePosition, float outboardPercent)
+    private ComponentTransform GetEdgeControlSurfaceData(AirfoilData mainWing, AirfoilData surface, FlightSurfacePosition surfacePosition, float outboardPercent, bool reversed)
     {
         return GetControlSurfaceData(
             mainWing,
             surface,
             outboardPercent,
-            (int)surfacePosition
+            (int)surfacePosition,
+            reversed
         );
     }
 
-    private ComponentTransform GetControlSurfaceData(AirfoilData mainWing, AirfoilData surface, float outboardPercent, float chordPercent)
+    private ComponentTransform GetControlSurfaceData(AirfoilData mainWing, AirfoilData surface, float outboardPercent, float chordPercent, bool reversed)
     {
         // 1. Calculate Physical Scale
         // Derive thickness from the ratio and MAC to ensure proportional sizing.
@@ -367,7 +401,7 @@ public class AircraftCreator : EditorWindow
 
         return new ComponentTransform
         {
-            hingePos = new Vector3(xPos, yPos, hingeZ),
+            hingePos = new Vector3(xPos * (reversed ? -1 : 1), yPos, hingeZ),
             meshScale = meshScale,
             meshLocalOffset = meshOffset
         };

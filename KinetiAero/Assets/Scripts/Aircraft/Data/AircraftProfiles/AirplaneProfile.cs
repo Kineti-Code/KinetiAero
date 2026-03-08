@@ -22,7 +22,7 @@ namespace Assets.Scripts.Aircraft.Data.AircraftProfiles
         public FuselageData fuselageData;
 
         [Header("Wing")]
-        public MirrorablePositionData wingPositionData;
+        public PositionData wingPositionData;
         public WingData wingData;
 
         [Header("Horizontal Stabilizer")]

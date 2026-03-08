@@ -43,7 +43,7 @@ public class AircraftCreator : EditorWindow
         InstantiateFuselage(root);
 
         // Create wing
-        InstantiateWing(root);
+        InstantiateWingAssembly(root);
 
         // Create vertical stab
         GameObject verticalStabObj = new("V_Stab");
@@ -206,44 +206,13 @@ public class AircraftCreator : EditorWindow
 
     #region Wing Setup
 
-    private void InstantiateWing(GameObject root)
-    {
-        GameObject wingObj;
-
-        if (profile.wingPositionData.Mirror)
-            wingObj = InstantiateDoubleWing();
-        else
-            wingObj = InstantiateSingleWing();
-
-        SetParent(wingObj, root, false);
-        Debug.Log("setted parente");
-    }
-
-    private GameObject InstantiateDoubleWing()
+    private void InstantiateWingAssembly(GameObject root)
     {
         // Create a container for the two wings
         // Set the container rotation and position (y and z)
         // Create two wings where one is reversed and one isn't
         // Set the two wings as children of the container
         // Return the container
-
-        return new GameObject();
-    }
-
-    private GameObject InstantiateSingleWing()
-    {
-        // Create one wing without reversing
-        // Set the wing position and rotation
-        // Return the created wing
-        GameObject centralWingObj = CreateWing("C_Wing", false);
-
-        SetLocalPositionAndRotation(
-            centralWingObj,
-            HadamardProduct(profile.wingPositionData.Position, Vector3.right),
-            profile.wingPositionData.Rotation
-        );
-
-        return new GameObject();
     }
 
     private GameObject CreateWing(string name, bool reversed)
@@ -270,6 +239,11 @@ public class AircraftCreator : EditorWindow
         GameObject mainWing = CreateNamedPrimitive(PrimitiveType.Cube, name + "_Main");
         SetParent(mainWing, wingObj, false);
         mainWing.transform.localPosition = Vector3.zero; // Main wing should be at the local origin
+        mainWing.transform.localScale = GetWingDimensions(
+            profile.wingData.mainWingData.span,
+            profile.wingData.mainWingData.airfoilProfile.thicknessRatio,
+            profile.wingData.mainWingData.mac
+        );
 
         // Aileron hinge (name + _Aileron_Hinge)
 
@@ -312,6 +286,16 @@ public class AircraftCreator : EditorWindow
         return wingObj;
     }
 
+    private static Vector3 GetWingDimensions(float span, float thicknessRatio, float mac)
+    {
+        return new Vector3
+        {
+            x = span,
+            y = thicknessRatio * mac,
+            z = mac
+        };
+    }
+
     public struct ComponentTransform
     {
         public Vector3 hingePos;
@@ -350,8 +334,13 @@ public class AircraftCreator : EditorWindow
         Vector3 meshScale = new(surface.span, surfaceThickness, surface.mac);
 
         // 2. Calculate Horizontal Position (X)
-        // Lerps from -Span/2 (Root) to +Span/2 (Tip).
-        float xPos = Mathf.Lerp(-mainWing.span / 2f, mainWing.span / 2f, outboardPercent);
+        // Lerps from inboard to outboard limit so aileron doesn't stick out further than the wing
+
+        float halfSurfaceSpan = surface.span / 2f;
+        float inboardLimit = (-mainWing.span / 2f) + halfSurfaceSpan;
+        float ouboardLimit = (mainWing.span / 2f) - halfSurfaceSpan;
+
+        float xPos = Mathf.Lerp(inboardLimit, ouboardLimit, outboardPercent);
 
         // 3. Calculate Sweep Correction (Z)
         // Shift the hinge back based on the wing's sweep angle at this specific X position.

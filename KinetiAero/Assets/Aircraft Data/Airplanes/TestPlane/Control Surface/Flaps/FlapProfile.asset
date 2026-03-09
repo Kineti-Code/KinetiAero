@@ -9,12 +9,10 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4f828a311fdcfc642a9fb68a08b8cfbf, type: 3}
-  m_Name: Elevators
-  m_EditorClassIdentifier: Assembly-CSharp::ControlSurfaceProfile
-  mappingType: 0
-  channel: Pitch
+  m_Script: {fileID: 0}
+  m_Name: FlapProfile
+  m_EditorClassIdentifier: Assembly-CSharp::SteppedControlProfile
+  channel: Flap
   orientation: 0
-  bounds: {x: -25, y: 25}
   travelSpeed: 60
-  detentProfile: {fileID: 0}
+  detentProfile: {fileID: 11400000, guid: cf937109b702ba04883e59e183829eb5, type: 2}

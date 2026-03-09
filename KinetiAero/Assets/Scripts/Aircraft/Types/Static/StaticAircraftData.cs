@@ -6,6 +6,16 @@ using UnityEngine.InputSystem;
 
 namespace Assets.Scripts.Aircraft.Types.Static
 {
+    #region Enums
+    
+    public enum InversionMode
+    {
+        Inverted = -1,
+        Standard = 1
+    }
+
+    #endregion
+
     #region General Properties
 
     [Serializable]
@@ -94,10 +104,31 @@ namespace Assets.Scripts.Aircraft.Types.Static
     #region General Aero
 
     [Serializable]
-    public class ControlSurfaceData
+    public abstract class ControlSurfaceData
     {
-        public ControlSurfaceProfile surfaceProfile;
         public bool reverse;
+        public abstract ControlSurfaceProfile BaseProfile { get; }
+    }
+
+    [Serializable]
+    public class LinearSurfaceData : ControlSurfaceData
+    {
+        public LinearControlProfile linearProfile;
+        public override ControlSurfaceProfile BaseProfile => linearProfile;
+    }
+
+    [Serializable]
+    public class SteppedSurfaceData : ControlSurfaceData
+    {
+        public SteppedControlProfile steppedProfile;
+        public override ControlSurfaceProfile BaseProfile => steppedProfile;
+    }
+
+    [Serializable]
+    public class BinarySurfaceData : ControlSurfaceData
+    {
+        public BinaryControlProfile binaryProfile;
+        public override ControlSurfaceProfile BaseProfile => binaryProfile;
     }
 
     [Serializable]

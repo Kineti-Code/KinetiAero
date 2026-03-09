@@ -1,15 +1,16 @@
+using Assets.Scripts.Aircraft.Control.ControlSurfaces;
 using Assets.Scripts.Aircraft.Types.Static;
 using UnityEngine;
 
 public class Slat : MonoBehaviour
 {
     private SlatData slatData;
-    private ControlSurface surface;
+    private LinearControlSurface surface;
     private WingAssembly parentWing;
 
     private void Awake()
     {
-        surface = GetComponentInParent<ControlSurface>();
+        surface = GetComponentInParent<LinearControlSurface>();
         parentWing = GetComponentInParent<WingAssembly>();
 
         if (surface != null) surface.OnSurfaceMoved += UpdateWingPhysics;

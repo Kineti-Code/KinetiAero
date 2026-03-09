@@ -1,15 +1,29 @@
 using Assets.Scripts.Aircraft.Aerodynamics;
 using UnityEngine;
 
-[CreateAssetMenu(fileName = "ControlSurfaceProfile", menuName = "Aircraft/Controls/New Control Surface Profile")]
-public class ControlSurfaceProfile : ScriptableObject
+public abstract class ControlSurfaceProfile : ScriptableObject
 {
-    public ControlMappingType mappingType;
     public string channel;
     public Aerofoil.AerofoilOrientation orientation;
-    public Vector2 bounds;
     public float travelSpeed;
+    public AnimationCurve sensitivityCurve = AnimationCurve.Linear(0, 0, 1, 1);
+}
 
-    [Tooltip("Only needed if mapping type is step.")]
+[CreateAssetMenu(fileName = "LinearControlProfile", menuName = "Aircraft/Controls/New Linear Control Profile")]
+public class LinearControlProfile : ControlSurfaceProfile
+{
+    public Vector2 bounds = new(-25, 25);
+}
+
+[CreateAssetMenu(fileName = "SteppedControlProfile", menuName = "Aircraft/Controls/New Stepped Control Profile")]
+public class SteppedControlProfile : ControlSurfaceProfile
+{
     public DetentProfile detentProfile;
+}
+
+[CreateAssetMenu(fileName = "BinaryControlProfile", menuName = "Aircraft/Controls/New Binary Control Profile")]
+public class BinaryControlProfile : ControlSurfaceProfile
+{
+    public float closedAngle = 0f;
+    public float openAngle = 60f;
 }

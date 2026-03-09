@@ -5,6 +5,7 @@ using UnityEngine.InputSystem;
 using Assets.Scripts.Aircraft.Aerodynamics;
 using Assets.Scripts.Aircraft.Types.Static;
 using UnityEngine.XR;
+using Assets.Scripts.Aircraft.Control;
 
 public class AircraftCreator : EditorWindow
 {
@@ -262,7 +263,7 @@ public class AircraftCreator : EditorWindow
 
         // Main wing cube (name + _Main)
 
-        GameObject mainWing = CreateNamedPrimitive(PrimitiveType.Cube, name + "_Main");
+        GameObject mainWing = CreateNamedPrimitive(PrimitiveType.Cube, name + "_Main").AddAerofoil(profile.wingData.mainWingData);
         SetParent(mainWing, wingObj, false);
         mainWing.transform.localPosition = Vector3.zero; // Main wing should be at the local origin
         mainWing.transform.localScale = GetWingDimensions(
@@ -326,17 +327,10 @@ public class AircraftCreator : EditorWindow
                 reversed
             ).AddAerofoil(profile.wingData.spoilersData);
 
-        // Create scripts from bottom to top
-        // Aileron, flaps, spoilers --> Aerofoil script
-        // Slat --> Slat script
-
-        // Aileron hinge, flap hinge, slat hinge, spoiler hinge --> control surface script
-        // Main wing --> Aerofoil 
-
         return wingObj;
     }
 
-    private GameObject CreateFlightSurface(string name, GameObject wingObj, AirfoilDimensions mainWingDimensions, AirfoilDimensions surfaceDimensions, ControlSurfaceData surfaceData, float outboardPercent, FlightSurfacePosition surfacePosition, bool reversed)
+    private GameObject CreateFlightSurface<T, D>(string name, GameObject wingObj, AirfoilDimensions mainWingDimensions, AirfoilDimensions surfaceDimensions, ControlSurfaceData surfaceData, float outboardPercent, FlightSurfacePosition surfacePosition, bool reversed, InversionMode inversionMode) where T : BaseControlSurface<D> where D : ControlSurfaceData
     {
         return CreateFlightSurface(
             name,
@@ -350,7 +344,7 @@ public class AircraftCreator : EditorWindow
         );
     }
 
-    private GameObject CreateFlightSurface(string name, GameObject wingObj, AirfoilDimensions mainWingDimensions, AirfoilDimensions surfaceDimensions, ControlSurfaceData surfaceData, float outboardPercent, float chordPercent, bool reversed)
+    private GameObject CreateFlightSurface<T, D>(string name, GameObject wingObj, AirfoilDimensions mainWingDimensions, AirfoilDimensions surfaceDimensions, D surfaceData, float outboardPercent, float chordPercent, bool reversed, InversionMode inversionMode) where T : BaseControlSurface<D> where D : ControlSurfaceData
     {
         WingComponentTransform componentData = GetControlSurfaceData(
             mainWingDimensions,
@@ -364,8 +358,8 @@ public class AircraftCreator : EditorWindow
         SetParent(componentHinge, wingObj, false);
         componentHinge.transform.localPosition = componentData.hingePos;
 
-        ControlSurface controlSurface = componentHinge.AddComponent<ControlSurface>();
-        controlSurface.Serialize(surfaceData);
+        T controlSurface = componentHinge.AddComponent<T>();
+        controlSurface.Serialize(surfaceData, inversionMode);
 
         GameObject component = CreateNamedPrimitive(PrimitiveType.Cube, name);
         SetParent(component, componentHinge, false);

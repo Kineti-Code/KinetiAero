@@ -60,7 +60,7 @@ namespace Assets.Scripts.Aircraft.Aerodynamics
             // Calculate coefficients
             float sweptDynamicPressure = AeroMath.DynamicPressure(aircraftState.velocity.magnitude, atmosphericState.rho);
             float liftCoefficient = airfoilData.airfoilProfile.liftCurve.Evaluate(wingFlowState.airflowAngle);
-            float criticalMach = AeroMath.WingCriticalMach(airfoilData.airfoilProfile.thicknessRatio, liftCoefficient, airfoilData.wingSweepAngle, airfoilData.airfoilProfile.criticalMachOffset);
+            float criticalMach = AeroMath.WingCriticalMach(airfoilData.dimensions.thicknessRatio, liftCoefficient, airfoilData.dimensions.wingSweepAngle, airfoilData.airfoilProfile.criticalMachOffset);
             float inducedDragCoefficient = AeroMath.InducedDragCoefficient(liftCoefficient, flowData.aspectRatio, airfoilData.oswaldEfficiency);
             float waveDragCoefficient = AeroMath.WaveDragCoefficient(atmosphericState.mach, criticalMach);
 
@@ -97,15 +97,15 @@ namespace Assets.Scripts.Aircraft.Aerodynamics
 
         private AirfoilFlowData GetAirfoilData()
         {
-            float planformArea = AeroMath.Area(airfoilData.span, airfoilData.mac);
-            float aspectRatio = AeroMath.AspectRatio(airfoilData.span, planformArea);
+            float planformArea = AeroMath.Area(airfoilData.dimensions.span, airfoilData.dimensions.mac);
+            float aspectRatio = AeroMath.AspectRatio(airfoilData.dimensions.span, planformArea);
 
             return new AirfoilFlowData(planformArea, aspectRatio);
         }
 
         private WingFlowState GetFlowState(AircraftState currentAircraftState)
         {
-            float wingSweepVelocity = AeroMath.WingsweepVelocity(currentAircraftState.velocity.magnitude, airfoilData.wingSweepAngle); // If its a vertical surface find sideslip angle instead
+            float wingSweepVelocity = AeroMath.WingsweepVelocity(currentAircraftState.velocity.magnitude, airfoilData.dimensions.wingSweepAngle); // If its a vertical surface find sideslip angle instead
             float airflowAngle;
 
             if (airfoilData.airfoilOrientation == AerofoilOrientation.Horizontal) airflowAngle = AeroMath.AngleOfAttack(currentAircraftState.velocity, transform);

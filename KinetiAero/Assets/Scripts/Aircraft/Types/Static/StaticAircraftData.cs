@@ -104,12 +104,21 @@ namespace Assets.Scripts.Aircraft.Types.Static
     public class AirfoilData
     {
         public AirfoilProfile airfoilProfile;
+        public AirfoilDimensions dimensions;
+
+        [Header("Physics Metadata")]
         public Aerofoil.AerofoilOrientation airfoilOrientation;
-        public float span;
-        public float mac;
-        public float wingSweepAngle;
         public float oswaldEfficiency;
         public float parasiticDragCoefficient;
+    }
+
+    [Serializable]
+    public class AirfoilDimensions
+    {
+        public float span;
+        public float mac;
+        public float thicknessRatio;
+        public float wingSweepAngle;
     }
 
     #endregion
@@ -180,16 +189,21 @@ namespace Assets.Scripts.Aircraft.Types.Static
         public AirfoilData aileronData;
 
         [Header("Flaps")]
+        public bool includeFlaps = true;
         [Tooltip("Percent from the inside of the wing to the edge this control surface should be positioned.")]
         [Range(0, 1)] public float flapsOutboardPercent;
         public AirfoilData flapsData;
 
         [Header("Slats")]
+        public bool includeSlats = true;
         [Tooltip("Percent from the inside of the wing to the edge this control surface should be positioned.")]
         [Range(0, 1)] public float slatsOutboardPercent;
-        public SlatData slatData;
+        [Tooltip("Defines physical dimensions of the slats (since physical dimensions are not required for calculating aerodynamic impact of slats).")]
+        public AirfoilDimensions slatDimensions;
+        public SlatData slatsData;
 
         [Header("Spoilers")]
+        public bool includeSpoilers = true;
         [Tooltip("Percent from the inside of the wing to the edge this control surface should be positioned.")]
         [Range(0, 1)] public float spoilersOutboardPercent;
         [Tooltip("Percent from the front to back of the wing this control surface should be positioned.")]

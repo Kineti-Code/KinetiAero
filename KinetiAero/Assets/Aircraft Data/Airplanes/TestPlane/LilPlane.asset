@@ -80,41 +80,57 @@ MonoBehaviour:
   wingData:
     mainWingData:
       airfoilProfile: {fileID: 11400000, guid: 7f8bf18e4a265c54fa57646c794e38a8, type: 2}
+      dimensions:
+        span: 30
+        mac: 10
+        thicknessRatio: 0.2
+        wingSweepAngle: 0
       airfoilOrientation: 0
-      span: 30
-      mac: 10
-      wingSweepAngle: 0
       oswaldEfficiency: 0
       parasiticDragCoefficient: 0
     aileronOutboardPercent: 1
     aileronData:
       airfoilProfile: {fileID: 11400000, guid: 7f8bf18e4a265c54fa57646c794e38a8, type: 2}
+      dimensions:
+        span: 10
+        mac: 5
+        thicknessRatio: 0.1
+        wingSweepAngle: 0
       airfoilOrientation: 0
-      span: 10
-      mac: 3
-      wingSweepAngle: 0
       oswaldEfficiency: 0
       parasiticDragCoefficient: 0
+    includeFlaps: 1
     flapsOutboardPercent: 0
     flapsData:
       airfoilProfile: {fileID: 11400000, guid: 7f8bf18e4a265c54fa57646c794e38a8, type: 2}
+      dimensions:
+        span: 20
+        mac: 5
+        thicknessRatio: 0.1
+        wingSweepAngle: 0
       airfoilOrientation: 0
-      span: 20
-      mac: 3
-      wingSweepAngle: 0
       oswaldEfficiency: 0
       parasiticDragCoefficient: 0
+    includeSlats: 1
     slatsOutboardPercent: 0
-    slatData:
-      maxStallOffset: 0
-    spoilersOutboardPercent: 0
-    spoilersChordwisePercent: 0
-    spoilersData:
-      airfoilProfile: {fileID: 0}
-      airfoilOrientation: 0
-      span: 0
-      mac: 0
+    slatDimensions:
+      span: 30
+      mac: 1
+      thicknessRatio: 1
       wingSweepAngle: 0
+    slatsData:
+      maxStallOffset: 0
+    includeSpoilers: 1
+    spoilersOutboardPercent: 0.7
+    spoilersChordwisePercent: 0.5
+    spoilersData:
+      airfoilProfile: {fileID: 11400000, guid: 7f8bf18e4a265c54fa57646c794e38a8, type: 2}
+      dimensions:
+        span: 10
+        mac: 3
+        thicknessRatio: 0.1
+        wingSweepAngle: 0
+      airfoilOrientation: 0
       oswaldEfficiency: 0
       parasiticDragCoefficient: 0
   horizontalStabilizerPositionData:
@@ -124,18 +140,22 @@ MonoBehaviour:
   horizontalStabilizerData:
     horizontalStabData:
       airfoilProfile: {fileID: 0}
+      dimensions:
+        span: 0
+        mac: 0
+        thicknessRatio: 0
+        wingSweepAngle: 0
       airfoilOrientation: 0
-      span: 0
-      mac: 0
-      wingSweepAngle: 0
       oswaldEfficiency: 0
       parasiticDragCoefficient: 0
     elevatorData:
       airfoilProfile: {fileID: 0}
+      dimensions:
+        span: 0
+        mac: 0
+        thicknessRatio: 0
+        wingSweepAngle: 0
       airfoilOrientation: 0
-      span: 0
-      mac: 0
-      wingSweepAngle: 0
       oswaldEfficiency: 0
       parasiticDragCoefficient: 0
   verticalStabilizerPositionData:
@@ -144,17 +164,21 @@ MonoBehaviour:
   verticalStabilizerData:
     verticalStabData:
       airfoilProfile: {fileID: 0}
+      dimensions:
+        span: 0
+        mac: 0
+        thicknessRatio: 0
+        wingSweepAngle: 0
       airfoilOrientation: 0
-      span: 0
-      mac: 0
-      wingSweepAngle: 0
       oswaldEfficiency: 0
       parasiticDragCoefficient: 0
     rudderData:
       airfoilProfile: {fileID: 0}
+      dimensions:
+        span: 0
+        mac: 0
+        thicknessRatio: 0
+        wingSweepAngle: 0
       airfoilOrientation: 0
-      span: 0
-      mac: 0
-      wingSweepAngle: 0
       oswaldEfficiency: 0
       parasiticDragCoefficient: 0

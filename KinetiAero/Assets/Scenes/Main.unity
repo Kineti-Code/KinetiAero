@@ -249,10 +249,12 @@ MonoBehaviour:
   gizmoScale: 0.01
   airfoilData:
     airfoilProfile: {fileID: 0}
+    dimensions:
+      span: 0
+      mac: 0
+      thicknessRatio: 0
+      wingSweepAngle: 0
     airfoilOrientation: 0
-    span: 0
-    mac: 0
-    wingSweepAngle: 0
     oswaldEfficiency: 0
     parasiticDragCoefficient: 0
 --- !u!1 &231615060
@@ -931,10 +933,12 @@ MonoBehaviour:
   gizmoScale: 0.01
   airfoilData:
     airfoilProfile: {fileID: 0}
+    dimensions:
+      span: 0
+      mac: 0
+      thicknessRatio: 0
+      wingSweepAngle: 0
     airfoilOrientation: 0
-    span: 0
-    mac: 0
-    wingSweepAngle: 0
     oswaldEfficiency: 0
     parasiticDragCoefficient: 0
 --- !u!1 &747163672
@@ -1115,10 +1119,12 @@ MonoBehaviour:
   gizmoScale: 0.01
   airfoilData:
     airfoilProfile: {fileID: 0}
+    dimensions:
+      span: 0
+      mac: 0
+      thicknessRatio: 0
+      wingSweepAngle: 0
     airfoilOrientation: 0
-    span: 0
-    mac: 0
-    wingSweepAngle: 0
     oswaldEfficiency: 0
     parasiticDragCoefficient: 0
 --- !u!1 &832575517
@@ -1330,10 +1336,12 @@ MonoBehaviour:
   gizmoScale: 0.01
   airfoilData:
     airfoilProfile: {fileID: 0}
+    dimensions:
+      span: 0
+      mac: 0
+      thicknessRatio: 0
+      wingSweepAngle: 0
     airfoilOrientation: 0
-    span: 0
-    mac: 0
-    wingSweepAngle: 0
     oswaldEfficiency: 0
     parasiticDragCoefficient: 0
 --- !u!1 &925180860
@@ -1532,10 +1540,12 @@ MonoBehaviour:
   gizmoScale: 0.01
   airfoilData:
     airfoilProfile: {fileID: 0}
+    dimensions:
+      span: 0
+      mac: 0
+      thicknessRatio: 0
+      wingSweepAngle: 0
     airfoilOrientation: 0
-    span: 0
-    mac: 0
-    wingSweepAngle: 0
     oswaldEfficiency: 0
     parasiticDragCoefficient: 0
 --- !u!1 &1003990020
@@ -1853,10 +1863,12 @@ MonoBehaviour:
   gizmoScale: 0.01
   airfoilData:
     airfoilProfile: {fileID: 0}
+    dimensions:
+      span: 0
+      mac: 0
+      thicknessRatio: 0
+      wingSweepAngle: 0
     airfoilOrientation: 0
-    span: 0
-    mac: 0
-    wingSweepAngle: 0
     oswaldEfficiency: 0
     parasiticDragCoefficient: 0
 --- !u!1 &1198672126
@@ -1989,10 +2001,12 @@ MonoBehaviour:
   gizmoScale: 0.01
   airfoilData:
     airfoilProfile: {fileID: 0}
+    dimensions:
+      span: 0
+      mac: 0
+      thicknessRatio: 0
+      wingSweepAngle: 0
     airfoilOrientation: 0
-    span: 0
-    mac: 0
-    wingSweepAngle: 0
     oswaldEfficiency: 0
     parasiticDragCoefficient: 0
 --- !u!1 &1241072767
@@ -2392,10 +2406,12 @@ MonoBehaviour:
   gizmoScale: 0.01
   airfoilData:
     airfoilProfile: {fileID: 0}
+    dimensions:
+      span: 0
+      mac: 0
+      thicknessRatio: 0
+      wingSweepAngle: 0
     airfoilOrientation: 0
-    span: 0
-    mac: 0
-    wingSweepAngle: 0
     oswaldEfficiency: 0
     parasiticDragCoefficient: 0
 --- !u!1 &1669341099
@@ -2672,10 +2688,12 @@ MonoBehaviour:
   gizmoScale: 0.01
   airfoilData:
     airfoilProfile: {fileID: 0}
+    dimensions:
+      span: 0
+      mac: 0
+      thicknessRatio: 0
+      wingSweepAngle: 0
     airfoilOrientation: 0
-    span: 0
-    mac: 0
-    wingSweepAngle: 0
     oswaldEfficiency: 0
     parasiticDragCoefficient: 0
 --- !u!1 &1883510379
@@ -2808,10 +2826,12 @@ MonoBehaviour:
   gizmoScale: 0.01
   airfoilData:
     airfoilProfile: {fileID: 0}
+    dimensions:
+      span: 0
+      mac: 0
+      thicknessRatio: 0
+      wingSweepAngle: 0
     airfoilOrientation: 0
-    span: 0
-    mac: 0
-    wingSweepAngle: 0
     oswaldEfficiency: 0
     parasiticDragCoefficient: 0
 --- !u!1 &1886873072
@@ -2944,10 +2964,12 @@ MonoBehaviour:
   gizmoScale: 0.01
   airfoilData:
     airfoilProfile: {fileID: 0}
+    dimensions:
+      span: 0
+      mac: 0
+      thicknessRatio: 0
+      wingSweepAngle: 0
     airfoilOrientation: 0
-    span: 0
-    mac: 0
-    wingSweepAngle: 0
     oswaldEfficiency: 0
     parasiticDragCoefficient: 0
 --- !u!1 &1931713633
@@ -3239,10 +3261,12 @@ MonoBehaviour:
   gizmoScale: 0.01
   airfoilData:
     airfoilProfile: {fileID: 0}
+    dimensions:
+      span: 0
+      mac: 0
+      thicknessRatio: 0
+      wingSweepAngle: 0
     airfoilOrientation: 0
-    span: 0
-    mac: 0
-    wingSweepAngle: 0
     oswaldEfficiency: 0
     parasiticDragCoefficient: 0
 --- !u!1 &2111269317

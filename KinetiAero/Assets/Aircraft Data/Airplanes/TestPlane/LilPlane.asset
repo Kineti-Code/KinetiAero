@@ -99,6 +99,9 @@ MonoBehaviour:
       airfoilOrientation: 0
       oswaldEfficiency: 0
       parasiticDragCoefficient: 0
+    aileronControlData:
+      surfaceProfile: {fileID: 11400000, guid: b2e11069a1f12cb49bb494c1cf94efe8, type: 2}
+      reverse: 0
     includeFlaps: 1
     flapsOutboardPercent: 0
     flapsData:
@@ -111,6 +114,9 @@ MonoBehaviour:
       airfoilOrientation: 0
       oswaldEfficiency: 0
       parasiticDragCoefficient: 0
+    flapsControlData:
+      surfaceProfile: {fileID: 11400000, guid: ad36d45ac984db040b2d8f9ba5bcf16d, type: 2}
+      reverse: 0
     includeSlats: 1
     slatsOutboardPercent: 0
     slatDimensions:
@@ -119,8 +125,11 @@ MonoBehaviour:
       thicknessRatio: 1
       wingSweepAngle: 0
     slatsData:
-      maxStallOffset: 0
-    includeSpoilers: 1
+      maxStallOffset: 10
+    slatsControlData:
+      surfaceProfile: {fileID: 11400000, guid: dc4452618422550479b0b27438452685, type: 2}
+      reverse: 0
+    includeSpoilers: 0
     spoilersOutboardPercent: 0.7
     spoilersChordwisePercent: 0.5
     spoilersData:
@@ -133,6 +142,9 @@ MonoBehaviour:
       airfoilOrientation: 0
       oswaldEfficiency: 0
       parasiticDragCoefficient: 0
+    spoilersControlData:
+      surfaceProfile: {fileID: 0}
+      reverse: 0
   horizontalStabilizerPositionData:
     position: {x: 0, y: 0, z: 0}
     rotation: {x: 0, y: 0, z: 0}

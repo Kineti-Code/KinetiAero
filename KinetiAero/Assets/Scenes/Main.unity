@@ -382,7 +382,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7e2b09893c48e664abf72ab0884aa1f1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Slat
-  maxStallOffset: 10
 --- !u!1 &330585543
 GameObject:
   m_ObjectHideFlags: 0
@@ -3097,7 +3096,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7e2b09893c48e664abf72ab0884aa1f1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Slat
-  maxStallOffset: 10
 --- !u!1 &1996461744
 GameObject:
   m_ObjectHideFlags: 0

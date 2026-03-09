@@ -1,10 +1,9 @@
+using Assets.Scripts.Aircraft.Types.Static;
 using UnityEngine;
 
 public class Slat : MonoBehaviour
 {
-    [Tooltip("Maximum amount the slat can increase the maximum wing angle of attack by.")]
-    [SerializeField] private float maxStallOffset = 10f;
-
+    private SlatData slatData;
     private ControlSurface surface;
     private WingAssembly parentWing;
 
@@ -20,6 +19,11 @@ public class Slat : MonoBehaviour
     {
         if (parentWing == null) return;
 
-        parentWing.AoASlatOffset = normalizedValue * maxStallOffset;
+        parentWing.AoASlatOffset = normalizedValue * slatData.maxStallOffset;
+    }
+
+    public void Serialize(SlatData slatData)
+    {
+        this.slatData = slatData;
     }
 }

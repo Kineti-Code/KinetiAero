@@ -5,16 +5,14 @@ using System;
 using System.Collections;
 using UnityEngine;
 
+// TODO: Divide this into base class and child classes for different types of surfaces (linear, step, binary)
 public class ControlSurface : MonoBehaviour
 {
     [SerializeField] private ControlSurfaceData surfaceData;
 
     private AircraftController controller;
-
     private Vector3 realBounds;
-
     private Coroutine rotationRoutine;
-
     public event Action<float> OnSurfaceMoved;
 
     private void Awake()

@@ -187,12 +187,14 @@ namespace Assets.Scripts.Aircraft.Types.Static
         [Tooltip("Percent from the inside of the wing to the edge this control surface should be positioned.")]
         [Range(0, 1)] public float aileronOutboardPercent;
         public AirfoilData aileronData;
+        public ControlSurfaceData aileronControlData;
 
         [Header("Flaps")]
         public bool includeFlaps = true;
         [Tooltip("Percent from the inside of the wing to the edge this control surface should be positioned.")]
         [Range(0, 1)] public float flapsOutboardPercent;
         public AirfoilData flapsData;
+        public ControlSurfaceData flapsControlData;
 
         [Header("Slats")]
         public bool includeSlats = true;
@@ -201,6 +203,7 @@ namespace Assets.Scripts.Aircraft.Types.Static
         [Tooltip("Defines physical dimensions of the slats (since physical dimensions are not required for calculating aerodynamic impact of slats).")]
         public AirfoilDimensions slatDimensions;
         public SlatData slatsData;
+        public ControlSurfaceData slatsControlData;
 
         [Header("Spoilers")]
         public bool includeSpoilers = true;
@@ -209,6 +212,7 @@ namespace Assets.Scripts.Aircraft.Types.Static
         [Tooltip("Percent from the front to back of the wing this control surface should be positioned.")]
         [Range(0, 1)] public float spoilersChordwisePercent;
         public AirfoilData spoilersData;
+        public ControlSurfaceData spoilersControlData;
     }
 
     [Serializable]

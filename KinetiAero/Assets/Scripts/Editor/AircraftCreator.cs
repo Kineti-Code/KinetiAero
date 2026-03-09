@@ -278,46 +278,53 @@ public class AircraftCreator : EditorWindow
             wingObj,
             profile.wingData.mainWingData.dimensions,
             profile.wingData.aileronData.dimensions,
+            profile.wingData.aileronControlData,
             profile.wingData.aileronOutboardPercent,
             FlightSurfacePosition.TrailingEdge,
             reversed
-        );
+        ).AddAerofoil(profile.wingData.aileronData);
 
         // Flaps (name + _Flaps)
 
-        if (profile.wingData.includeFlaps) CreateFlightSurface(
-            name + "_Flaps",
-            wingObj,
-            profile.wingData.mainWingData.dimensions,
-            profile.wingData.flapsData.dimensions,
-            profile.wingData.flapsOutboardPercent,
-            FlightSurfacePosition.TrailingEdge,
-            reversed
-        );
+        if (profile.wingData.includeFlaps) 
+            CreateFlightSurface(
+                name + "_Flaps",
+                wingObj,
+                profile.wingData.mainWingData.dimensions,
+                profile.wingData.flapsData.dimensions,
+                profile.wingData.flapsControlData,
+                profile.wingData.flapsOutboardPercent,
+                FlightSurfacePosition.TrailingEdge,
+                reversed
+            ).AddAerofoil(profile.wingData.flapsData);
 
         // Slats (name + _Slats)
 
-        if (profile.wingData.includeSlats) CreateFlightSurface(
-            name + "_Slats",
-            wingObj,
-            profile.wingData.mainWingData.dimensions,
-            profile.wingData.slatDimensions,
-            profile.wingData.slatsOutboardPercent,
-            FlightSurfacePosition.LeadingEdge,
-            reversed
-        );
+        if (profile.wingData.includeSlats) 
+            CreateFlightSurface(
+                name + "_Slats",
+                wingObj,
+                profile.wingData.mainWingData.dimensions,
+                profile.wingData.slatDimensions,
+                profile.wingData.slatsControlData,
+                profile.wingData.slatsOutboardPercent,
+                FlightSurfacePosition.LeadingEdge,
+                reversed
+            ).AddSlat(profile.wingData.slatsData);
 
         // Spoilers (name + _Spoilers)
 
-        if (profile.wingData.includeSpoilers) CreateFlightSurface(
-            name + "_Spoilers",
-            wingObj,
-            profile.wingData.mainWingData.dimensions,
-            profile.wingData.spoilersData.dimensions,
-            profile.wingData.spoilersOutboardPercent,
-            profile.wingData.spoilersChordwisePercent,
-            reversed
-        );
+        if (profile.wingData.includeSpoilers) 
+            CreateFlightSurface(
+                name + "_Spoilers",
+                wingObj,
+                profile.wingData.mainWingData.dimensions,
+                profile.wingData.spoilersData.dimensions,
+                profile.wingData.spoilersControlData,
+                profile.wingData.spoilersOutboardPercent,
+                profile.wingData.spoilersChordwisePercent,
+                reversed
+            ).AddAerofoil(profile.wingData.spoilersData);
 
         // Create scripts from bottom to top
         // Aileron, flaps, spoilers --> Aerofoil script
@@ -329,20 +336,21 @@ public class AircraftCreator : EditorWindow
         return wingObj;
     }
 
-    private void CreateFlightSurface(string name, GameObject wingObj, AirfoilDimensions mainWingDimensions, AirfoilDimensions surfaceDimensions, float outboardPercent, FlightSurfacePosition surfacePosition, bool reversed)
+    private GameObject CreateFlightSurface(string name, GameObject wingObj, AirfoilDimensions mainWingDimensions, AirfoilDimensions surfaceDimensions, ControlSurfaceData surfaceData, float outboardPercent, FlightSurfacePosition surfacePosition, bool reversed)
     {
-        CreateFlightSurface(
+        return CreateFlightSurface(
             name,
             wingObj,
             mainWingDimensions,
             surfaceDimensions,
+            surfaceData,
             outboardPercent,
             (int)surfacePosition,
             reversed
         );
     }
 
-    private void CreateFlightSurface(string name, GameObject wingObj, AirfoilDimensions mainWingDimensions, AirfoilDimensions surfaceDimensions, float outboardPercent, float chordPercent, bool reversed)
+    private GameObject CreateFlightSurface(string name, GameObject wingObj, AirfoilDimensions mainWingDimensions, AirfoilDimensions surfaceDimensions, ControlSurfaceData surfaceData, float outboardPercent, float chordPercent, bool reversed)
     {
         WingComponentTransform componentData = GetControlSurfaceData(
             mainWingDimensions,
@@ -356,10 +364,15 @@ public class AircraftCreator : EditorWindow
         SetParent(componentHinge, wingObj, false);
         componentHinge.transform.localPosition = componentData.hingePos;
 
+        ControlSurface controlSurface = componentHinge.AddComponent<ControlSurface>();
+        controlSurface.Serialize(surfaceData);
+
         GameObject component = CreateNamedPrimitive(PrimitiveType.Cube, name);
         SetParent(component, componentHinge, false);
         component.transform.localPosition = componentData.meshLocalOffset;
         component.transform.localScale = componentData.meshScale;
+
+        return component;
     }
 
     private static Vector3 GetWingDimensions(float span, float thicknessRatio, float mac)

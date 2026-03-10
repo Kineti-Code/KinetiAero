@@ -7,6 +7,7 @@ using Assets.Scripts.Aircraft.Types.Static;
 using UnityEngine.XR;
 using Assets.Scripts.Aircraft.Control;
 using Assets.Scripts.Aircraft.Control.ControlSurfaces;
+using System.Collections.Generic;
 
 public class AircraftCreator : EditorWindow
 {
@@ -47,13 +48,12 @@ public class AircraftCreator : EditorWindow
         // Create wing
         InstantiateWingAssembly(root);
 
+        // Create horizontal stab
+
+
         // Create vertical stab
         GameObject verticalStabObj = new("V_Stab");
         verticalStabObj.transform.SetParent(root.transform);
-
-        // Create horizontal stab
-        GameObject horizontalStabObj = new("H_Stab");
-        horizontalStabObj.transform.SetParent(root.transform);
 
         // Select the new plane object in the inspector
         Selection.activeGameObject = root;
@@ -95,6 +95,12 @@ public class AircraftCreator : EditorWindow
     {
         Quaternion quatRotation = Quaternion.Euler(rotation);
         obj.transform.SetLocalPositionAndRotation(position, quatRotation);
+    }
+
+    private static void SetParents(HashSet<GameObject> children, GameObject parent, bool worldPositionStays)
+    {
+        foreach (GameObject child in children)
+            SetParent(child, parent, worldPositionStays);
     }
 
     private static void SetParent(GameObject child, GameObject parent, bool worldPositionStays)
@@ -244,11 +250,13 @@ public class AircraftCreator : EditorWindow
             profile.wingPositionData.Rotation
         );
 
-        GameObject leftWingObj = CreateWing("L_Wing", true);
-        GameObject rightWingObj = CreateWing("R_Wing", false);
+        HashSet<GameObject> wings = new()
+        {
+            CreateWing("L_Wing", true),
+            CreateWing("R_Wing", false)
+        };
 
-        SetParent(leftWingObj, wingsObj, false);
-        SetParent(rightWingObj, wingsObj, false);
+        SetParents(wings, wingsObj, false);
     }
 
     private GameObject CreateWing(string name, bool reversed)
@@ -275,11 +283,7 @@ public class AircraftCreator : EditorWindow
         mainWing = CreateNamedPrimitive(PrimitiveType.Cube, name + "_Main").AddAerofoil(profile.wingData.mainWingData);
         SetParent(mainWing, wingObj, false);
         mainWing.transform.localPosition = Vector3.zero; // Main wing should be at the local origin
-        mainWing.transform.localScale = GetWingDimensions(
-            profile.wingData.mainWingData.dimensions.span,
-            profile.wingData.mainWingData.dimensions.thicknessRatio,
-            profile.wingData.mainWingData.dimensions.mac
-        );
+        mainWing.transform.localScale = GetWingDimensions(profile.wingData.mainWingData.dimensions);
 
         // Aileron (name + _Aileron)
 
@@ -395,6 +399,15 @@ public class AircraftCreator : EditorWindow
         return component;
     }
 
+    private static Vector3 GetWingDimensions(AirfoilDimensions dimensions)
+    {
+        return GetWingDimensions(
+            dimensions.span,
+            dimensions.thicknessRatio,
+            dimensions.mac
+        );
+    }
+
     private static Vector3 GetWingDimensions(float span, float thicknessRatio, float mac)
     {
         return new Vector3
@@ -453,4 +466,55 @@ public class AircraftCreator : EditorWindow
     }
 
     #endregion
+
+    private void InstantiateHorizontalStabilizer(GameObject root)
+    {
+        GameObject horizontalStabObj = new("H_Stab");
+        horizontalStabObj.transform.SetParent(root.transform);
+
+        HashSet<GameObject> stabs = new();
+
+        if (profile.horizontalStabilizerPositionData.Mirror)
+        {
+            GameObject lStab = CreateHorizontalStabilizer("L");
+            GameObject rStab = CreateHorizontalStabilizer("R");
+            stabs.Add(lStab);
+            stabs.Add(rStab);
+        } 
+
+        else
+        {
+            GameObject cStab = CreateHorizontalStabilizer("C");
+            stabs.Add(cStab);
+        }
+
+        SetParents(stabs, root, false);
+    }
+
+    private GameObject CreateHorizontalStabilizer(string name)
+    {
+        // Full name should be name + "_H_Stab"
+
+        GameObject stabBase = new(name + "_H_Stab");
+
+        // Create main stabilizer
+
+        GameObject stabMain = CreateNamedPrimitive(PrimitiveType.Cube, name + "_H_Stab_Main").AddAerofoil(profile.horizontalStabilizerData.horizontalStabData);
+        SetParent(stabMain, stabBase, false);
+        stabMain.transform.localPosition = Vector3.zero; // Main is always at 0
+        stabMain.transform.localScale = GetWingDimensions(profile.horizontalStabilizerData.horizontalStabData.dimensions);
+
+        // Create elevator
+
+        //CreateFlightSurface<LinearControlSurface, LinearSurfaceData>(
+        //    name + "_Elevator_Hinge",
+        //    stabBase,
+        //    profile.horizontalStabilizerData.horizontalStabData,
+        //    profile.horizontalStabilizerData.elevatorData,
+        //    profile.horizontalStabilizerData.
+        //);
+
+        // CHANGE THIS LINE
+        return new GameObject();
+    }
 }

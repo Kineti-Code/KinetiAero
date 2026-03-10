@@ -6,6 +6,7 @@ using Assets.Scripts.Aircraft.Aerodynamics;
 using Assets.Scripts.Aircraft.Types.Static;
 using UnityEngine.XR;
 using Assets.Scripts.Aircraft.Control;
+using Assets.Scripts.Aircraft.Control.ControlSurfaces;
 
 public class AircraftCreator : EditorWindow
 {
@@ -261,9 +262,17 @@ public class AircraftCreator : EditorWindow
 
         wingObj.transform.localPosition = wingObjPosition;
 
+        // Create variables for all components to be referenced in wing assembly
+
+        GameObject mainWing;
+        GameObject aileron;
+        GameObject flaps = null;
+        GameObject slats = null;
+        GameObject spoilers = null;
+
         // Main wing cube (name + _Main)
 
-        GameObject mainWing = CreateNamedPrimitive(PrimitiveType.Cube, name + "_Main").AddAerofoil(profile.wingData.mainWingData);
+        mainWing = CreateNamedPrimitive(PrimitiveType.Cube, name + "_Main").AddAerofoil(profile.wingData.mainWingData);
         SetParent(mainWing, wingObj, false);
         mainWing.transform.localPosition = Vector3.zero; // Main wing should be at the local origin
         mainWing.transform.localScale = GetWingDimensions(
@@ -274,7 +283,7 @@ public class AircraftCreator : EditorWindow
 
         // Aileron (name + _Aileron)
 
-        CreateFlightSurface(
+        aileron = CreateFlightSurface<LinearControlSurface, LinearSurfaceData>(
             name + "_Aileron",
             wingObj,
             profile.wingData.mainWingData.dimensions,
@@ -282,13 +291,14 @@ public class AircraftCreator : EditorWindow
             profile.wingData.aileronControlData,
             profile.wingData.aileronOutboardPercent,
             FlightSurfacePosition.TrailingEdge,
-            reversed
+            reversed,
+            (reversed) ? InversionMode.Inverted : InversionMode.Standard
         ).AddAerofoil(profile.wingData.aileronData);
 
         // Flaps (name + _Flaps)
 
         if (profile.wingData.includeFlaps) 
-            CreateFlightSurface(
+            flaps = CreateFlightSurface<SteppedControlSurface, SteppedSurfaceData>(
                 name + "_Flaps",
                 wingObj,
                 profile.wingData.mainWingData.dimensions,
@@ -296,13 +306,14 @@ public class AircraftCreator : EditorWindow
                 profile.wingData.flapsControlData,
                 profile.wingData.flapsOutboardPercent,
                 FlightSurfacePosition.TrailingEdge,
-                reversed
+                reversed,
+                InversionMode.Standard
             ).AddAerofoil(profile.wingData.flapsData);
 
         // Slats (name + _Slats)
 
         if (profile.wingData.includeSlats) 
-            CreateFlightSurface(
+            slats = CreateFlightSurface<SteppedControlSurface, SteppedSurfaceData>(
                 name + "_Slats",
                 wingObj,
                 profile.wingData.mainWingData.dimensions,
@@ -310,13 +321,14 @@ public class AircraftCreator : EditorWindow
                 profile.wingData.slatsControlData,
                 profile.wingData.slatsOutboardPercent,
                 FlightSurfacePosition.LeadingEdge,
-                reversed
+                reversed,
+                InversionMode.Standard
             ).AddSlat(profile.wingData.slatsData);
 
         // Spoilers (name + _Spoilers)
 
         if (profile.wingData.includeSpoilers) 
-            CreateFlightSurface(
+            spoilers = CreateFlightSurface<LinearControlSurface, LinearSurfaceData>(
                 name + "_Spoilers",
                 wingObj,
                 profile.wingData.mainWingData.dimensions,
@@ -324,15 +336,28 @@ public class AircraftCreator : EditorWindow
                 profile.wingData.spoilersControlData,
                 profile.wingData.spoilersOutboardPercent,
                 profile.wingData.spoilersChordwisePercent,
-                reversed
+                reversed,
+                InversionMode.Standard
             ).AddAerofoil(profile.wingData.spoilersData);
+
+        // Add wing assembly component since it can now reference the gameobjects
+
+        WingAssemblyData assemblyData = new(
+            mainWing,
+            aileron,
+            flaps,
+            slats,
+            spoilers
+        );
+
+        wingObj.AddComponent<WingAssembly>().Serialize(assemblyData);
 
         return wingObj;
     }
 
-    private GameObject CreateFlightSurface<T, D>(string name, GameObject wingObj, AirfoilDimensions mainWingDimensions, AirfoilDimensions surfaceDimensions, ControlSurfaceData surfaceData, float outboardPercent, FlightSurfacePosition surfacePosition, bool reversed, InversionMode inversionMode) where T : BaseControlSurface<D> where D : ControlSurfaceData
+    private GameObject CreateFlightSurface<T, D>(string name, GameObject wingObj, AirfoilDimensions mainWingDimensions, AirfoilDimensions surfaceDimensions, D surfaceData, float outboardPercent, FlightSurfacePosition surfacePosition, bool reversed, InversionMode inversionMode) where T : BaseControlSurface<D> where D : BaseControlSurfaceData
     {
-        return CreateFlightSurface(
+        return CreateFlightSurface<T, D>(
             name,
             wingObj,
             mainWingDimensions,
@@ -340,11 +365,12 @@ public class AircraftCreator : EditorWindow
             surfaceData,
             outboardPercent,
             (int)surfacePosition,
-            reversed
+            reversed,
+            inversionMode
         );
     }
 
-    private GameObject CreateFlightSurface<T, D>(string name, GameObject wingObj, AirfoilDimensions mainWingDimensions, AirfoilDimensions surfaceDimensions, D surfaceData, float outboardPercent, float chordPercent, bool reversed, InversionMode inversionMode) where T : BaseControlSurface<D> where D : ControlSurfaceData
+    private GameObject CreateFlightSurface<T, D>(string name, GameObject wingObj, AirfoilDimensions mainWingDimensions, AirfoilDimensions surfaceDimensions, D surfaceData, float outboardPercent, float chordPercent, bool reversed, InversionMode inversionMode) where T : BaseControlSurface<D> where D : BaseControlSurfaceData
     {
         WingComponentTransform componentData = GetControlSurfaceData(
             mainWingDimensions,

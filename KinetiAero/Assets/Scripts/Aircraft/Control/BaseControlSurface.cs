@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace Assets.Scripts.Aircraft.Control
 {
-    public abstract class BaseControlSurface<T> : MonoBehaviour where T : ControlSurfaceData
+    public abstract class BaseControlSurface<T> : MonoBehaviour where T : BaseControlSurfaceData
     {
         [SerializeField] protected T surfaceData;
         [SerializeField] protected InversionMode inversionMode = InversionMode.Standard;
@@ -15,6 +15,17 @@ namespace Assets.Scripts.Aircraft.Control
         protected float currentAngle;
         protected Coroutine rotationRoutine;
         public event Action<float> OnSurfaceMoved;
+
+        protected void Awake()
+        {
+            AircraftController controller = GetComponentInParent<AircraftController>();
+            controller.OnControlChanged += FilterInput;
+        }
+
+        protected void FilterInput(string channel, float input)
+        {
+            if (channel == surfaceData.BaseProfile.channel) ProcessInput(input);
+        }
 
         public abstract void ProcessInput(float input);
         public abstract float GetNormalizedRotation(float rawRotation);

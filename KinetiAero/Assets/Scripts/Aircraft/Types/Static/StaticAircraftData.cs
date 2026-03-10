@@ -104,28 +104,28 @@ namespace Assets.Scripts.Aircraft.Types.Static
     #region General Aero
 
     [Serializable]
-    public abstract class ControlSurfaceData
+    public abstract class BaseControlSurfaceData
     {
         public bool reverse;
         public abstract ControlSurfaceProfile BaseProfile { get; }
     }
 
     [Serializable]
-    public class LinearSurfaceData : ControlSurfaceData
+    public class LinearSurfaceData : BaseControlSurfaceData
     {
         public LinearControlProfile linearProfile;
         public override ControlSurfaceProfile BaseProfile => linearProfile;
     }
 
     [Serializable]
-    public class SteppedSurfaceData : ControlSurfaceData
+    public class SteppedSurfaceData : BaseControlSurfaceData
     {
         public SteppedControlProfile steppedProfile;
         public override ControlSurfaceProfile BaseProfile => steppedProfile;
     }
 
     [Serializable]
-    public class BinarySurfaceData : ControlSurfaceData
+    public class BinarySurfaceData : BaseControlSurfaceData
     {
         public BinaryControlProfile binaryProfile;
         public override ControlSurfaceProfile BaseProfile => binaryProfile;
@@ -206,6 +206,15 @@ namespace Assets.Scripts.Aircraft.Types.Static
         public GameObject flaps;
         public GameObject slats;
         public GameObject spoilers;
+
+        public WingAssemblyData(GameObject mainWing, GameObject aileron, GameObject flaps, GameObject slats, GameObject spoilers)
+        {
+            this.mainWing = mainWing;
+            this.aileron = aileron;
+            this.flaps = flaps;
+            this.slats = slats;
+            this.spoilers = spoilers;
+        }
     }
 
     [Serializable]
@@ -218,14 +227,14 @@ namespace Assets.Scripts.Aircraft.Types.Static
         [Tooltip("Percent from the inside of the wing to the edge this control surface should be positioned.")]
         [Range(0, 1)] public float aileronOutboardPercent;
         public AirfoilData aileronData;
-        public ControlSurfaceData aileronControlData;
+        public LinearSurfaceData aileronControlData;
 
         [Header("Flaps")]
         public bool includeFlaps = true;
         [Tooltip("Percent from the inside of the wing to the edge this control surface should be positioned.")]
         [Range(0, 1)] public float flapsOutboardPercent;
         public AirfoilData flapsData;
-        public ControlSurfaceData flapsControlData;
+        public SteppedSurfaceData flapsControlData;
 
         [Header("Slats")]
         public bool includeSlats = true;
@@ -234,7 +243,7 @@ namespace Assets.Scripts.Aircraft.Types.Static
         [Tooltip("Defines physical dimensions of the slats (since physical dimensions are not required for calculating aerodynamic impact of slats).")]
         public AirfoilDimensions slatDimensions;
         public SlatData slatsData;
-        public ControlSurfaceData slatsControlData;
+        public SteppedSurfaceData slatsControlData;
 
         [Header("Spoilers")]
         public bool includeSpoilers = true;
@@ -243,7 +252,7 @@ namespace Assets.Scripts.Aircraft.Types.Static
         [Tooltip("Percent from the front to back of the wing this control surface should be positioned.")]
         [Range(0, 1)] public float spoilersChordwisePercent;
         public AirfoilData spoilersData;
-        public ControlSurfaceData spoilersControlData;
+        public LinearSurfaceData spoilersControlData;
     }
 
     [Serializable]

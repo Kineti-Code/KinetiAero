@@ -468,12 +468,12 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 330585543}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.13839535, y: 0, z: 0, w: 0.9903771}
-  m_LocalPosition: {x: 0, y: 30.3, z: -70.1}
+  m_LocalRotation: {x: 0.13839535, y: -0, z: -0, w: 0.9903771}
+  m_LocalPosition: {x: 0, y: 1030.3, z: -70.1}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1461637456}
+  m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 15.91, y: 0, z: 0}
 --- !u!114 &330585547
 MonoBehaviour:
@@ -800,8 +800,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ControlSurface
   surfaceData:
-    surfaceProfile: {fileID: 0}
     reverse: 0
+    linearProfile: {fileID: 0}
+  inversionMode: 1
 --- !u!1 &626688289
 GameObject:
   m_ObjectHideFlags: 0
@@ -986,8 +987,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ControlSurface
   surfaceData:
-    surfaceProfile: {fileID: 0}
     reverse: 0
+    linearProfile: {fileID: 0}
+  inversionMode: 1
 --- !u!1 &785776292
 GameObject:
   m_ObjectHideFlags: 0
@@ -1203,8 +1205,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ControlSurface
   surfaceData:
-    surfaceProfile: {fileID: 0}
     reverse: 0
+    linearProfile: {fileID: 0}
+  inversionMode: 1
 --- !u!1 &881912333
 GameObject:
   m_ObjectHideFlags: 0
@@ -1593,8 +1596,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ControlSurface
   surfaceData:
-    surfaceProfile: {fileID: 0}
     reverse: 0
+    linearProfile: {fileID: 0}
+  inversionMode: 1
 --- !u!1 &1031378409
 GameObject:
   m_ObjectHideFlags: 0
@@ -2054,8 +2058,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ControlSurface
   surfaceData:
-    surfaceProfile: {fileID: 0}
     reverse: 0
+    linearProfile: {fileID: 0}
+  inversionMode: 1
 --- !u!1 &1282702393
 GameObject:
   m_ObjectHideFlags: 0
@@ -2102,8 +2107,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ControlSurface
   surfaceData:
-    surfaceProfile: {fileID: 0}
     reverse: 0
+    linearProfile: {fileID: 0}
+  inversionMode: 1
 --- !u!1 &1311242628
 GameObject:
   m_ObjectHideFlags: 0
@@ -2156,7 +2162,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1461637456
 Transform:
   m_ObjectHideFlags: 0
@@ -2174,7 +2180,6 @@ Transform:
   - {fileID: 1996461745}
   - {fileID: 1311242629}
   - {fileID: 984256341}
-  - {fileID: 330585546}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!54 &1461637457
@@ -2459,8 +2464,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ControlSurface
   surfaceData:
-    surfaceProfile: {fileID: 0}
     reverse: 0
+    linearProfile: {fileID: 0}
+  inversionMode: 1
 --- !u!1 &1675961546
 GameObject:
   m_ObjectHideFlags: 0
@@ -2507,8 +2513,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ControlSurface
   surfaceData:
-    surfaceProfile: {fileID: 0}
     reverse: 0
+    linearProfile: {fileID: 0}
+  inversionMode: 1
 --- !u!1 &1699495024
 GameObject:
   m_ObjectHideFlags: 0
@@ -2555,8 +2562,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ControlSurface
   surfaceData:
-    surfaceProfile: {fileID: 0}
     reverse: 0
+    linearProfile: {fileID: 0}
+  inversionMode: 1
 --- !u!1 &1864679474
 GameObject:
   m_ObjectHideFlags: 0
@@ -3307,3 +3315,4 @@ SceneRoots:
   - {fileID: 410087041}
   - {fileID: 832575519}
   - {fileID: 1461637456}
+  - {fileID: 330585546}

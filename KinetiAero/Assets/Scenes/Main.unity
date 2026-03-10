@@ -2227,10 +2227,13 @@ MonoBehaviour:
       rollChannel: Roll
       pitchChannel: Pitch
       yawChannel: Yaw
+      flapChannel: Flap
       allEnginesChannel: AllEngines
       engine1Channel: Engine1
       engine2Channel: Engine2
-      flapChannel: Flap
+      airBrakeChannel: Spoiler
+      groundBrakeChannel: Brakes
+      parkingBrakeChannel: PBrakes
     thrustSetDelay: 0.05
     flapDetentProfile: {fileID: 0}
     startingFlapIndex: 0

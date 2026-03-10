@@ -55,10 +55,13 @@ MonoBehaviour:
       rollChannel: Roll
       pitchChannel: Pitch
       yawChannel: Yaw
+      flapChannel: Flap
       allEnginesChannel: AllEngines
       engine1Channel: Engine1
       engine2Channel: Engine2
-      flapChannel: Flap
+      airBrakeChannel: AirBrake
+      groundBrakeChannel: Brakes
+      parkingBrakeChannel: PBrakes
     thrustSetDelay: 0.05
     flapDetentProfile: {fileID: 11400000, guid: cf937109b702ba04883e59e183829eb5, type: 2}
     startingFlapIndex: 0
@@ -129,7 +132,7 @@ MonoBehaviour:
     slatsControlData:
       reverse: 0
       steppedProfile: {fileID: 11400000, guid: fc1593face0585a409616dae2d03a6d1, type: 2}
-    includeSpoilers: 0
+    includeSpoilers: 1
     spoilersOutboardPercent: 0.7
     spoilersChordwisePercent: 0.5
     spoilersData:
@@ -144,7 +147,7 @@ MonoBehaviour:
       parasiticDragCoefficient: 0.05
     spoilersControlData:
       reverse: 0
-      linearProfile: {fileID: 0}
+      linearProfile: {fileID: 11400000, guid: bae0b8dd66d8f6543969e204edcecad7, type: 2}
   horizontalStabilizerPositionData:
     position: {x: 0, y: 0, z: 0}
     rotation: {x: 0, y: 0, z: 0}

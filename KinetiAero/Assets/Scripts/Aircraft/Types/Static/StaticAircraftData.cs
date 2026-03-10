@@ -176,13 +176,21 @@ namespace Assets.Scripts.Aircraft.Types.Static
     [Serializable]
     public class AirplaneChannels
     {
+        [Header("Control")]
         public string rollChannel = "Roll";
         public string pitchChannel = "Pitch";
         public string yawChannel = "Yaw";
+        public string flapChannel = "Flap";
+
+        [Header("Thrust")]
         public string allEnginesChannel = "AllEngines";
         public string engine1Channel = "Engine1";
         public string engine2Channel = "Engine2";
-        public string flapChannel = "Flap";
+
+        [Header("Braking")]
+        public string airBrakeChannel = "AirBrake";
+        public string groundBrakeChannel = "Brakes";
+        public string parkingBrakeChannel = "PBrakes";
     }
 
     [Serializable]

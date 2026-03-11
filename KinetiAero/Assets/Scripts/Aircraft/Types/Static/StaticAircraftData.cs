@@ -1,5 +1,7 @@
 using Assets.Scripts.Aircraft.Aerodynamics;
 using Assets.Scripts.Aircraft.Data.AircraftProfiles;
+using Assets.Scripts.Aircraft.Data.General;
+using Assets.Scripts.Aircraft.Data.General.ControlSurfaceProfiles;
 using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -272,8 +274,13 @@ namespace Assets.Scripts.Aircraft.Types.Static
     [Serializable]
     public class HorizontalStabilizerData
     {
+        [Header("Main")]
         public AirfoilData horizontalStabData;
+
+        [Header("Elevator")]
         public AirfoilData elevatorData;
+        [Range(0, 1)] public float elevatorOutboardPercent;
+        public LinearSurfaceData elevatorControlData;
     }
 
     [Serializable]
@@ -281,6 +288,7 @@ namespace Assets.Scripts.Aircraft.Types.Static
     {
         public AirfoilData verticalStabData;
         public AirfoilData rudderData;
+        public LinearSurfaceData rudderControlData;
     }
 
     #endregion

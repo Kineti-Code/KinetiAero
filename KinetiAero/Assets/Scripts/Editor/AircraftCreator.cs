@@ -11,6 +11,26 @@ using System.Collections.Generic;
 
 public class AircraftCreator : EditorWindow
 {
+    private struct ControlSurfaceTransform
+    {
+        public Vector3 hingePos;
+        public Vector3 meshScale;
+        public Vector3 meshLocalOffset;
+
+        public ControlSurfaceTransform(Vector3 hingePos, Vector3 meshScale, Vector3 meshLocalOffset)
+        {
+            this.hingePos = hingePos;
+            this.meshScale = meshScale;
+            this.meshLocalOffset = meshLocalOffset;
+        }
+    }
+
+    private enum FlightSurfacePosition
+    {
+        LeadingEdge,
+        TrailingEdge,
+    }
+
     private AirplaneProfile profile;
     private Vector3 spawnPosition;
 
@@ -49,7 +69,7 @@ public class AircraftCreator : EditorWindow
         InstantiateWingAssembly(root);
 
         // Create horizontal stab
-
+        InstantiateHorizontalStabilizer(root);
 
         // Create vertical stab
         GameObject verticalStabObj = new("V_Stab");
@@ -60,7 +80,7 @@ public class AircraftCreator : EditorWindow
         Undo.RegisterCreatedObjectUndo(root, "Generate Aircraft"); // Let users undo the creation
     }
 
-    #region Helpers
+    #region General Helpers
 
     /// <summary>
     /// Creates and returns primitive object with the specified name.
@@ -106,6 +126,116 @@ public class AircraftCreator : EditorWindow
     private static void SetParent(GameObject child, GameObject parent, bool worldPositionStays)
     {
         child.transform.SetParent(parent.transform, worldPositionStays);
+    }
+
+    #endregion
+
+    #region Airfoil Helpers
+
+    private GameObject CreateControlSurface<T, D>(string name, GameObject parentObj, AirfoilDimensions mainSurfaceDimensions, AirfoilDimensions controlSurfaceDimensions, D controlSurfaceData, float outboardPercent, FlightSurfacePosition surfacePosition, bool reversed, InversionMode inversionMode) where T : BaseControlSurface<D> where D : BaseControlSurfaceData
+    {
+        return CreateControlSurface<T, D>(
+            name,
+            parentObj,
+            mainSurfaceDimensions,
+            controlSurfaceDimensions,
+            controlSurfaceData,
+            outboardPercent,
+            (int)surfacePosition,
+            reversed,
+            inversionMode
+        );
+    }
+
+    private GameObject CreateControlSurface<T, D>(string name, GameObject parentObj, AirfoilDimensions mainSurfaceDimensions, AirfoilDimensions controlSurfaceDimensions, D controlSurfaceData, float outboardPercent, float chordPercent, bool reversed, InversionMode inversionMode) where T : BaseControlSurface<D> where D : BaseControlSurfaceData
+    {
+        ControlSurfaceTransform componentData = GetControlSurfaceData(
+            mainSurfaceDimensions,
+            controlSurfaceDimensions,
+            outboardPercent,
+            chordPercent,
+            reversed
+        );
+
+        GameObject componentHinge = new(name + "_Hinge");
+        SetParent(componentHinge, parentObj, false);
+        componentHinge.transform.localPosition = componentData.hingePos;
+
+        T controlSurface = componentHinge.AddComponent<T>();
+        controlSurface.Serialize(controlSurfaceData, inversionMode);
+
+        GameObject component = CreateNamedPrimitive(PrimitiveType.Cube, name);
+        SetParent(component, componentHinge, false);
+        component.transform.localPosition = componentData.meshLocalOffset;
+        component.transform.localScale = componentData.meshScale;
+
+        return component;
+    }
+
+    private static Vector3 GetAirfoilDimensions(AirfoilDimensions dimensions)
+    {
+        return GetAirfoilDimensions(
+            dimensions.span,
+            dimensions.thicknessRatio,
+            dimensions.mac
+        );
+    }
+
+    private static Vector3 GetAirfoilDimensions(float span, float thicknessRatio, float mac)
+    {
+        return new Vector3
+        {
+            x = span,
+            y = thicknessRatio * mac,
+            z = mac
+        };
+    }
+
+    private ControlSurfaceTransform GetControlSurfaceData(AirfoilDimensions mainWingDimensions, AirfoilDimensions surfaceDimensions, float outboardPercent, float chordPercent, bool reversed)
+    {
+        // 1. Calculate Physical Scale
+        // Derive thickness from the ratio and MAC to ensure proportional sizing.
+        float surfaceThickness = surfaceDimensions.thicknessRatio * surfaceDimensions.mac;
+        Vector3 meshScale = new(surfaceDimensions.span, surfaceThickness, surfaceDimensions.mac);
+
+        // 2. Calculate Horizontal Position (X)
+        // Lerps from inboard to outboard limit so aileron doesn't stick out further than the wing
+
+        float halfSurfaceSpan = surfaceDimensions.span / 2f;
+        float inboardLimit = (-mainWingDimensions.span / 2f) + halfSurfaceSpan;
+        float ouboardLimit = (mainWingDimensions.span / 2f) - halfSurfaceSpan;
+
+        float xPos = Mathf.Lerp(inboardLimit, ouboardLimit, outboardPercent);
+
+        // 3. Calculate Sweep Correction (Z)
+        // Shift the hinge back based on the wing's sweep angle at this specific X position.
+        float sweepOffset = Mathf.Tan(mainWingDimensions.wingSweepAngle * Mathf.Deg2Rad) * Mathf.Abs(xPos);
+
+        // 4. Calculate Chordwise Position (Z)
+        // Lerps from Leading Edge (+Mac/2) to Trailing Edge (-Mac/2) and applies sweep.
+        float hingeZ = Mathf.Lerp(mainWingDimensions.mac / 2f, -mainWingDimensions.mac / 2f, chordPercent) - sweepOffset;
+
+        // 5. Calculate Vertical Position (Y)
+        // If it's a spoiler (not on an edge), place the hinge on the wing's upper skin.
+        float mainWingThickness = mainWingDimensions.thicknessRatio * mainWingDimensions.mac;
+        bool isSurfaceMounted = chordPercent > 0.05f && chordPercent < 0.95f;
+        float yPos = isSurfaceMounted ? (mainWingThickness / 2f) : 0;
+
+        // 6. Calculate Mesh Local Offset
+        // Pivot at the back for Slats (near LE), pivot at front for everything else.
+        float meshZOffset = (chordPercent < 0.5f) ? (surfaceDimensions.mac / 2f) : (-surfaceDimensions.mac / 2f);
+
+        // For surface-mounted parts, lift the mesh so it sits on top of the hinge.
+        float meshYOffset = isSurfaceMounted ? (surfaceThickness / 2f) : 0;
+
+        Vector3 meshOffset = new(0, meshYOffset, meshZOffset);
+
+        return new ControlSurfaceTransform
+        {
+            hingePos = new Vector3(xPos * (reversed ? -1 : 1), yPos, hingeZ),
+            meshScale = meshScale,
+            meshLocalOffset = meshOffset
+        };
     }
 
     #endregion
@@ -214,26 +344,6 @@ public class AircraftCreator : EditorWindow
 
     #region Wing Setup
 
-    private struct WingComponentTransform
-    {
-        public Vector3 hingePos;
-        public Vector3 meshScale;
-        public Vector3 meshLocalOffset;
-
-        public WingComponentTransform(Vector3 hingePos, Vector3 meshScale, Vector3 meshLocalOffset)
-        {
-            this.hingePos = hingePos;
-            this.meshScale = meshScale;
-            this.meshLocalOffset = meshLocalOffset;
-        }
-    }
-
-    private enum FlightSurfacePosition
-    {
-        LeadingEdge,
-        TrailingEdge,
-    }
-
     private void InstantiateWingAssembly(GameObject root)
     {
         // Create a container for the two wings
@@ -283,11 +393,11 @@ public class AircraftCreator : EditorWindow
         mainWing = CreateNamedPrimitive(PrimitiveType.Cube, name + "_Main").AddAerofoil(profile.wingData.mainWingData);
         SetParent(mainWing, wingObj, false);
         mainWing.transform.localPosition = Vector3.zero; // Main wing should be at the local origin
-        mainWing.transform.localScale = GetWingDimensions(profile.wingData.mainWingData.dimensions);
+        mainWing.transform.localScale = GetAirfoilDimensions(profile.wingData.mainWingData.dimensions);
 
         // Aileron (name + _Aileron)
 
-        aileron = CreateFlightSurface<LinearControlSurface, LinearSurfaceData>(
+        aileron = CreateControlSurface<LinearControlSurface, LinearSurfaceData>(
             name + "_Aileron",
             wingObj,
             profile.wingData.mainWingData.dimensions,
@@ -302,7 +412,7 @@ public class AircraftCreator : EditorWindow
         // Flaps (name + _Flaps)
 
         if (profile.wingData.includeFlaps) 
-            flaps = CreateFlightSurface<SteppedControlSurface, SteppedSurfaceData>(
+            flaps = CreateControlSurface<SteppedControlSurface, SteppedSurfaceData>(
                 name + "_Flaps",
                 wingObj,
                 profile.wingData.mainWingData.dimensions,
@@ -317,7 +427,7 @@ public class AircraftCreator : EditorWindow
         // Slats (name + _Slats)
 
         if (profile.wingData.includeSlats) 
-            slats = CreateFlightSurface<SteppedControlSurface, SteppedSurfaceData>(
+            slats = CreateControlSurface<SteppedControlSurface, SteppedSurfaceData>(
                 name + "_Slats",
                 wingObj,
                 profile.wingData.mainWingData.dimensions,
@@ -332,7 +442,7 @@ public class AircraftCreator : EditorWindow
         // Spoilers (name + _Spoilers)
 
         if (profile.wingData.includeSpoilers) 
-            spoilers = CreateFlightSurface<LinearControlSurface, LinearSurfaceData>(
+            spoilers = CreateControlSurface<LinearControlSurface, LinearSurfaceData>(
                 name + "_Spoilers",
                 wingObj,
                 profile.wingData.mainWingData.dimensions,
@@ -359,162 +469,65 @@ public class AircraftCreator : EditorWindow
         return wingObj;
     }
 
-    private GameObject CreateFlightSurface<T, D>(string name, GameObject wingObj, AirfoilDimensions mainWingDimensions, AirfoilDimensions surfaceDimensions, D surfaceData, float outboardPercent, FlightSurfacePosition surfacePosition, bool reversed, InversionMode inversionMode) where T : BaseControlSurface<D> where D : BaseControlSurfaceData
-    {
-        return CreateFlightSurface<T, D>(
-            name,
-            wingObj,
-            mainWingDimensions,
-            surfaceDimensions,
-            surfaceData,
-            outboardPercent,
-            (int)surfacePosition,
-            reversed,
-            inversionMode
-        );
-    }
-
-    private GameObject CreateFlightSurface<T, D>(string name, GameObject wingObj, AirfoilDimensions mainWingDimensions, AirfoilDimensions surfaceDimensions, D surfaceData, float outboardPercent, float chordPercent, bool reversed, InversionMode inversionMode) where T : BaseControlSurface<D> where D : BaseControlSurfaceData
-    {
-        WingComponentTransform componentData = GetControlSurfaceData(
-            mainWingDimensions,
-            surfaceDimensions,
-            outboardPercent,
-            chordPercent,
-            reversed
-        );
-
-        GameObject componentHinge = new(name + "_Hinge");
-        SetParent(componentHinge, wingObj, false);
-        componentHinge.transform.localPosition = componentData.hingePos;
-
-        T controlSurface = componentHinge.AddComponent<T>();
-        controlSurface.Serialize(surfaceData, inversionMode);
-
-        GameObject component = CreateNamedPrimitive(PrimitiveType.Cube, name);
-        SetParent(component, componentHinge, false);
-        component.transform.localPosition = componentData.meshLocalOffset;
-        component.transform.localScale = componentData.meshScale;
-
-        return component;
-    }
-
-    private static Vector3 GetWingDimensions(AirfoilDimensions dimensions)
-    {
-        return GetWingDimensions(
-            dimensions.span,
-            dimensions.thicknessRatio,
-            dimensions.mac
-        );
-    }
-
-    private static Vector3 GetWingDimensions(float span, float thicknessRatio, float mac)
-    {
-        return new Vector3
-        {
-            x = span,
-            y = thicknessRatio * mac,
-            z = mac
-        };
-    }
-
-    private WingComponentTransform GetControlSurfaceData(AirfoilDimensions mainWingDimensions, AirfoilDimensions surfaceDimensions, float outboardPercent, float chordPercent, bool reversed)
-    {
-        // 1. Calculate Physical Scale
-        // Derive thickness from the ratio and MAC to ensure proportional sizing.
-        float surfaceThickness = surfaceDimensions.thicknessRatio * surfaceDimensions.mac;
-        Vector3 meshScale = new(surfaceDimensions.span, surfaceThickness, surfaceDimensions.mac);
-
-        // 2. Calculate Horizontal Position (X)
-        // Lerps from inboard to outboard limit so aileron doesn't stick out further than the wing
-
-        float halfSurfaceSpan = surfaceDimensions.span / 2f;
-        float inboardLimit = (-mainWingDimensions.span / 2f) + halfSurfaceSpan;
-        float ouboardLimit = (mainWingDimensions.span / 2f) - halfSurfaceSpan;
-
-        float xPos = Mathf.Lerp(inboardLimit, ouboardLimit, outboardPercent);
-
-        // 3. Calculate Sweep Correction (Z)
-        // Shift the hinge back based on the wing's sweep angle at this specific X position.
-        float sweepOffset = Mathf.Tan(mainWingDimensions.wingSweepAngle * Mathf.Deg2Rad) * Mathf.Abs(xPos);
-
-        // 4. Calculate Chordwise Position (Z)
-        // Lerps from Leading Edge (+Mac/2) to Trailing Edge (-Mac/2) and applies sweep.
-        float hingeZ = Mathf.Lerp(mainWingDimensions.mac / 2f, -mainWingDimensions.mac / 2f, chordPercent) - sweepOffset;
-
-        // 5. Calculate Vertical Position (Y)
-        // If it's a spoiler (not on an edge), place the hinge on the wing's upper skin.
-        float mainWingThickness = mainWingDimensions.thicknessRatio * mainWingDimensions.mac;
-        bool isSurfaceMounted = chordPercent > 0.05f && chordPercent < 0.95f;
-        float yPos = isSurfaceMounted ? (mainWingThickness / 2f) : 0;
-
-        // 6. Calculate Mesh Local Offset
-        // Pivot at the back for Slats (near LE), pivot at front for everything else.
-        float meshZOffset = (chordPercent < 0.5f) ? (surfaceDimensions.mac / 2f) : (-surfaceDimensions.mac / 2f);
-
-        // For surface-mounted parts, lift the mesh so it sits on top of the hinge.
-        float meshYOffset = isSurfaceMounted ? (surfaceThickness / 2f) : 0;
-
-        Vector3 meshOffset = new(0, meshYOffset, meshZOffset);
-
-        return new WingComponentTransform
-        {
-            hingePos = new Vector3(xPos * (reversed ? -1 : 1), yPos, hingeZ),
-            meshScale = meshScale,
-            meshLocalOffset = meshOffset
-        };
-    }
-
     #endregion
+
+    #region Horizontal Stabilizer
 
     private void InstantiateHorizontalStabilizer(GameObject root)
     {
         GameObject horizontalStabObj = new("H_Stab");
         horizontalStabObj.transform.SetParent(root.transform);
+        horizontalStabObj.transform.localPosition = HadamardProduct(profile.horizontalStabilizerPositionData.Position, new Vector3(0, 1, 1));
 
         HashSet<GameObject> stabs = new();
 
         if (profile.horizontalStabilizerPositionData.Mirror)
         {
-            GameObject lStab = CreateHorizontalStabilizer("L");
-            GameObject rStab = CreateHorizontalStabilizer("R");
+            GameObject lStab = CreateHorizontalStabilizer("L", true);
+            GameObject rStab = CreateHorizontalStabilizer("R", false);
             stabs.Add(lStab);
             stabs.Add(rStab);
         } 
 
         else
         {
-            GameObject cStab = CreateHorizontalStabilizer("C");
+            GameObject cStab = CreateHorizontalStabilizer("C", false);
             stabs.Add(cStab);
         }
 
-        SetParents(stabs, root, false);
+        SetParents(stabs, horizontalStabObj, false);
     }
 
-    private GameObject CreateHorizontalStabilizer(string name)
+    private GameObject CreateHorizontalStabilizer(string name, bool reversed)
     {
         // Full name should be name + "_H_Stab"
 
         GameObject stabBase = new(name + "_H_Stab");
+        stabBase.transform.localPosition = HadamardProduct(profile.horizontalStabilizerPositionData.Position * (reversed ? -1 : 1), Vector3.right);
 
         // Create main stabilizer
 
         GameObject stabMain = CreateNamedPrimitive(PrimitiveType.Cube, name + "_H_Stab_Main").AddAerofoil(profile.horizontalStabilizerData.horizontalStabData);
         SetParent(stabMain, stabBase, false);
-        stabMain.transform.localPosition = Vector3.zero; // Main is always at 0
-        stabMain.transform.localScale = GetWingDimensions(profile.horizontalStabilizerData.horizontalStabData.dimensions);
+        stabMain.transform.localPosition = Vector3.zero;
+        stabMain.transform.localScale = GetAirfoilDimensions(profile.horizontalStabilizerData.horizontalStabData.dimensions);
 
         // Create elevator
 
-        //CreateFlightSurface<LinearControlSurface, LinearSurfaceData>(
-        //    name + "_Elevator_Hinge",
-        //    stabBase,
-        //    profile.horizontalStabilizerData.horizontalStabData,
-        //    profile.horizontalStabilizerData.elevatorData,
-        //    profile.horizontalStabilizerData.
-        //);
+        CreateControlSurface<LinearControlSurface, LinearSurfaceData>(
+            name + "_Elevator",
+            stabBase,
+            profile.horizontalStabilizerData.horizontalStabData.dimensions,
+            profile.horizontalStabilizerData.elevatorData.dimensions,
+            profile.horizontalStabilizerData.elevatorControlData,
+            profile.horizontalStabilizerData.elevatorOutboardPercent,
+            FlightSurfacePosition.TrailingEdge,
+            reversed,
+            InversionMode.Standard
+        );
 
-        // CHANGE THIS LINE
-        return new GameObject();
+        return stabBase;
     }
+
+    #endregion
 }

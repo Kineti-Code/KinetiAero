@@ -147,32 +147,36 @@ MonoBehaviour:
       parasiticDragCoefficient: 0.05
     spoilersControlData:
       reverse: 0
-      linearProfile: {fileID: 11400000, guid: bae0b8dd66d8f6543969e204edcecad7, type: 2}
+      linearProfile: {fileID: 11400000, guid: 3899a66962b126b4294c69fadd40a5b4, type: 2}
   horizontalStabilizerPositionData:
-    position: {x: 0, y: 0, z: 0}
+    position: {x: 15, y: 1, z: -15}
     rotation: {x: 0, y: 0, z: 0}
     mirror: 1
   horizontalStabilizerData:
     horizontalStabData:
-      airfoilProfile: {fileID: 0}
+      airfoilProfile: {fileID: 11400000, guid: dc33905c7e9388344bae2932cd9bea37, type: 2}
       dimensions:
-        span: 0
-        mac: 0
-        thicknessRatio: 0
+        span: 15
+        mac: 7.5
+        thicknessRatio: 0.1
         wingSweepAngle: 0
       airfoilOrientation: 0
-      oswaldEfficiency: 0
-      parasiticDragCoefficient: 0
+      oswaldEfficiency: 0.9
+      parasiticDragCoefficient: 0.02
     elevatorData:
-      airfoilProfile: {fileID: 0}
+      airfoilProfile: {fileID: 11400000, guid: dc33905c7e9388344bae2932cd9bea37, type: 2}
       dimensions:
-        span: 0
-        mac: 0
-        thicknessRatio: 0
+        span: 15
+        mac: 4
+        thicknessRatio: 0.1
         wingSweepAngle: 0
       airfoilOrientation: 0
-      oswaldEfficiency: 0
-      parasiticDragCoefficient: 0
+      oswaldEfficiency: 0.7
+      parasiticDragCoefficient: 0.03
+    elevatorOutboardPercent: 1
+    elevatorControlData:
+      reverse: 0
+      linearProfile: {fileID: 11400000, guid: 9d6dc25af6d1e1543ae3de426a6207fd, type: 2}
   verticalStabilizerPositionData:
     position: {x: 0, y: 0, z: 0}
     rotation: {x: 0, y: 0, z: 0}
@@ -197,3 +201,6 @@ MonoBehaviour:
       airfoilOrientation: 0
       oswaldEfficiency: 0
       parasiticDragCoefficient: 0
+    rudderControlData:
+      reverse: 0
+      linearProfile: {fileID: 11400000, guid: 65a2f3fa8040ec249b1fbbd36d779519, type: 2}

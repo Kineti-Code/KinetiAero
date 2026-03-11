@@ -10,11 +10,11 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 78f30580baeaf534eb115a2ac5c0f335, type: 3}
-  m_Name: LilPlane
+  m_Name: TestPlane
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Aircraft.Data.AircraftProfiles.AirplaneProfile
-  aircraftName: LilPlane
+  aircraftName: TestPlane
   aircraftMass: 1500
-  aircraftCM: {x: 0, y: 10, z: 0}
+  aircraftCM: {x: 0, y: 0, z: 0}
   aircraftMaterials:
     fuselageMaterial: {fileID: 0}
     monoWing: 0
@@ -178,29 +178,30 @@ MonoBehaviour:
       reverse: 0
       linearProfile: {fileID: 11400000, guid: 9d6dc25af6d1e1543ae3de426a6207fd, type: 2}
   verticalStabilizerPositionData:
-    position: {x: 0, y: 0, z: 0}
+    position: {x: 0, y: 7.9, z: -20}
     rotation: {x: 0, y: 0, z: 0}
   verticalStabilizerData:
     verticalStabData:
-      airfoilProfile: {fileID: 0}
+      airfoilProfile: {fileID: 11400000, guid: 83d998615a3e1ce42b7021773a746480, type: 2}
       dimensions:
-        span: 0
-        mac: 0
-        thicknessRatio: 0
+        span: 20
+        mac: 4
+        thicknessRatio: 0.1
         wingSweepAngle: 0
-      airfoilOrientation: 0
-      oswaldEfficiency: 0
-      parasiticDragCoefficient: 0
+      airfoilOrientation: 1
+      oswaldEfficiency: 0.9
+      parasiticDragCoefficient: 0.02
     rudderData:
-      airfoilProfile: {fileID: 0}
+      airfoilProfile: {fileID: 11400000, guid: 83d998615a3e1ce42b7021773a746480, type: 2}
       dimensions:
-        span: 0
-        mac: 0
-        thicknessRatio: 0
+        span: 20
+        mac: 2
+        thicknessRatio: 0.1
         wingSweepAngle: 0
-      airfoilOrientation: 0
-      oswaldEfficiency: 0
-      parasiticDragCoefficient: 0
+      airfoilOrientation: 1
+      oswaldEfficiency: 0.7
+      parasiticDragCoefficient: 0.03
+    rudderOutboardPercent: 1
     rudderControlData:
       reverse: 0
       linearProfile: {fileID: 11400000, guid: 65a2f3fa8040ec249b1fbbd36d779519, type: 2}

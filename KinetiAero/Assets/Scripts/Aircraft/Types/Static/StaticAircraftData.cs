@@ -286,8 +286,12 @@ namespace Assets.Scripts.Aircraft.Types.Static
     [Serializable]
     public class VerticalStabilizerData
     {
+        [Header("Main")]
         public AirfoilData verticalStabData;
+
+        [Header("Rudder")]
         public AirfoilData rudderData;
+        [Range(0, 1)] public float rudderOutboardPercent;
         public LinearSurfaceData rudderControlData;
     }
 

@@ -543,7 +543,7 @@ public class AircraftCreator : EditorWindow
             FlightSurfacePosition.TrailingEdge,
             reversed,
             InversionMode.Inverted
-        );
+        ).AddAerofoil(profile.horizontalStabilizerData.elevatorData);
 
         return stabBase;
     }
@@ -579,8 +579,8 @@ public class AircraftCreator : EditorWindow
             profile.verticalStabilizerData.rudderOutboardPercent,
             FlightSurfacePosition.TrailingEdge,
             false,
-            InversionMode.Standard
-        );
+            InversionMode.Inverted
+        ).AddAerofoil(profile.verticalStabilizerData.rudderData);
     }
 
     #endregion

@@ -45,7 +45,7 @@ namespace Assets.Scripts.Aircraft.Control
         protected void StartRotation(float target)
         {
             if (rotationRoutine != null) StopCoroutine(rotationRoutine);
-            StartCoroutine(RotateTo(target));
+            rotationRoutine = StartCoroutine(RotateTo(target));
         }
 
         protected IEnumerator RotateTo(float target)

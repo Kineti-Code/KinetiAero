@@ -33,8 +33,14 @@ namespace Assets.Scripts.Aircraft.Aerodynamics
             
             // Get Force magnitudes
             float liftMag = AeroMath.Lift(normalDynamicPressure, fuselageData.frontalArea, liftCoefficient);
-            float frontParasiticDragMag = AeroMath.ParasiticDrag(normalDynamicPressure, fuselageData.frontalArea, fuselageData.parasiticDragCoefficient);
-            float sideParasiticDragMag = AeroMath.LateralDrag(normalDynamicPressure, fuselageData.sideArea, sideSlipAngle, fuselageData.sideslipDragCoefficient);
+            float parasiticDrag = AeroMath.FuselageDrag(
+                normalDynamicPressure,
+                fuselageData.frontalArea,
+                fuselageData.parasiticDragCoefficient,
+                fuselageData.sideArea,
+                fuselageData.sideslipDragCoefficient,
+                sideSlipAngle
+            );
             float waveDragMag = AeroMath.WaveDrag(normalDynamicPressure, fuselageData.frontalArea, waveDragCoefficient);
 
             AerodynamicForce appliedForce = new(
@@ -42,7 +48,7 @@ namespace Assets.Scripts.Aircraft.Aerodynamics
                 transform.up,
                 transform.right,
                 liftMag,
-                frontParasiticDragMag + sideParasiticDragMag,
+                parasiticDrag,
                 0f,
                 waveDragMag,
                 0f,

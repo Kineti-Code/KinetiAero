@@ -376,10 +376,29 @@ namespace Assets.Scripts.Mathematics
             return ForceFromCoefficient(dynamicPressure, surfaceArea, parasiticDragCoefficient);
         }
 
-        public static float LateralDrag(float dynamicPressure, float totalSurfaceArea, float sideslipAngle, float sideslipDragCoefficient)
+        /// <summary>
+        /// Gets parasitic drag force (N) of a fuselage based on dynamic pressure, frontal area, side area,
+        /// parasitic drag coefficient, sideslip drag coefficient, and sideslip angle.
+        /// This is calculated by finding the effective area and effective drag coefficient
+        /// of the fuselage at a given sideslip angle and then using the standard drag formula.
+        /// </summary>
+        /// <param name="dynamicPressure">Dynamic pressure on the fuselage in Pa (use dynamic pressure method).</param>
+        /// <param name="frontalArea">Area of the front of the fuselage (m^2).</param>
+        /// <param name="parasiticDragCoefficient">Parasitic drag coefficient of the fuselage.</param>
+        /// <param name="sideArea">Area of the side of the fuselage (m^2)</param>
+        /// <param name="sideslipDragCoefficient">Sideslip drag coefficient of the fuselage.</param>
+        /// <param name="sideslipAngle">Angle of the fuselage relative to oncoming airflow.</param>
+        /// <returns>Parasitic drag force on the fuselage in Newtons.</returns>
+        public static float FuselageDrag(float dynamicPressure, float frontalArea, float parasiticDragCoefficient, float sideArea, float sideslipDragCoefficient, float sideslipAngle)
         {
-            float angledDragCoefficient = sideslipDragCoefficient * Mathf.Abs(sideslipAngle) * Mathf.Deg2Rad;
-            return ForceFromCoefficient(dynamicPressure, totalSurfaceArea, angledDragCoefficient);
+            float sideslipAngleRad = sideslipAngle * Mathf.Deg2Rad;
+
+            float effectiveArea = frontalArea * Mathf.Abs(Mathf.Cos(sideslipAngleRad))
+                + sideArea * Mathf.Sin(Mathf.Abs(sideslipAngleRad));
+
+            float effectiveDragCoefficient = Mathf.Lerp(parasiticDragCoefficient, sideslipDragCoefficient, Mathf.Sin(Mathf.Abs(sideslipAngleRad)));
+
+            return ForceFromCoefficient(dynamicPressure, effectiveArea, effectiveDragCoefficient);
         }
 
         /// <summary>

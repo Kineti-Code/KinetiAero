@@ -1,6 +1,9 @@
 using Assets.Scripts.Aircraft.Types.Dynamic;
 using UnityEngine;
 
+/// <summary>
+/// Defines basic debugging behavior used for all physical parts of the aircraft.
+/// </summary>
 public abstract class AircraftBase : MonoBehaviour, IAeroDebug
 {
     [Header("Debugging")]

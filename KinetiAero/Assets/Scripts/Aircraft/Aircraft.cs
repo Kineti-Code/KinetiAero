@@ -3,6 +3,9 @@ using Assets.Scripts.Aircraft.Types.Dynamic;
 using Assets.Scripts.Mathematics;
 using UnityEngine;
 
+/// <summary>
+/// Defines a class as a flight surface which produces aerodynamic forces.
+/// </summary>
 public interface IFlightSurface
 {
     public AerodynamicForce GetForce(AircraftState aircraftState, AtmosphericState atmosphericState, float normalDynamicPressure);

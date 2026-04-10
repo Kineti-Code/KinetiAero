@@ -1,0 +1,207 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f30580baeaf534eb115a2ac5c0f335, type: 3}
+  m_Name: AirplaneProfile
+  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Aircraft.Data.AircraftProfiles.AirplaneProfile
+  aircraftName: New Aircraft
+  aircraftMass: 0
+  aircraftCM: {x: 0, y: 0, z: 0}
+  aircraftMaterials:
+    fuselageMaterial: {fileID: 0}
+    monoWing: 0
+    centerWingMaterials:
+      baseMaterial: {fileID: 0}
+      aileronMaterial: {fileID: 0}
+      flapsMaterial: {fileID: 0}
+      slatsMaterial: {fileID: 0}
+      spoilersMaterial: {fileID: 0}
+    leftWingMaterials:
+      baseMaterial: {fileID: 0}
+      aileronMaterial: {fileID: 0}
+      flapsMaterial: {fileID: 0}
+      slatsMaterial: {fileID: 0}
+      spoilersMaterial: {fileID: 0}
+    rightWingMaterials:
+      baseMaterial: {fileID: 0}
+      aileronMaterial: {fileID: 0}
+      flapsMaterial: {fileID: 0}
+      slatsMaterial: {fileID: 0}
+      spoilersMaterial: {fileID: 0}
+    monoHorizontalStabilizer: 0
+    horizontalStabilizerMaterials:
+      baseMaterial: {fileID: 0}
+      elevatorMaterial: {fileID: 0}
+    leftHorizontalStabilizerMaterials:
+      baseMaterial: {fileID: 0}
+      elevatorMaterial: {fileID: 0}
+    rightHorizontalStabilizerMaterials:
+      baseMaterial: {fileID: 0}
+      elevatorMaterial: {fileID: 0}
+    verticalStabilizerMaterials:
+      baseMaterial: {fileID: 0}
+      rudderMaterial: {fileID: 0}
+  aircraftControllerData:
+    inputActionAsset: {fileID: 0}
+    channels:
+      rollChannel: Roll
+      pitchChannel: Pitch
+      yawChannel: Yaw
+      flapChannel: Flap
+      allEnginesChannel: AllEngines
+      engine1Channel: Engine1
+      engine2Channel: Engine2
+      airBrakeChannel: AirBrake
+      groundBrakeChannel: Brakes
+      parkingBrakeChannel: PBrakes
+    thrustSetDelay: 0.05
+    flapDetentProfile: {fileID: 0}
+    startingFlapIndex: 0
+  fuselagePositionData:
+    position: {x: 0, y: 0, z: 0}
+    rotation: {x: 0, y: 0, z: 0}
+  fuselageData:
+    frontalArea: 0
+    sideArea: 0
+    length: 0
+    diameter: 0
+    bodyLiftSlope: 0
+    parasiticDragCoefficient: 0
+    sideslipDragCoefficient: 0
+    criticalMachOffset: 0
+  wingPositionData:
+    position: {x: 0, y: 0, z: 0}
+    rotation: {x: 0, y: 0, z: 0}
+  wingData:
+    mainWingData:
+      airfoilProfile: {fileID: 0}
+      dimensions:
+        span: 0
+        mac: 0
+        thicknessRatio: 0
+        wingSweepAngle: 0
+      airfoilOrientation: 0
+      oswaldEfficiency: 0
+      parasiticDragCoefficient: 0
+    aileronOutboardPercent: 0
+    aileronData:
+      airfoilProfile: {fileID: 0}
+      dimensions:
+        span: 0
+        mac: 0
+        thicknessRatio: 0
+        wingSweepAngle: 0
+      airfoilOrientation: 0
+      oswaldEfficiency: 0
+      parasiticDragCoefficient: 0
+    aileronControlData:
+      reverse: 0
+      linearProfile: {fileID: 0}
+    includeFlaps: 1
+    flapsOutboardPercent: 0
+    flapsData:
+      airfoilProfile: {fileID: 0}
+      dimensions:
+        span: 0
+        mac: 0
+        thicknessRatio: 0
+        wingSweepAngle: 0
+      airfoilOrientation: 0
+      oswaldEfficiency: 0
+      parasiticDragCoefficient: 0
+    flapsControlData:
+      reverse: 0
+      steppedProfile: {fileID: 0}
+    includeSlats: 1
+    slatsOutboardPercent: 0
+    slatDimensions:
+      span: 0
+      mac: 0
+      thicknessRatio: 0
+      wingSweepAngle: 0
+    slatsData:
+      maxStallOffset: 0
+    slatsControlData:
+      reverse: 0
+      steppedProfile: {fileID: 0}
+    includeSpoilers: 1
+    spoilersOutboardPercent: 0
+    spoilersChordwisePercent: 0
+    spoilersData:
+      airfoilProfile: {fileID: 0}
+      dimensions:
+        span: 0
+        mac: 0
+        thicknessRatio: 0
+        wingSweepAngle: 0
+      airfoilOrientation: 0
+      oswaldEfficiency: 0
+      parasiticDragCoefficient: 0
+    spoilersControlData:
+      reverse: 0
+      linearProfile: {fileID: 0}
+  horizontalStabilizerPositionData:
+    position: {x: 0, y: 0, z: 0}
+    rotation: {x: 0, y: 0, z: 0}
+    mirror: 1
+  horizontalStabilizerData:
+    horizontalStabData:
+      airfoilProfile: {fileID: 0}
+      dimensions:
+        span: 0
+        mac: 0
+        thicknessRatio: 0
+        wingSweepAngle: 0
+      airfoilOrientation: 0
+      oswaldEfficiency: 0
+      parasiticDragCoefficient: 0
+    elevatorData:
+      airfoilProfile: {fileID: 0}
+      dimensions:
+        span: 0
+        mac: 0
+        thicknessRatio: 0
+        wingSweepAngle: 0
+      airfoilOrientation: 0
+      oswaldEfficiency: 0
+      parasiticDragCoefficient: 0
+    elevatorOutboardPercent: 0
+    elevatorControlData:
+      reverse: 0
+      linearProfile: {fileID: 0}
+  verticalStabilizerPositionData:
+    position: {x: 0, y: 0, z: 0}
+    rotation: {x: 0, y: 0, z: 0}
+  verticalStabilizerData:
+    verticalStabData:
+      airfoilProfile: {fileID: 0}
+      dimensions:
+        span: 0
+        mac: 0
+        thicknessRatio: 0
+        wingSweepAngle: 0
+      airfoilOrientation: 0
+      oswaldEfficiency: 0
+      parasiticDragCoefficient: 0
+    rudderData:
+      airfoilProfile: {fileID: 0}
+      dimensions:
+        span: 0
+        mac: 0
+        thicknessRatio: 0
+        wingSweepAngle: 0
+      airfoilOrientation: 0
+      oswaldEfficiency: 0
+      parasiticDragCoefficient: 0
+    rudderOutboardPercent: 0
+    rudderControlData:
+      reverse: 0
+      linearProfile: {fileID: 0}

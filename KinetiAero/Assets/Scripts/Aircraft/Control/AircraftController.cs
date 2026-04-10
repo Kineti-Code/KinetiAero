@@ -8,7 +8,7 @@ public class AircraftController : MonoBehaviour
 {
     [SerializeField] private ControllerData controllerData;
 
-    #region Private Data
+    #region Initialization
 
     [Header("References")]
     private PlayerInput playerInput;
@@ -86,8 +86,6 @@ public class AircraftController : MonoBehaviour
 
     private void OnEnable()
     {
-        // The Input System automatically enables the PlayerInput actions 
-        // if 'Auto-Enable' is checked on the component.
         playerInput.actions.Enable();
     }
 
@@ -111,8 +109,8 @@ public class AircraftController : MonoBehaviour
 
     private void InitializeActions()
     {
-        turnAction.performed += OnTurn;
-        turnAction.canceled += OnTurn;
+        turnAction.performed += OnRoll;
+        turnAction.canceled += OnRoll;
 
         pitchAction.performed += OnPitch;
         pitchAction.canceled += OnPitch;
@@ -135,8 +133,8 @@ public class AircraftController : MonoBehaviour
 
     private void DeInitializeActions()
     {
-        turnAction.performed -= OnTurn;
-        turnAction.canceled -= OnTurn;
+        turnAction.performed -= OnRoll;
+        turnAction.canceled -= OnRoll;
 
         pitchAction.performed -= OnPitch;
         pitchAction.canceled -= OnPitch;
@@ -173,16 +171,16 @@ public class AircraftController : MonoBehaviour
         this.controllerData = controllerData;
     }
 
-    private void OnTurn(InputAction.CallbackContext context)
+    private void OnRoll(InputAction.CallbackContext context)
     {
-        float targetTurnAmount;
+        float targetRollAmount;
 
-        if (context.canceled) targetTurnAmount = 0f;
-        else targetTurnAmount = context.ReadValue<float>();
+        if (context.canceled) targetRollAmount = 0f;
+        else targetRollAmount = context.ReadValue<float>();
         
-        float normalizedTurnAmount = NormalizeControl(targetTurnAmount);
+        float normalizedRollAmount = NormalizeControl(targetRollAmount);
 
-        OnControlChanged?.Invoke(controllerData.channels.rollChannel, normalizedTurnAmount);
+        OnControlChanged?.Invoke(controllerData.channels.rollChannel, normalizedRollAmount);
     }
 
     private void OnPitch(InputAction.CallbackContext context)

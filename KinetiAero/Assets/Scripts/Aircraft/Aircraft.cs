@@ -11,6 +11,9 @@ public interface IFlightSurface
     public AerodynamicForce GetForce(AircraftState aircraftState, AtmosphericState atmosphericState, float normalDynamicPressure);
 }
 
+/// <summary>
+/// Defines a class as having forces that can be debugged.
+/// </summary>
 public interface IAeroDebug
 {
     public bool ShowDebugLogs { get; set; }

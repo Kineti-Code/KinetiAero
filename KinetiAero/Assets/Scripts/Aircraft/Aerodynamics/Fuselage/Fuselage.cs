@@ -4,7 +4,7 @@ using Assets.Scripts.Aircraft.Types.Static;
 using Assets.Scripts.Mathematics;
 using UnityEngine;
 
-namespace Assets.Scripts.Aircraft.Aerodynamics
+namespace Assets.Scripts.Aircraft.Aerodynamics.Fuselage
 {
     public class Fuselage : AircraftBase, IFlightSurface
     {

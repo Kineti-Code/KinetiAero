@@ -59,8 +59,8 @@ namespace Assets.Scripts.Aircraft.Aerodynamics
 
             // Calculate coefficients
             float sweptDynamicPressure = AeroMath.DynamicPressure(aircraftState.velocity.magnitude, atmosphericState.rho);
-            float liftCoefficient = airfoilData.airfoilProfile.liftCurve.Evaluate(wingFlowState.airflowAngle);
-            float criticalMach = AeroMath.WingCriticalMach(airfoilData.dimensions.thicknessRatio, liftCoefficient, airfoilData.dimensions.wingSweepAngle, airfoilData.airfoilProfile.criticalMachOffset);
+            float liftCoefficient = airfoilData.liftCurve.Evaluate(wingFlowState.airflowAngle); // Lift coefficient is based on angle of attack
+            float criticalMach = AeroMath.WingCriticalMach(airfoilData.dimensions.thicknessRatio, liftCoefficient, airfoilData.dimensions.wingSweepAngle, airfoilData.kornFactor);
             float inducedDragCoefficient = AeroMath.InducedDragCoefficient(liftCoefficient, flowData.aspectRatio, airfoilData.oswaldEfficiency);
             float waveDragCoefficient = AeroMath.WaveDragCoefficient(atmosphericState.mach, criticalMach);
 

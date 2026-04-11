@@ -157,31 +157,23 @@ namespace Assets.Scripts.Mathematics
         }
 
         /// <summary>
-        /// Calculates the critical mach number of an aircraft based on current lift production and wing dimensions.
-        /// Also includes an offset to tweak the final critical mach. This is based on thickness-ratio scaling and the Prandtl-Glauert effect.
+        /// Calculates critical mach number of an airfoil based on Korns Equation.
+        /// Beyond this speed, shockwaves begin to form on the wing, reducing lift and increasing drag (wave drag).
         /// </summary>
-        /// <param name="thicknessRatio">
-        /// Thickness ratio of the wing. This is the maximum wing thickness divided by the wing chord at the area with the maximum thickness times 100.
-        /// It can also be calculated using the thickness ratio method.
-        /// </param>
-        /// <param name="liftCoefficient">Lift coefficient of the aerofoil.</param>
+        /// <param name="thicknessRatio">Wing thickness over the wing chord.</param>
+        /// <param name="liftCoefficient">Lift coefficient of the airfoil.</param>
         /// <param name="wingSweepAngle">Wing sweep angle in degrees.</param>
-        /// <param name="offset">Optional offset that is added to the final critical mach number before being returned.</param>
-        /// <returns>Critical mach number of the aircraft.</returns>
-        public static float WingCriticalMach(float thicknessRatio, float liftCoefficient, float wingSweepAngle, float offset)
+        /// <param name="kornFactor">Korn factor of the wing (usually between 0.8 for basic wings and 1.05 for advanced supercritical airfoils).</param>
+        /// <returns>Critical mach number of the airfoil.</returns>
+        public static float WingCriticalMach(float thicknessRatio, float liftCoefficient, float wingSweepAngle, float kornFactor)
         {
-            float baseMcrit = 0.9f - (thicknessRatio * 1.8f);
-
-            // When the wing makes more lift air moves faster so it reaches mach 1 earlier
-            float liftPenalty = Mathf.Abs(liftCoefficient) * 0.1f;
-
-            float mCritStraight = baseMcrit - liftPenalty;
+            float mCritStraight = kornFactor - (Mathf.Abs(liftCoefficient) * 0.1f) - thicknessRatio;
 
             float cosSweep = Mathf.Max(Mathf.Cos(wingSweepAngle * Mathf.Deg2Rad), 0.1f);
             float mCrit = mCritStraight / Mathf.Sqrt(cosSweep);
 
             // Safety clamp because basically no airfoil will have critical mach number not between these two values
-            return Mathf.Clamp(mCrit, 0.3f, 0.9f) + offset;
+            return Mathf.Clamp(mCrit, 0.3f, 0.9f);
         }
 
         public static float BodyCriticalMach(float finenessRatio, float aoa, float offset)

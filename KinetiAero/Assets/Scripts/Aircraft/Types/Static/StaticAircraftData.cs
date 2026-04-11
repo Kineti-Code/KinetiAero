@@ -136,7 +136,8 @@ namespace Assets.Scripts.Aircraft.Types.Static
     [Serializable]
     public class AirfoilData
     {
-        public AirfoilProfile airfoilProfile;
+        public AnimationCurve liftCurve;
+        [Min(0)] public float kornFactor;
         public AirfoilDimensions dimensions;
 
         [Header("Physics Metadata")]

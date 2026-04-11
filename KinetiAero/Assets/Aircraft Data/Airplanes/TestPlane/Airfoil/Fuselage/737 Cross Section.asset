@@ -10,13 +10,9 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f09e1ac12fc593b419ec711666ee1ee8, type: 3}
-  m_Name: 737
+  m_Name: 737 Cross Section
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Aircraft.Aerodynamics.Fuselage.RibsData
   ribs:
-  - z: 0
-    scale: {x: 0.1, y: 0.1}
-    offset: {x: 0, y: -1.2}
-    shapeFactor: 2
   - z: 2
     scale: {x: 2.2, y: 2.6}
     offset: {x: 0, y: -0.6}
@@ -36,4 +32,8 @@ MonoBehaviour:
   - z: 52
     scale: {x: 0.2, y: 0.4}
     offset: {x: 0, y: 1.6}
+    shapeFactor: 2
+  - z: 0
+    scale: {x: 0.1, y: 0.1}
+    offset: {x: 0, y: -1.2}
     shapeFactor: 2

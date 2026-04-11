@@ -13,7 +13,7 @@ namespace Assets.Scripts.Aircraft.Aerodynamics.Fuselage
 
         private void Start()
         {
-            finenessRatio = AeroMath.FinenessRatio(fuselageData.length, fuselageData.diameter);
+            finenessRatio = AeroMath.FinenessRatio(fuselageData.length, fuselageData.equivDiameter);
         }
 
         public void Serialize(FuselageData fuselageData)

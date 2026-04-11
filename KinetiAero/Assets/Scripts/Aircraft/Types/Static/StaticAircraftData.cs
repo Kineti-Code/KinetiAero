@@ -196,16 +196,62 @@ namespace Assets.Scripts.Aircraft.Types.Static
     }
 
     [Serializable]
+    public struct FuselageDimensions
+    {
+        public float frontalArea;
+        public float sideArea;
+        public float length;
+        public float equivDiameter;
+
+        public FuselageDimensions(float frontalArea, float sideArea, float length, float equivDiameter)
+        {
+            this.frontalArea = frontalArea;
+            this.sideArea = sideArea;
+            this.length = length;
+            this.equivDiameter = equivDiameter;
+        }
+
+        public readonly override string ToString()
+        {
+            return $"Frontal Area: {frontalArea:F3} m² \n Side Area: {sideArea:F2} m² \n Length: {length:F2} m \n Equivalent Diameter: {equivDiameter:F2} m";
+        }
+    }
+
+    [Serializable]
     public class FuselageData
     {
         public float frontalArea;
         public float sideArea;
         public float length;
-        public float diameter;
+        public float equivDiameter;
         public float bodyLiftSlope;
         public float parasiticDragCoefficient;
         public float sideslipDragCoefficient;
         public float criticalMachOffset;
+
+        public FuselageData(FuselageDimensions dimensions, float bodyLiftSlope, float parasiticDragCoefficient, float sideslipDragCoefficient, float criticalMachOffset)
+        {
+            this.frontalArea = dimensions.frontalArea;
+            this.sideArea = dimensions.sideArea;
+            this.length = dimensions.length;
+            this.equivDiameter = dimensions.equivDiameter;
+            this.bodyLiftSlope = bodyLiftSlope;
+            this.parasiticDragCoefficient = parasiticDragCoefficient;
+            this.sideslipDragCoefficient = sideslipDragCoefficient;
+            this.criticalMachOffset = criticalMachOffset;
+        }
+
+        public FuselageData(float frontalArea, float sideArea, float length, float equivDiameter, float bodyLiftSlope, float parasiticDragCoefficient, float sideslipDragCoefficient, float criticalMachOffset)
+        {
+            this.frontalArea = frontalArea;
+            this.sideArea = sideArea;
+            this.length = length;
+            this.equivDiameter = equivDiameter;
+            this.bodyLiftSlope = bodyLiftSlope;
+            this.parasiticDragCoefficient = parasiticDragCoefficient;
+            this.sideslipDragCoefficient = sideslipDragCoefficient;
+            this.criticalMachOffset = criticalMachOffset;
+        }
     }
 
     [Serializable]

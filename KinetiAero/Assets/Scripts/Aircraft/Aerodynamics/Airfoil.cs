@@ -4,16 +4,16 @@ using Assets.Scripts.Aircraft.Types.Static;
 using Assets.Scripts.Mathematics;
 using UnityEngine;
 
-namespace Assets.Scripts.Aircraft.Aerodynamics
+namespace Assets.Scripts.Aircraft.Aerodynamics.Airfoil
 {
-    public class Aerofoil : AircraftBase, IFlightSurface
+    public class Airfoil : AircraftBase, IFlightSurface
     {
         #region Datatypes
 
         /// <summary>
         /// Determines whether an airfoil is horizontal or vertical.
         /// </summary>
-        public enum AerofoilOrientation
+        public enum AirfoilOrientation
         {
             /// <summary>
             /// Horizontal aerofoil manages aircraft pitch and lift generation. They usually have a higher width and a lower height.
@@ -41,8 +41,8 @@ namespace Assets.Scripts.Aircraft.Aerodynamics
         #endregion
 
         [SerializeField] private AirfoilData airfoilData;
-        private Vector3 SurfaceNormal => airfoilData.airfoilOrientation == AerofoilOrientation.Horizontal ? transform.up : -transform.right;
-        private Vector3 SpanDirection => airfoilData.airfoilOrientation == AerofoilOrientation.Horizontal ? transform.right : transform.up;
+        private Vector3 SurfaceNormal => airfoilData.airfoilOrientation == AirfoilOrientation.Horizontal ? transform.up : -transform.right;
+        private Vector3 SpanDirection => airfoilData.airfoilOrientation == AirfoilOrientation.Horizontal ? transform.right : transform.up;
 
         [Header("Dynamic Modifiers")]
         private float aoaOffset = 0f;
@@ -108,7 +108,7 @@ namespace Assets.Scripts.Aircraft.Aerodynamics
             float wingSweepVelocity = AeroMath.WingsweepVelocity(currentAircraftState.velocity.magnitude, airfoilData.dimensions.wingSweepAngle); // If its a vertical surface find sideslip angle instead
             float airflowAngle;
 
-            if (airfoilData.airfoilOrientation == AerofoilOrientation.Horizontal) airflowAngle = AeroMath.AngleOfAttack(currentAircraftState.velocity, transform);
+            if (airfoilData.airfoilOrientation == AirfoilOrientation.Horizontal) airflowAngle = AeroMath.AngleOfAttack(currentAircraftState.velocity, transform);
             else airflowAngle = AeroMath.SideSlipAngle(currentAircraftState.velocity, transform);
 
             return new WingFlowState(wingSweepVelocity, airflowAngle - aoaOffset);

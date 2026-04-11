@@ -1,4 +1,4 @@
-using Assets.Scripts.Aircraft.Aerodynamics;
+using Assets.Scripts.Aircraft.Aerodynamics.Airfoil;
 using Assets.Scripts.Aircraft.Types.Static;
 using UnityEngine;
 
@@ -7,11 +7,11 @@ public class WingAssembly : MonoBehaviour
     public WingAssemblyData assemblyReferences;
 
     [Header("Aerofoils")]
-    public Aerofoil MainWingFoil { get; private set; }
-    public Aerofoil AileronFoil { get; private set; }
-    public Aerofoil FlapFoil { get; private set; }
-    public Aerofoil SlatFoil { get; private set; }
-    public Aerofoil SpoilerFoil { get; private set; }
+    public Airfoil MainWingFoil { get; private set; }
+    public Airfoil AileronFoil { get; private set; }
+    public Airfoil FlapFoil { get; private set; }
+    public Airfoil SlatFoil { get; private set; }
+    public Airfoil SpoilerFoil { get; private set; }
 
     [Header("Modifiers")]
     private float aoaSlatOffset;
@@ -34,10 +34,10 @@ public class WingAssembly : MonoBehaviour
         SpoilerFoil = GetAerofoil(assemblyReferences.spoilers);
     }
 
-    private Aerofoil GetAerofoil(GameObject airfoilParent)
+    private Airfoil GetAerofoil(GameObject airfoilParent)
     {
         if (airfoilParent == null) return null;
-        return airfoilParent.GetComponent<Aerofoil>();
+        return airfoilParent.GetComponent<Airfoil>();
     }
 
     public void Serialize(WingAssemblyData assemblyReferences)

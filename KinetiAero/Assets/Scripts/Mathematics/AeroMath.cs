@@ -1,6 +1,6 @@
 using UnityEngine;
 using UnityEngine.UIElements;
-using static Assets.Scripts.Aircraft.Aerodynamics.Aerofoil;
+using Assets.Scripts.Aircraft.Aerodynamics.Airfoil;
 
 namespace Assets.Scripts.Mathematics
 {

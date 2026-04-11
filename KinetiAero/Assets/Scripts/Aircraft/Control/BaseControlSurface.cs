@@ -1,4 +1,4 @@
-using Assets.Scripts.Aircraft.Aerodynamics;
+using Assets.Scripts.Aircraft.Aerodynamics.Airfoil;
 using Assets.Scripts.Aircraft.Types.Static;
 using System;
 using System.Collections;
@@ -51,7 +51,7 @@ namespace Assets.Scripts.Aircraft.Control
         protected IEnumerator RotateTo(float target)
         {
             // We track the CURRENT local angle on our specific axis
-            float currentAngle = surfaceData.BaseProfile.orientation == Aerofoil.AerofoilOrientation.Horizontal
+            float currentAngle = surfaceData.BaseProfile.orientation == Airfoil.AirfoilOrientation.Horizontal
                                  ? transform.localEulerAngles.x
                                  : transform.localEulerAngles.y;
 
@@ -64,7 +64,7 @@ namespace Assets.Scripts.Aircraft.Control
                 currentAngle = Mathf.MoveTowards(currentAngle, target, surfaceData.BaseProfile.travelSpeed * Time.deltaTime);
 
                 // Apply only to the correct LOCAL axis
-                if (surfaceData.BaseProfile.orientation == Aerofoil.AerofoilOrientation.Horizontal)
+                if (surfaceData.BaseProfile.orientation == Airfoil.AirfoilOrientation.Horizontal)
                     transform.localRotation = Quaternion.Euler(currentAngle, 0, 0);
                 else
                     transform.localRotation = Quaternion.Euler(0, currentAngle, 0);
@@ -74,7 +74,7 @@ namespace Assets.Scripts.Aircraft.Control
             }
 
             // Final snap to target
-            if (surfaceData.BaseProfile.orientation == Aerofoil.AerofoilOrientation.Horizontal)
+            if (surfaceData.BaseProfile.orientation == Airfoil.AirfoilOrientation.Horizontal)
                 transform.localRotation = Quaternion.Euler(target, 0, 0);
             else
                 transform.localRotation = Quaternion.Euler(0, target, 0);

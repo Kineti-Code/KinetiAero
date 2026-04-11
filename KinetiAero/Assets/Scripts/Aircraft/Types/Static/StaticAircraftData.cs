@@ -1,4 +1,4 @@
-using Assets.Scripts.Aircraft.Aerodynamics;
+using Assets.Scripts.Aircraft.Aerodynamics.Airfoil;
 using Assets.Scripts.Aircraft.Data.AircraftProfiles;
 using Assets.Scripts.Aircraft.Data.General;
 using Assets.Scripts.Aircraft.Data.General.ControlSurfaceProfiles;
@@ -106,34 +106,6 @@ namespace Assets.Scripts.Aircraft.Types.Static
     #region General Aero
 
     [Serializable]
-    public abstract class BaseControlSurfaceData
-    {
-        public bool reverse;
-        public abstract ControlSurfaceProfile BaseProfile { get; }
-    }
-
-    [Serializable]
-    public class LinearSurfaceData : BaseControlSurfaceData
-    {
-        public LinearControlProfile linearProfile;
-        public override ControlSurfaceProfile BaseProfile => linearProfile;
-    }
-
-    [Serializable]
-    public class SteppedSurfaceData : BaseControlSurfaceData
-    {
-        public SteppedControlProfile steppedProfile;
-        public override ControlSurfaceProfile BaseProfile => steppedProfile;
-    }
-
-    [Serializable]
-    public class BinarySurfaceData : BaseControlSurfaceData
-    {
-        public BinaryControlProfile binaryProfile;
-        public override ControlSurfaceProfile BaseProfile => binaryProfile;
-    }
-
-    [Serializable]
     public class AirfoilData
     {
         public AnimationCurve liftCurve;
@@ -141,7 +113,7 @@ namespace Assets.Scripts.Aircraft.Types.Static
         public AirfoilDimensions dimensions;
 
         [Header("Physics Metadata")]
-        public Aerofoil.AerofoilOrientation airfoilOrientation;
+        public Airfoil.AirfoilOrientation airfoilOrientation;
         public float oswaldEfficiency;
         public float parasiticDragCoefficient;
     }

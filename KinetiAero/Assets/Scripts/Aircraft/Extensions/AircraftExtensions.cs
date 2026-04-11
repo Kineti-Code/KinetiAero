@@ -1,4 +1,4 @@
-using Assets.Scripts.Aircraft.Aerodynamics;
+using Assets.Scripts.Aircraft.Aerodynamics.Airfoil;
 using Assets.Scripts.Aircraft.Aerodynamics.Fuselage;
 using Assets.Scripts.Aircraft.Types.Static;
 using UnityEngine;
@@ -7,7 +7,7 @@ public static class AircraftExtensions
 {
     public static GameObject AddAerofoil(this GameObject obj, AirfoilData data)
     {
-        var aerofoil = obj.AddComponent<Aerofoil>();
+        var aerofoil = obj.AddComponent<Airfoil>();
         aerofoil.Serialize(data);
         return obj;
     }

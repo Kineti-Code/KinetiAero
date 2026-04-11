@@ -1,7 +1,6 @@
 # KinetiAero
 
-This project is intended to be an installable Unity package developers, educators, and businesses can use to create interactive games, simulations, and other types of software.
-It will accurately simulate aerodynamics using real formulas and constants so that others can build off of it.
+This project will become a desktop application users can install and use to design and test aircraft accurately and with a helpful visual interface.
 
 My personal goal with this project is to bridge the gap between my game development experience and my long-standing passion for aerospace engineering. I also hope to see how I grow over the course of this project and how others use this.
 
@@ -31,3 +30,14 @@ My personal goal with this project is to bridge the gap between my game developm
 | **Temperature Lapse Rate** | $L$ | $0.0065 \text{ K/m}$ | Approximation for how much temperature decreases per meter of altitude gained. |
 | **Molar Mass of Air** | $M$ | $0.0289644 \text{ kg/mol}$ | The molar mass of dry air. |
 | **Universal Gas Constant** | $R$ | $8.31445 \text{ J/(K}\cdot\text{mol)}$ | The universal gas constant used in the Ideal Gas Law. |
+
+## References
+
+### Korn Factor Reference Table
+
+| Airfoil Type | Korn Factor |
+| :--- | :--- |
+| **Basic** | 0.80 - 0.85 |
+| **Conventional** | 0.87 |
+| **Advanced Conventional** | 0.90 - 0.92 |
+| **Supercritical (modern)** | 0.95 - 1.05 |

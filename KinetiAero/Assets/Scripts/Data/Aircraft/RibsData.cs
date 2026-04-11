@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace Assets.Scripts.Aircraft.Aerodynamics.Fuselage
+namespace Assets.Scripts.Data.Aircraft
 {
     [Serializable]
     public struct Rib

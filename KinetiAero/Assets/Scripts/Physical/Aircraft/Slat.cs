@@ -1,5 +1,5 @@
-using Assets.Scripts.Aircraft.Control.ControlSurfaces;
-using Assets.Scripts.Aircraft.Types.Static;
+using Assets.Scripts.Physical.Control.ControlSurfaces;
+using Assets.Scripts.Types.Static;
 using UnityEngine;
 
 public class Slat : MonoBehaviour

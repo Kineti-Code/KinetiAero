@@ -1,4 +1,4 @@
-using Assets.Scripts.Aircraft.Types.Dynamic;
+using Assets.Scripts.Types.Dynamic;
 using UnityEngine;
 
 /// <summary>

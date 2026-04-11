@@ -1,8 +1,5 @@
-using Assets.Scripts.Aircraft.Aerodynamics.Fuselage;
-using Assets.Scripts.Aircraft.Types.Static;
-using System;
-using System.Collections;
-using System.Collections.Generic;
+using Assets.Scripts.Data.Aircraft;
+using Assets.Scripts.Types.Static;
 using System.Linq;
 using UnityEditor;
 using UnityEngine;

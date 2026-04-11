@@ -1,10 +1,10 @@
-using Assets.Scripts.Aircraft.Aerodynamics.Airfoil;
-using Assets.Scripts.Aircraft.Types.Static;
+using Assets.Scripts.Physical.Aircraft;
+using Assets.Scripts.Types.Static;
 using System;
 using System.Collections;
 using UnityEngine;
 
-namespace Assets.Scripts.Aircraft.Control
+namespace Assets.Scripts.Physical.Control
 {
     public abstract class BaseControlSurface<T> : MonoBehaviour where T : BaseControlSurfaceData
     {

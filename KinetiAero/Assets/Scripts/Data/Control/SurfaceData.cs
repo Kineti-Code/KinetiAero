@@ -1,5 +1,4 @@
-using Assets.Scripts.Aircraft.Data.General;
-using Assets.Scripts.Aircraft.Data.General.ControlSurfaceProfiles;
+using Assets.Scripts.Data.Control.ControlSurfaceProfiles;
 using System;
 
 [Serializable]

@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Assets.Scripts.Aircraft.Data.General.ControlSurfaceProfiles
+namespace Assets.Scripts.Data.Control.ControlSurfaceProfiles
 {
     [CreateAssetMenu(fileName = "LinearControlProfile", menuName = "Aircraft/Controls/New Linear Control Profile")]
     public class LinearControlProfile : ControlSurfaceProfile

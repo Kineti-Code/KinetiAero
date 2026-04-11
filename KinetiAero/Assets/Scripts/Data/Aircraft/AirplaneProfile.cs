@@ -1,7 +1,7 @@
-using Assets.Scripts.Aircraft.Types.Static;
+using Assets.Scripts.Types.Static;
 using UnityEngine;
 
-namespace Assets.Scripts.Aircraft.Data.AircraftProfiles
+namespace Assets.Scripts.Data.Aircraft
 {
     [CreateAssetMenu(fileName = "AirplaneProfile", menuName = "Aircraft/New Airplane Profile")]
     public class AirplaneProfile : ScriptableObject

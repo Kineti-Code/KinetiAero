@@ -1,4 +1,4 @@
-using Assets.Scripts.Aircraft.Types.Static;
+using Assets.Scripts.Types.Static;
 using System;
 using UnityEngine;
 using UnityEngine.InputSystem;

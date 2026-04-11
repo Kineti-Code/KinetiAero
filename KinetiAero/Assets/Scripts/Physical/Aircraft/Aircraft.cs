@@ -1,6 +1,5 @@
-using Assets.Scripts.Aircraft.Data.AircraftProfiles;
-using Assets.Scripts.Aircraft.Types.Dynamic;
 using Assets.Scripts.Mathematics;
+using Assets.Scripts.Types.Dynamic;
 using UnityEngine;
 
 /// <summary>

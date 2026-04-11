@@ -1,5 +1,4 @@
-using Assets.Scripts.Aircraft.Control;
-using Assets.Scripts.Aircraft.Types.Static;
+using Assets.Scripts.Physical.Control;
 using UnityEngine;
 
 public class SteppedControlSurface : BaseControlSurface<SteppedSurfaceData>

@@ -1,6 +1,4 @@
 using UnityEngine;
-using UnityEngine.UIElements;
-using Assets.Scripts.Aircraft.Aerodynamics.Airfoil;
 
 namespace Assets.Scripts.Mathematics
 {

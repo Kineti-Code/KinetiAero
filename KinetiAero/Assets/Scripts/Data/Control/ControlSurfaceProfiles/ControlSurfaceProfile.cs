@@ -1,7 +1,7 @@
-using Assets.Scripts.Aircraft.Aerodynamics.Airfoil;
+using Assets.Scripts.Physical.Aircraft;
 using UnityEngine;
 
-namespace Assets.Scripts.Aircraft.Data.General
+namespace Assets.Scripts.Data.Control.ControlSurfaceProfiles
 {
     public abstract class ControlSurfaceProfile : ScriptableObject
     {

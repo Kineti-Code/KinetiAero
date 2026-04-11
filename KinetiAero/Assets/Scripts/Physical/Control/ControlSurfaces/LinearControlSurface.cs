@@ -1,7 +1,6 @@
-using Assets.Scripts.Aircraft.Types.Static;
 using UnityEngine;
 
-namespace Assets.Scripts.Aircraft.Control.ControlSurfaces
+namespace Assets.Scripts.Physical.Control.ControlSurfaces
 {
     public class LinearControlSurface : BaseControlSurface<LinearSurfaceData>
     {

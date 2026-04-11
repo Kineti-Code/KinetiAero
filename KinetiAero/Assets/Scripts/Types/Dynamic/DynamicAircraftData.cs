@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Assets.Scripts.Aircraft.Types.Dynamic
+namespace Assets.Scripts.Types.Dynamic
 {
     public struct AirfoilFlowData
     {

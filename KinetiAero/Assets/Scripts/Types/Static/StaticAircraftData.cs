@@ -1,12 +1,10 @@
-using Assets.Scripts.Aircraft.Aerodynamics.Airfoil;
-using Assets.Scripts.Aircraft.Data.AircraftProfiles;
-using Assets.Scripts.Aircraft.Data.General;
-using Assets.Scripts.Aircraft.Data.General.ControlSurfaceProfiles;
+using Assets.Scripts.Data.Aircraft;
+using Assets.Scripts.Physical.Aircraft;
 using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-namespace Assets.Scripts.Aircraft.Types.Static
+namespace Assets.Scripts.Types.Static
 {
     #region Enums
     

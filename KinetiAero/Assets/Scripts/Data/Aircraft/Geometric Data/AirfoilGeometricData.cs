@@ -3,17 +3,18 @@ using UnityEngine;
 
 public enum SegmentType
 {
-    Body,
     Root,
-    Tip
+    Body,
+    Tip,
+    Simple
 }
 
 [Serializable]
-public struct AirfoilGeometryData
+public class AirfoilGeometryData
 {
     [Header("Profile")]
     public AirfoilProfile airfoilProfile;
-    public SegmentType segmentType;
+    public SegmentType segmentType = SegmentType.Body;
 
     [Header("Positioning")]
     public float xPosition;
@@ -24,6 +25,8 @@ public struct AirfoilGeometryData
     public float sweep;
 
     [Header("Shape")]
+    public bool closeEdges = true;
+    [Min(1)] public int steps = 24;
     public float rootChord;
     public float tipChord;
     public float twist;

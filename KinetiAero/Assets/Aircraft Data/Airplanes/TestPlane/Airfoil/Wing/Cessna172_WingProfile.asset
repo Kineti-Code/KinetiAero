@@ -14,12 +14,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AirfoilGeometricData
   geometricData:
   - airfoilProfile: {fileID: 11400000, guid: 98bcfe7bbd6ca2a459521075b5f8835c, type: 2}
-    segmentType: 1
+    segmentType: 3
     xPosition: 0
     verticalOffset: 0
-    span: 0
+    span: 5.44
+    incidence: 1
     dihedral: 1.73
     sweep: 0
-    rootChord: 0
-    tipChord: 0
+    closeEdges: 1
+    steps: 20
+    rootChord: 1.6
+    tipChord: 1.1
     twist: -3

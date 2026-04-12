@@ -5,20 +5,6 @@ using UnityEngine;
 
 public class WingCreator : EditorWindow
 {
-    #region Data Containers
-
-    /// <summary>
-    /// How the wing segments are put together.
-    /// </summary>
-    private enum InterpolationType
-    {
-        Linear,
-        Bezier,
-        Spline
-    }
-
-    #endregion
-
     #region Initialization
 
     private string meshName = "NewWing";

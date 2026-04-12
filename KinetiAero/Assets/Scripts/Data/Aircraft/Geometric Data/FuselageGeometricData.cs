@@ -9,7 +9,7 @@ namespace Assets.Scripts.Data.Aircraft
         public float z;
         public Vector2 scale;
         public Vector2 offset;
-        [Min(0)] public float shapeFactor;
+        [Min(0.1f)] public float shapeFactor;
     }
 
     [CreateAssetMenu(fileName = "Ribs", menuName = "Aircraft/New Fuselage Cross Section")]

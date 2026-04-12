@@ -4,13 +4,25 @@ using System.Linq;
 using UnityEditor;
 using UnityEngine;
 
+/// <summary>
+/// How the wing segments are put together.
+/// </summary>
+public enum InterpolationType
+{
+    Linear,
+    Bezier,
+    Spline
+}
+
 public class FuselageCreator : EditorWindow
 {
     #region Initialization
 
     private string meshName = "NewFuselage";
     private FuselageGeometricData activeData;
+    private InterpolationType interpolationType = InterpolationType.Linear;
     private int radialSegments = 24;
+    private int segmentsPerRib = 1;
 
     private float bodyLiftSlope = 0.03f;
     private float parasiticDragCoefficient = 0.03f;
@@ -39,6 +51,13 @@ public class FuselageCreator : EditorWindow
         parasiticDragCoefficient = Mathf.Clamp(EditorGUILayout.FloatField("Parasitic Drag Coefficient", parasiticDragCoefficient), 0, 1);
         sideslipDragCoefficient = Mathf.Clamp(EditorGUILayout.FloatField("Sideslip Drag Coefficient", sideslipDragCoefficient), 0, 1);
         criticalMachOffset = EditorGUILayout.FloatField("Critical Mach Offset", criticalMachOffset);
+
+        GUILayout.Space(10);
+
+        GUILayout.Label("Geometry", EditorStyles.boldLabel);
+
+        segmentsPerRib = Mathf.Max(EditorGUILayout.IntField("Segments Per Rib", segmentsPerRib), 1);
+        interpolationType = (InterpolationType)EditorGUILayout.EnumPopup("Interpolation Type", interpolationType);
 
         if (activeData == null)
         {
@@ -84,7 +103,7 @@ public class FuselageCreator : EditorWindow
     // Creates the mesh and saves gameobject in the scene
     private void GenerateAndSave()
     {
-        Mesh generatedMesh = GenerateFuselage(activeData.ribs, radialSegments);
+        Mesh generatedMesh = GenerateFuselage(activeData.ribs, radialSegments, segmentsPerRib, interpolationType);
         if (generatedMesh == null) return;
 
         string absPath = EditorUtility.SaveFilePanel(
@@ -144,54 +163,104 @@ public class FuselageCreator : EditorWindow
         return unsortedRibs.OrderBy(r => r.z).ToArray();
     }
 
-    private Mesh GenerateFuselage(Rib[] ribArray, int radialSegments)
+    private Mesh GenerateFuselage(Rib[] ribArray, int radialSegments, int segmentsPerRib, InterpolationType interpolation)
     {
         // Sort ribs first
         Rib[] sortedRibs = SortRibArray(ribArray);
+        int physicalRibCount = sortedRibs.Length;
+        int totalSlices = ((physicalRibCount - 1) * segmentsPerRib) + 1; // Calculate total vertical slices
 
         Mesh mesh = new();
-        int numRibs = sortedRibs.Length;
-
-        Vector3[] vertices = new Vector3[numRibs * radialSegments + 2];
-        int[] triangles = new int[(numRibs - 1) * radialSegments * 6 + (2 * radialSegments * 3)]; // Multiply by 6 because each quad is made of 2 triangles, and each triangle has 3 vertices. Quads are needed to connect ribs together
+        Vector3[] vertices = new Vector3[totalSlices * radialSegments + 2];
+        int[] triangles = new int[(totalSlices - 1) * radialSegments * 6 + (2 * radialSegments * 3)];
 
         int noseCenterIdx = vertices.Length - 2;
         int tailCenterIdx = vertices.Length - 1;
 
         vertices[noseCenterIdx] = new Vector3(sortedRibs[0].offset.x, sortedRibs[0].offset.y, sortedRibs[0].z);
-        vertices[tailCenterIdx] = new Vector3(sortedRibs[numRibs - 1].offset.x, sortedRibs[numRibs - 1].offset.y, sortedRibs[numRibs - 1].z);
+        vertices[tailCenterIdx] = new Vector3(sortedRibs[physicalRibCount - 1].offset.x, sortedRibs[physicalRibCount - 1].offset.y, sortedRibs[physicalRibCount - 1].z);
 
-        int triPtr = 0; // ???
+        int triPtr = 0;
 
-        for (int r = 0; r < numRibs; r++)
+        for (int slice = 0; slice < totalSlices; slice++)
         {
+            // Calculate which rib gap we are in and our progress (t) through it
+            int ribIndex = Mathf.Clamp(slice / segmentsPerRib, 0, physicalRibCount - 2);
+            float t = (float)(slice % segmentsPerRib) / segmentsPerRib;
+
+            // At the absolute last slice, t should be 1 of the last gap
+            if (slice == totalSlices - 1)
+            {
+                ribIndex = physicalRibCount - 2;
+                t = 1.0f;
+            }
+
+            // Interpolate Rib Data
+            Vector3 currentOffset = Vector3.zero;
+            Vector2 currentScale = Vector3.zero;
+            float currentZ = 0f;
+            float currentShapeFactor = 0f;
+
+            switch (interpolation)
+            {
+                case InterpolationType.Linear:
+                    currentOffset = Vector3.Lerp(sortedRibs[ribIndex].offset, sortedRibs[ribIndex + 1].offset, t);
+                    currentScale = Vector2.Lerp(sortedRibs[ribIndex].scale, sortedRibs[ribIndex + 1].scale, t);
+                    currentZ = Mathf.Lerp(sortedRibs[ribIndex].z, sortedRibs[ribIndex + 1].z, t);
+                    currentShapeFactor = Mathf.Lerp(sortedRibs[ribIndex].shapeFactor, sortedRibs[ribIndex + 1].shapeFactor, t);
+                    break;
+
+                case InterpolationType.Bezier:
+                    Vector3 controlOffset = (sortedRibs[ribIndex].offset + sortedRibs[ribIndex + 1].offset) / 2f;
+                    Vector2 controlScale = (sortedRibs[ribIndex].scale + sortedRibs[ribIndex + 1].scale) * 1.2f; // Slight bulge
+
+                    currentOffset = Curves.CalculateBezier(sortedRibs[ribIndex].offset, controlOffset, sortedRibs[ribIndex + 1].offset, t);
+                    currentScale = Curves.CalculateBezier(sortedRibs[ribIndex].scale, controlScale, sortedRibs[ribIndex + 1].scale, t);
+                    currentZ = Mathf.Lerp(sortedRibs[ribIndex].z, sortedRibs[ribIndex + 1].z, t);
+                    currentShapeFactor = Mathf.Lerp(sortedRibs[ribIndex].shapeFactor, sortedRibs[ribIndex + 1].shapeFactor, t);
+                    break;
+
+                case InterpolationType.Spline:
+                    // Determine the 4 points needed for the spline
+                    Rib p0 = sortedRibs[Mathf.Max(ribIndex - 1, 0)];
+                    Rib p1 = sortedRibs[ribIndex];
+                    Rib p2 = sortedRibs[ribIndex + 1];
+                    Rib p3 = sortedRibs[Mathf.Min(ribIndex + 2, physicalRibCount - 1)];
+
+                    currentOffset = Curves.GetCatmullRom(p0.offset, p1.offset, p2.offset, p3.offset, t);
+                    currentScale = Curves.GetCatmullRom(p0.scale, p1.scale, p2.scale, p3.scale, t);
+                    currentZ = Curves.GetCatmullRom(p0.z, p1.z, p2.z, p3.z, t);
+                    currentShapeFactor = Curves.GetCatmullRom(p0.shapeFactor, p1.shapeFactor, p2.shapeFactor, p3.shapeFactor, t);
+                    break;
+            }
+
+            // Generate Radial Vertices
             for (int s = 0; s < radialSegments; s++)
             {
-                float angle = (s / (float)radialSegments) * Mathf.PI * 2; // Gets an angle in a circle (0-2pi) based on the segment index and total amount of segments
-
-                // Ellipse math
+                float angle = (s / (float)radialSegments) * Mathf.PI * 2;
                 float cosAngle = Mathf.Cos(angle);
                 float sinAngle = Mathf.Sin(angle);
 
-                float x = Mathf.Sign(cosAngle) * Mathf.Pow(Mathf.Abs(cosAngle), 2f / sortedRibs[r].shapeFactor) * sortedRibs[r].scale.x;
-                float y = Mathf.Sign(sinAngle) * Mathf.Pow(Mathf.Abs(sinAngle), 2f / sortedRibs[r].shapeFactor) * sortedRibs[r].scale.y;
+                float x = Mathf.Sign(cosAngle) * Mathf.Pow(Mathf.Abs(cosAngle), 2f / currentShapeFactor) * currentScale.x;
+                float y = Mathf.Sign(sinAngle) * Mathf.Pow(Mathf.Abs(sinAngle), 2f / currentShapeFactor) * currentScale.y;
 
-                vertices[r * radialSegments + s] = new Vector3(x + sortedRibs[r].offset.x, y + sortedRibs[r].offset.y, sortedRibs[r].z);
+                vertices[slice * radialSegments + s] = new Vector3(x + currentOffset.x, y + currentOffset.y, currentZ);
 
-                // All triangles except for last rib
-                if (r == numRibs - 1) continue;
+                // Connect triangles to the next slice
+                if (slice < totalSlices - 1)
+                {
+                    int curr = slice * radialSegments + s;
+                    int next = slice * radialSegments + (s + 1) % radialSegments;
+                    int above = (slice + 1) * radialSegments + s;
+                    int aboveNext = (slice + 1) * radialSegments + (s + 1) % radialSegments;
 
-                int curr = r * radialSegments + s;
-                int next = r * radialSegments + (s + 1) % radialSegments;
-                int above = (r + 1) * radialSegments + s;
-                int aboveNext = (r + 1) * radialSegments + (s + 1) % radialSegments;
-
-                triangles[triPtr++] = curr;
-                triangles[triPtr++] = above;
-                triangles[triPtr++] = next;
-                triangles[triPtr++] = next;
-                triangles[triPtr++] = above;
-                triangles[triPtr++] = aboveNext;
+                    triangles[triPtr++] = curr;
+                    triangles[triPtr++] = above;
+                    triangles[triPtr++] = next;
+                    triangles[triPtr++] = next;
+                    triangles[triPtr++] = above;
+                    triangles[triPtr++] = aboveNext;
+                }
             }
         }
 
@@ -202,7 +271,7 @@ public class FuselageCreator : EditorWindow
             triangles[triPtr++] = s;
         }
 
-        int lastRibStart = (numRibs - 1) * radialSegments;
+        int lastRibStart = (totalSlices - 1) * radialSegments;
         for (int s = 0; s < radialSegments; s++)
         {
             triangles[triPtr++] = tailCenterIdx;

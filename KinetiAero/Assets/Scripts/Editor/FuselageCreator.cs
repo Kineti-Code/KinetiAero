@@ -9,12 +9,12 @@ public class FuselageCreator : EditorWindow
     #region Initialization
 
     private string meshName = "NewFuselage";
-    private RibsData activeData;
+    private FuselageGeometricData activeData;
     private int radialSegments = 24;
 
     private float bodyLiftSlope = 0.03f;
-    private float parasiticDragCoefficient = 0.77f;
-    private float sideslipDragCoefficient = 0.77f;
+    private float parasiticDragCoefficient = 0.03f;
+    private float sideslipDragCoefficient = 0.03f;
     private float criticalMachOffset;
 
     private FuselageDimensions currentDimensions;
@@ -31,7 +31,7 @@ public class FuselageCreator : EditorWindow
     private void OnGUI()
     {
         GUILayout.Label("Fuselage Data Source", EditorStyles.boldLabel);
-        activeData = (RibsData)EditorGUILayout.ObjectField("Ribs Asset", activeData, typeof(RibsData), false);
+        activeData = (FuselageGeometricData)EditorGUILayout.ObjectField("Ribs Asset", activeData, typeof(FuselageGeometricData), false);
         GUILayout.Space(30);
 
         GUILayout.Label("Parameters", EditorStyles.boldLabel);
@@ -72,7 +72,7 @@ public class FuselageCreator : EditorWindow
 
     private void CreateNewAsset()
     {
-        RibsData asset = ScriptableObject.CreateInstance<RibsData>();
+        FuselageGeometricData asset = ScriptableObject.CreateInstance<FuselageGeometricData>();
         asset.ribs = new Rib[] { new() { z = 0, scale = Vector2.one, shapeFactor = 2 } };
 
         string path = AssetDatabase.GenerateUniqueAssetPath("Assets/NewFuselageData.asset");
@@ -96,7 +96,7 @@ public class FuselageCreator : EditorWindow
 
         if (string.IsNullOrEmpty(absPath)) return;
 
-        string relPath = absPath;
+        string relPath; ;
         if (absPath.StartsWith(Application.dataPath))
             relPath = "Assets" + absPath[Application.dataPath.Length..];
         else

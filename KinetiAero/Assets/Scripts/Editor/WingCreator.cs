@@ -1,22 +1,46 @@
+using System.Collections.Generic;
+using System.IO;
 using UnityEditor;
 using UnityEngine;
 
 public class WingCreator : EditorWindow
 {
-    public enum AirfoilProfileType
-    {
-        NACA,
-        DataFile
-    }
+    #region Data Containers
+
+
+
+
+
+    #endregion
+
+    #region Initialization
 
     private string meshName = "NewWing";
 
-    private AirfoilProfileType profileType = AirfoilProfileType.NACA;
-    private float wingSpan;
-    private float wingSweepAngle;
-    private float oswaldEfficiency;
-    private float parasiticDragCoefficient;
-    private AnimationCurve liftCurve;
-    private float camberEffectivenessFactor;
-    
+    private AirfoilGeometricData geometricData;
+    private float oswaldEfficiency = 0.77f;
+    private float parasiticDragCoefficient = 0.03f;
+
+    [MenuItem("Tools/Aircraft Creator/Wing Creator")]
+    private static void ShowWindow() => GetWindow<WingCreator>("Wing Creator");
+
+    #endregion
+
+    #region General
+
+    private void OnGUI()
+    {
+        GUILayout.Label("Airfoil Configuration", EditorStyles.boldLabel);
+        meshName = EditorGUILayout.TextField("Wing Mesh Name", meshName);
+
+        
+    }
+
+    #endregion
+
+    #region Parsing
+
+
+
+    #endregion
 }

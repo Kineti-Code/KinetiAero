@@ -8,7 +8,7 @@ public enum InterpolationType
 {
     Linear,
     Bezier,
-    Spline
+    CatmullRom
 }
 
 /// <summary>

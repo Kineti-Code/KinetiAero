@@ -166,6 +166,9 @@ namespace Assets.Scripts.Types.Static
         public string parkingBrakeChannel = "PBrakes";
     }
 
+    /// <summary>
+    /// Stores dimensions used to define fuselage. Frontal area, side area, length, and diameter.
+    /// </summary>
     [Serializable]
     public struct FuselageDimensions
     {

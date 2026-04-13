@@ -211,6 +211,19 @@ public class FuselageCreator : EditorWindow
         return mesh;
     }
 
+    /// <summary>
+    /// Generates the geometry for a single fuselage ring.
+    /// </summary>
+    /// <param name="vertices">Array storing all vertex positions.</param>
+    /// <param name="uvs">Stores texture coordinates.</param>
+    /// <param name="triangles">Stores the order of vertices to form the faces of each mesh.</param>
+    /// <param name="triPtr">Reference to current index of triangles array to keep track of where this method stops writing.</param>
+    /// <param name="sliceIdx">Index of current slice being processed.</param>
+    /// <param name="totalSlices">Total number of slices in the mesh, mainly for UV mapping.</param>
+    /// <param name="r">Current rib being worked with.</param>
+    /// <param name="t">Current slice divided by total segments in the gap being filled (for interpolation).</param>
+    /// <param name="sortedRibs">Array of ribs sorted from greatest to least z-value (back to front).</param>
+    /// <param name="radialSegments">How many vertices each cross-section is made of.</param>
     private void ProcessSlice(Vector3[] vertices, Vector2[] uvs, int[] triangles, ref int triPtr, int sliceIdx, int totalSlices, int r, float t, Rib[] sortedRibs, int radialSegments)
     {
         FuselageCrossSection crossSection = CalculateCrossSection(sortedRibs, r, t);
@@ -247,6 +260,13 @@ public class FuselageCreator : EditorWindow
         }
     }
 
+    /// <summary>
+    /// Determines the cross-section data of the fuselage at a point based on interpolation type of the last rib.
+    /// </summary>
+    /// <param name="sortedRibs">Array of sorted ribs from greatest to lowest z-value.</param>
+    /// <param name="r">Interpolation variable representing current rib.</param>
+    /// <param name="t">Interpolation variable representing where this cross-section is in the gap between two ribs.</param>
+    /// <returns>Cross-sectional data at a point.</returns>
     private FuselageCrossSection CalculateCrossSection(Rib[] sortedRibs, int r, float t)
     {
         Vector3 currentOffset = Vector3.zero;
@@ -272,7 +292,7 @@ public class FuselageCreator : EditorWindow
                 currentShapeFactor = Mathf.Lerp(sortedRibs[r].shapeFactor, sortedRibs[r + 1].shapeFactor, t);
                 break;
 
-            case InterpolationType.Spline:
+            case InterpolationType.CatmullRom:
                 Rib p0 = sortedRibs[Mathf.Max(r - 1, 0)];
                 Rib p1 = sortedRibs[r];
                 Rib p2 = sortedRibs[r + 1];
@@ -293,6 +313,11 @@ public class FuselageCreator : EditorWindow
         };
     }
 
+    /// <summary>
+    /// Calculates fuselage dimensions using rib data.
+    /// </summary>
+    /// <param name="ribArray">Unsorted array of fuselage ribs (cross-sections).</param>
+    /// <returns>Dimensions for the fuselage useful for flight simulation.</returns>
     private FuselageDimensions CalculateFuselageDimensions(Rib[] ribArray)
     {
         if (ribArray == null || ribArray.Length < 2) return default;

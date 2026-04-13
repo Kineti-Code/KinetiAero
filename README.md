@@ -33,6 +33,14 @@ My personal goal with this project is to bridge the gap between my game developm
 
 ## References
 
+### Interpolation Use-Case Reference Table
+
+| Interpolation Type | Use-Case |
+| :--- | :--- |
+| **Linear** | Cabins/Cylinders |
+| **Quadratic Bezier** | Nose cones/Bulges |
+| **Catmull-Rom Spline** | Tails/Tapers |
+
 ### Korn Factor Reference Table
 
 | Airfoil Type | Korn Factor |

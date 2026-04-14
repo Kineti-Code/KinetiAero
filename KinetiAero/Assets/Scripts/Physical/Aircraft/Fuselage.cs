@@ -4,6 +4,7 @@ using UnityEngine;
 
 namespace Assets.Scripts.Physical.Aircraft
 {
+    // TODO: Better Aerodynamic center calculation + dynamic pressure offsetting based on other parts
     public class Fuselage : AircraftBase, IFlightSurface
     {
         [SerializeField] private FuselageData fuselageData;

@@ -182,18 +182,18 @@ namespace Assets.Scripts.Types
     [Serializable]
     public struct MassFuelData
     {
-        public float zfm;
-        public float maxFuelVolume;
+        public float zeroFuelMass;
+        public float fuelTankVolume;
 
-        public MassFuelData(float zfm, float maxFuelVolume)
+        public MassFuelData(float zeroFuelMass, float fuelTankVolume)
         {
-            this.zfm = zfm;
-            this.maxFuelVolume = maxFuelVolume;
+            this.zeroFuelMass = zeroFuelMass;
+            this.fuelTankVolume = fuelTankVolume;
         }
 
         public readonly override string ToString()
         {
-            return $"Zero Fuel Mass: {zfm:F2} kg \n Max Fuel Volume: {maxFuelVolume:F2} m³";
+            return $"Zero Fuel Mass: {zeroFuelMass:F2} kg \n Max Fuel Volume: {fuelTankVolume:F2} m³";
         }
     }
 
@@ -226,20 +226,20 @@ namespace Assets.Scripts.Types
         public float sideArea;
         public float length;
         public float equivDiameter;
-        public VolumeData volume;
+        public VolumeData volumeData;
 
-        public FuselageDimensions(float frontalArea, float sideArea, float length, float equivDiameter, VolumeData volume)
+        public FuselageDimensions(float frontalArea, float sideArea, float length, float equivDiameter, VolumeData volumeData)
         {
             this.frontalArea = frontalArea;
             this.sideArea = sideArea;
             this.length = length;
             this.equivDiameter = equivDiameter;
-            this.volume = volume;
+            this.volumeData = volumeData;
         }
 
         public readonly override string ToString()
         {
-            return $"Frontal Area: {frontalArea:F3} m² \n Side Area: {sideArea:F2} m² \n Length: {length:F2} m \n Equivalent Diameter: {equivDiameter:F2} m \n {volume}";
+            return $"Frontal Area: {frontalArea:F3} m² \n Side Area: {sideArea:F2} m² \n Length: {length:F2} m \n Equivalent Diameter: {equivDiameter:F2} m \n {volumeData}";
         }
     }
 

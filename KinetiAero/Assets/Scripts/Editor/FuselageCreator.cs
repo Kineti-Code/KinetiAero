@@ -17,6 +17,8 @@ public class FuselageCreator : EditorWindow
     private float sideslipDragCoefficient = 0.03f;
     private float criticalMachOffset;
 
+    private MassFuelData massFuelData;
+
     private FuselageDimensions currentDimensions;
 
     private const string DEFAULT_MAT_PATH = "DefaultMaterial";
@@ -55,6 +57,14 @@ public class FuselageCreator : EditorWindow
         {
             currentDimensions = CalculateFuselageDimensions(activeData.ribs);
             EditorGUILayout.HelpBox(currentDimensions.ToString(), MessageType.Info);
+
+            EditorGUILayout.Space();
+            GUILayout.Label("Mass & Fuel", EditorStyles.boldLabel);
+            massFuelData.zeroFuelMass = Mathf.Max(EditorGUILayout.FloatField("Zero Fuel Mass", massFuelData.zeroFuelMass), 0);
+            EditorGUILayout.BeginHorizontal();
+            massFuelData.fuelTankVolume = Mathf.Clamp(EditorGUILayout.FloatField("Fuel Tank Volume", massFuelData.fuelTankVolume), 0, currentDimensions.volumeData.volume);
+            EditorGUILayout.HelpBox($"{massFuelData.fuelTankVolume / currentDimensions.volumeData.volume * 100:F2}%", MessageType.Info);
+            EditorGUILayout.EndHorizontal();
         }
 
         EditorGUILayout.Space();
@@ -122,7 +132,7 @@ public class FuselageCreator : EditorWindow
             parasiticDragCoefficient,
             sideslipDragCoefficient,
             criticalMachOffset,
-            new MassFuelData(0, 0) // TODO: Make this a user input
+            massFuelData
         );
 
         go.AddFuselage(fuselageData);
@@ -374,7 +384,7 @@ public class FuselageCreator : EditorWindow
             sideArea = totalSideArea,
             length = totalLength,
             equivDiameter = equivDiameter,
-            volume = new VolumeData(totalVolume)
+            volumeData = new VolumeData(totalVolume)
         };
     }
 

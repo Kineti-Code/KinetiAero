@@ -6,7 +6,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: csa
+  m_Name: Cessna_172
   serializedVersion: 12
   m_SubMeshes:
   - serializedVersion: 2

@@ -328,8 +328,12 @@ public class FuselageCreator : EditorWindow
 
         float maxFrontalArea = 0f;
         float totalSideArea = 0f;
+        float totalVolume = 0f;
 
         FuselageCrossSection previousSection = CalculateCrossSection(sortedRibs, 0, 0f);
+
+        float prevShapeCorr = Mathf.Lerp(0.8f, 1.25f, (previousSection.currentShapeFactor - 1) / 4f);
+        float previousArea = Mathf.PI * previousSection.currentRadius.x * previousSection.currentRadius.y * prevShapeCorr;
 
         for (int r = 0; r < physicalRibCount - 1; r++)
         {
@@ -348,10 +352,15 @@ public class FuselageCreator : EditorWindow
                 // Integrating length with respect to height (trapezoidal approximation)
                 float sliceDistance = Mathf.Abs(currentSection.currentZ - previousSection.currentZ);
                 float avgHeight = (currentSection.currentRadius.y + previousSection.currentRadius.y);
+                
+                // Integrate area to get volume
+                float avgArea = (currentArea + previousArea) / 2f;
+                totalVolume += avgArea * sliceDistance;
 
                 totalSideArea += avgHeight * sliceDistance;
 
                 previousSection = currentSection;
+                previousArea = currentArea;
             }
         }
 
@@ -364,7 +373,8 @@ public class FuselageCreator : EditorWindow
             frontalArea = maxFrontalArea,
             sideArea = totalSideArea,
             length = totalLength,
-            equivDiameter = equivDiameter
+            equivDiameter = equivDiameter,
+            volume = new VolumeData(totalVolume)
         };
     }
 

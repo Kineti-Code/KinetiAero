@@ -217,7 +217,7 @@ namespace Assets.Scripts.Types
     }
 
     /// <summary>
-    /// Stores dimensions used to define fuselage. Frontal area, side area, length, and diameter.
+    /// Stores dimensions used to define fuselage. Frontal area, side area, length, diameter, and volume.
     /// </summary>
     [Serializable]
     public struct FuselageDimensions

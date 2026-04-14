@@ -121,7 +121,8 @@ public class FuselageCreator : EditorWindow
             bodyLiftSlope,
             parasiticDragCoefficient,
             sideslipDragCoefficient,
-            criticalMachOffset
+            criticalMachOffset,
+            new MassFuelData(0, 0) // TODO: Make this a user input
         );
 
         go.AddFuselage(fuselageData);

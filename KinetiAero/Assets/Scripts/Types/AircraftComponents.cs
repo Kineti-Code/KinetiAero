@@ -176,17 +176,44 @@ namespace Assets.Scripts.Types
         public string parkingBrakeChannel = "PBrakes";
     }
 
+    /// <summary>
+    /// Needed to simulate fuel depletion and COM changes over time.
+    /// </summary>
     [Serializable]
-    public class MassFuelData
+    public struct MassFuelData
     {
         public float zfm;
         public float maxFuelVolume;
+
+        public MassFuelData(float zfm, float maxFuelVolume)
+        {
+            this.zfm = zfm;
+            this.maxFuelVolume = maxFuelVolume;
+        }
+
+        public readonly override string ToString()
+        {
+            return $"Zero Fuel Mass: {zfm:F2} kg \n Max Fuel Volume: {maxFuelVolume:F2} m³";
+        }
     }
 
+    /// <summary>
+    /// Needed to validate maximum fuel volume for aircraft components.
+    /// </summary>
     [Serializable]
-    public class VolumeData
+    public struct VolumeData
     {
         public float volume;
+
+        public VolumeData(float volume)
+        {
+            this.volume = volume;
+        }
+
+        public readonly override string ToString()
+        {
+            return $"Volume: {volume:F2} m³";
+        }
     }
 
     /// <summary>
@@ -199,18 +226,20 @@ namespace Assets.Scripts.Types
         public float sideArea;
         public float length;
         public float equivDiameter;
+        public VolumeData volume;
 
-        public FuselageDimensions(float frontalArea, float sideArea, float length, float equivDiameter)
+        public FuselageDimensions(float frontalArea, float sideArea, float length, float equivDiameter, VolumeData volume)
         {
             this.frontalArea = frontalArea;
             this.sideArea = sideArea;
             this.length = length;
             this.equivDiameter = equivDiameter;
+            this.volume = volume;
         }
 
         public readonly override string ToString()
         {
-            return $"Frontal Area: {frontalArea:F3} m² \n Side Area: {sideArea:F2} m² \n Length: {length:F2} m \n Equivalent Diameter: {equivDiameter:F2} m";
+            return $"Frontal Area: {frontalArea:F3} m² \n Side Area: {sideArea:F2} m² \n Length: {length:F2} m \n Equivalent Diameter: {equivDiameter:F2} m \n {volume}";
         }
     }
 
@@ -225,20 +254,22 @@ namespace Assets.Scripts.Types
         public float parasiticDragCoefficient;
         public float sideslipDragCoefficient;
         public float criticalMachOffset;
+        public MassFuelData massFuelData;
 
-        public FuselageData(FuselageDimensions dimensions, float bodyLiftSlope, float parasiticDragCoefficient, float sideslipDragCoefficient, float criticalMachOffset)
+        public FuselageData(FuselageDimensions dimensions, float bodyLiftSlope, float parasiticDragCoefficient, float sideslipDragCoefficient, float criticalMachOffset, MassFuelData massFuelData)
         {
-            this.frontalArea = dimensions.frontalArea;
-            this.sideArea = dimensions.sideArea;
-            this.length = dimensions.length;
-            this.equivDiameter = dimensions.equivDiameter;
+            frontalArea = dimensions.frontalArea;
+            sideArea = dimensions.sideArea;
+            length = dimensions.length;
+            equivDiameter = dimensions.equivDiameter;
             this.bodyLiftSlope = bodyLiftSlope;
             this.parasiticDragCoefficient = parasiticDragCoefficient;
             this.sideslipDragCoefficient = sideslipDragCoefficient;
             this.criticalMachOffset = criticalMachOffset;
+            this.massFuelData = massFuelData;
         }
 
-        public FuselageData(float frontalArea, float sideArea, float length, float equivDiameter, float bodyLiftSlope, float parasiticDragCoefficient, float sideslipDragCoefficient, float criticalMachOffset)
+        public FuselageData(float frontalArea, float sideArea, float length, float equivDiameter, float bodyLiftSlope, float parasiticDragCoefficient, float sideslipDragCoefficient, float criticalMachOffset, MassFuelData massFuelData)
         {
             this.frontalArea = frontalArea;
             this.sideArea = sideArea;
@@ -248,6 +279,7 @@ namespace Assets.Scripts.Types
             this.parasiticDragCoefficient = parasiticDragCoefficient;
             this.sideslipDragCoefficient = sideslipDragCoefficient;
             this.criticalMachOffset = criticalMachOffset;
+            this.massFuelData = massFuelData;
         }
     }
 
@@ -259,14 +291,16 @@ namespace Assets.Scripts.Types
         public GameObject flaps;
         public GameObject slats;
         public GameObject spoilers;
+        public MassFuelData massFuelData;
 
-        public WingAssemblyData(GameObject mainWing, GameObject aileron, GameObject flaps, GameObject slats, GameObject spoilers)
+        public WingAssemblyData(GameObject mainWing, GameObject aileron, GameObject flaps, GameObject slats, GameObject spoilers, MassFuelData massFuelData)
         {
             this.mainWing = mainWing;
             this.aileron = aileron;
             this.flaps = flaps;
             this.slats = slats;
             this.spoilers = spoilers;
+            this.massFuelData = massFuelData;
         }
     }
 
@@ -334,6 +368,9 @@ namespace Assets.Scripts.Types
 
         [Range(0, 1)] public float elevatorOutboardPercent;
         public LinearSurfaceData elevatorControlData;
+
+        [Header("Mass & Fuel")]
+        public MassFuelData massFuelData;
     }
 
     [Serializable]

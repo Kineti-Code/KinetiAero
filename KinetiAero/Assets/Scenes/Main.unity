@@ -219,6 +219,9 @@ MonoBehaviour:
     parasiticDragCoefficient: 0.03
     sideslipDragCoefficient: 0.03
     criticalMachOffset: 0
+    massFuelData:
+      zfm: 0
+      maxFuelVolume: 0
 --- !u!4 &185766698
 Transform:
   m_ObjectHideFlags: 0

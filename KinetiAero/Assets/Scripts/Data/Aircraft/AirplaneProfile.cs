@@ -1,4 +1,4 @@
-using Assets.Scripts.Types.Static;
+using Assets.Scripts.Types;
 using UnityEngine;
 
 namespace Assets.Scripts.Data.Aircraft

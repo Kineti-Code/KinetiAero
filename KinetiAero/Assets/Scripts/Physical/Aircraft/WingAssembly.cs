@@ -1,5 +1,5 @@
 using Assets.Scripts.Physical.Aircraft;
-using Assets.Scripts.Types.Static;
+using Assets.Scripts.Types;
 using UnityEngine;
 
 public class WingAssembly : MonoBehaviour

@@ -1,5 +1,5 @@
 using Assets.Scripts.Physical.Control.ControlSurfaces;
-using Assets.Scripts.Types.Static;
+using Assets.Scripts.Types;
 using UnityEngine;
 
 public class Slat : MonoBehaviour

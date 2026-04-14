@@ -1,6 +1,5 @@
 using Assets.Scripts.Mathematics;
-using Assets.Scripts.Types.Dynamic;
-using Assets.Scripts.Types.Static;
+using Assets.Scripts.Types;
 using UnityEngine;
 
 namespace Assets.Scripts.Physical.Aircraft

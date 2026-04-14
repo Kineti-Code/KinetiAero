@@ -4,17 +4,17 @@ using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-namespace Assets.Scripts.Types.Static
+namespace Assets.Scripts.Types
 {
     #region Enums
-    
+
     public enum InversionMode
     {
         Inverted = -1,
         Standard = 1
     }
 
-    #endregion
+    #endregion Enums
 
     #region General Properties
 
@@ -23,6 +23,7 @@ namespace Assets.Scripts.Types.Static
     {
         [Tooltip("Position of this surface relative to center of the aircraft.")]
         [SerializeField] private Vector3 position;
+
         public Vector3 Position
         {
             get => position;
@@ -31,6 +32,7 @@ namespace Assets.Scripts.Types.Static
 
         [Tooltip("Rotation of this surface in euler angles (duh).")]
         [SerializeField] private Vector3 rotation;
+
         public Vector3 Rotation
         {
             get => rotation;
@@ -42,6 +44,7 @@ namespace Assets.Scripts.Types.Static
     public class MirrorablePositionData : PositionData, IMirrorable
     {
         [SerializeField] private bool mirror = true;
+
         public bool Mirror
         {
             get => mirror;
@@ -49,7 +52,7 @@ namespace Assets.Scripts.Types.Static
         }
     }
 
-    #endregion
+    #endregion General Properties
 
     #region Physical Properties
 
@@ -61,12 +64,14 @@ namespace Assets.Scripts.Types.Static
 
         [Header("Wings")]
         public bool monoWing;
+
         public WingMaterials centerWingMaterials;
         public WingMaterials leftWingMaterials;
         public WingMaterials rightWingMaterials;
 
         [Header("Horizontal Stabilizer")]
         public bool monoHorizontalStabilizer;
+
         public HorizontalStabilizerMaterials horizontalStabilizerMaterials;
         public HorizontalStabilizerMaterials leftHorizontalStabilizerMaterials;
         public HorizontalStabilizerMaterials rightHorizontalStabilizerMaterials;
@@ -99,7 +104,7 @@ namespace Assets.Scripts.Types.Static
         public Material rudderMaterial;
     }
 
-    #endregion
+    #endregion Physical Properties
 
     #region General Aero
 
@@ -112,6 +117,7 @@ namespace Assets.Scripts.Types.Static
 
         [Header("Physics Metadata")]
         public Airfoil.AirfoilOrientation airfoilOrientation;
+
         public float oswaldEfficiency;
         public float parasiticDragCoefficient;
     }
@@ -125,7 +131,7 @@ namespace Assets.Scripts.Types.Static
         public float wingSweepAngle;
     }
 
-    #endregion
+    #endregion General Aero
 
     #region Component Data
 
@@ -143,6 +149,7 @@ namespace Assets.Scripts.Types.Static
 
         [Header("Flap Settings")]
         public DetentProfile flapDetentProfile;
+
         public int startingFlapIndex = 0;
     }
 
@@ -151,19 +158,35 @@ namespace Assets.Scripts.Types.Static
     {
         [Header("Control")]
         public string rollChannel = "Roll";
+
         public string pitchChannel = "Pitch";
         public string yawChannel = "Yaw";
         public string flapChannel = "Flap";
 
         [Header("Thrust")]
         public string allEnginesChannel = "AllEngines";
+
         public string engine1Channel = "Engine1";
         public string engine2Channel = "Engine2";
 
         [Header("Braking")]
         public string airBrakeChannel = "AirBrake";
+
         public string groundBrakeChannel = "Brakes";
         public string parkingBrakeChannel = "PBrakes";
+    }
+
+    [Serializable]
+    public class MassFuelData
+    {
+        public float zfm;
+        public float maxFuelVolume;
+    }
+
+    [Serializable]
+    public class VolumeData
+    {
+        public float volume;
     }
 
     /// <summary>
@@ -256,31 +279,40 @@ namespace Assets.Scripts.Types.Static
         [Header("Aileron")]
         [Tooltip("Percent from the inside of the wing to the edge this control surface should be positioned.")]
         [Range(0, 1)] public float aileronOutboardPercent;
+
         public AirfoilData aileronData;
         public LinearSurfaceData aileronControlData;
 
         [Header("Flaps")]
         public bool includeFlaps = true;
+
         [Tooltip("Percent from the inside of the wing to the edge this control surface should be positioned.")]
         [Range(0, 1)] public float flapsOutboardPercent;
+
         public AirfoilData flapsData;
         public SteppedSurfaceData flapsControlData;
 
         [Header("Slats")]
         public bool includeSlats = true;
+
         [Tooltip("Percent from the inside of the wing to the edge this control surface should be positioned.")]
         [Range(0, 1)] public float slatsOutboardPercent;
+
         [Tooltip("Defines physical dimensions of the slats (since physical dimensions are not required for calculating aerodynamic impact of slats).")]
         public AirfoilDimensions slatDimensions;
+
         public SlatData slatsData;
         public SteppedSurfaceData slatsControlData;
 
         [Header("Spoilers")]
         public bool includeSpoilers = true;
+
         [Tooltip("Percent from the inside of the wing to the edge this control surface should be positioned.")]
         [Range(0, 1)] public float spoilersOutboardPercent;
+
         [Tooltip("Percent from the front to back of the wing this control surface should be positioned.")]
         [Range(0, 1)] public float spoilersChordwisePercent;
+
         public AirfoilData spoilersData;
         public LinearSurfaceData spoilersControlData;
     }
@@ -299,6 +331,7 @@ namespace Assets.Scripts.Types.Static
 
         [Header("Elevator")]
         public AirfoilData elevatorData;
+
         [Range(0, 1)] public float elevatorOutboardPercent;
         public LinearSurfaceData elevatorControlData;
     }
@@ -311,9 +344,10 @@ namespace Assets.Scripts.Types.Static
 
         [Header("Rudder")]
         public AirfoilData rudderData;
+
         [Range(0, 1)] public float rudderOutboardPercent;
         public LinearSurfaceData rudderControlData;
     }
 
-    #endregion
+    #endregion Component Data
 }

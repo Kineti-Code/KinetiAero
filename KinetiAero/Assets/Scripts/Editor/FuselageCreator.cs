@@ -1,5 +1,5 @@
 using Assets.Scripts.Data.Aircraft;
-using Assets.Scripts.Types.Static;
+using Assets.Scripts.Types;
 using System.Linq;
 using UnityEditor;
 using UnityEngine;

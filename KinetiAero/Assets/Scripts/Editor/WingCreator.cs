@@ -1,3 +1,4 @@
+using Assets.Scripts.Types;
 using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
@@ -5,34 +6,23 @@ using UnityEngine;
 
 public class WingCreator : EditorWindow
 {
-    #region Initialization
-
-    private string meshName = "NewWing";
-
-    private AirfoilGeometricData geometricData;
-    private float oswaldEfficiency = 0.77f;
-    private float parasiticDragCoefficient = 0.03f;
+    #region Settings & State
 
     [MenuItem("Tools/Aircraft Creator/Wing Creator")]
     private static void ShowWindow() => GetWindow<WingCreator>("Wing Creator");
 
     #endregion
 
-    #region General
+    #region Base Class Overrides
 
-    private void OnGUI()
-    {
-        GUILayout.Label("Airfoil Configuration", EditorStyles.boldLabel);
-        meshName = EditorGUILayout.TextField("Wing Mesh Name", meshName);
+    //protected override string GetDefaultFileName() => "NewWing";
 
-        
-    }
-
-    #endregion
-
-    #region Parsing
-
-
+    //protected override AirfoilGeometricData CreateInitialData()
+    //{
+    //    AirfoilGeometricData asset = CreateInstance<AirfoilGeometricData>();
+    //    massFuelData = new MassFuelData();
+    //    return asset;
+    //}
 
     #endregion
 }

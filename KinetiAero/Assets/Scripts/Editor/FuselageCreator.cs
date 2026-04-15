@@ -1,26 +1,21 @@
 using Assets.Scripts.Data.Aircraft;
+using Assets.Scripts.Physical.Aircraft;
 using Assets.Scripts.Types;
 using System.Linq;
 using UnityEditor;
 using UnityEngine;
 
-public class FuselageCreator : EditorWindow
+public class FuselageCreator : AeroObjectCreator<FuselageGeometricData>
 {
-    #region Initialization
+    #region Settings & State
 
-    private string meshName = "NewFuselage";
-    private FuselageGeometricData activeData;
     private int radialSegments = 24;
-
     private float bodyLiftSlope = 0.03f;
     private float parasiticDragCoefficient = 0.03f;
     private float sideslipDragCoefficient = 0.03f;
     private float criticalMachOffset;
 
-    private MassFuelData massFuelData;
-
     private FuselageDimensions currentDimensions;
-
     private const string DEFAULT_MAT_PATH = "DefaultMaterial";
 
     [MenuItem("Tools/Aircraft Creator/Fuselage Creator")]
@@ -28,14 +23,22 @@ public class FuselageCreator : EditorWindow
 
     #endregion
 
-    #region General
+    #region Base Class Overrides
 
-    private void OnGUI()
+    protected override string GetDefaultFileName() => "NewFuselage";
+
+    protected override FuselageGeometricData CreateInitialData()
     {
-        GUILayout.Label("Fuselage Data Source", EditorStyles.boldLabel);
-        activeData = (FuselageGeometricData)EditorGUILayout.ObjectField("Ribs Asset", activeData, typeof(FuselageGeometricData), false);
-        GUILayout.Space(30);
+        FuselageGeometricData asset = CreateInstance<FuselageGeometricData>();
+        massFuelData = new MassFuelData(); // Ensure this is initialized
+        return asset;
+    }
 
+    protected override float GetCurrentVolume() => currentDimensions.volumeData.volume;
+
+    protected override void DrawGeometrySettings()
+    {
+        // 1. Aerodynamic Parameters
         GUILayout.Label("Parameters", EditorStyles.boldLabel);
         bodyLiftSlope = EditorGUILayout.FloatField("Body Lift Slope", bodyLiftSlope);
         parasiticDragCoefficient = Mathf.Clamp(EditorGUILayout.FloatField("Parasitic Drag Coefficient", parasiticDragCoefficient), 0, 1);
@@ -44,88 +47,24 @@ public class FuselageCreator : EditorWindow
 
         GUILayout.Space(10);
 
-        GUILayout.Label("Geometry", EditorStyles.boldLabel);
+        // 2. Geometry Calculation & Debug
+        currentDimensions = CalculateFuselageDimensions(activeData.ribs);
+        EditorGUILayout.HelpBox(currentDimensions.ToString(), MessageType.Info);
 
-        if (activeData == null)
-        {
-            EditorGUILayout.HelpBox("Select a RibsData asset to generate a fuselage.", MessageType.Info);
-            if (GUILayout.Button("Create New Ribs Asset")) CreateNewAsset();
-            return;
-        }
-
-        else
-        {
-            currentDimensions = CalculateFuselageDimensions(activeData.ribs);
-            EditorGUILayout.HelpBox(currentDimensions.ToString(), MessageType.Info);
-
-            EditorGUILayout.Space();
-            GUILayout.Label("Mass & Fuel", EditorStyles.boldLabel);
-            massFuelData.zeroFuelMass = Mathf.Max(EditorGUILayout.FloatField("Zero Fuel Mass", massFuelData.zeroFuelMass), 0);
-            EditorGUILayout.BeginHorizontal();
-            massFuelData.fuelTankVolume = Mathf.Clamp(EditorGUILayout.FloatField("Fuel Tank Volume", massFuelData.fuelTankVolume), 0, currentDimensions.volumeData.volume);
-            EditorGUILayout.HelpBox($"{massFuelData.fuelTankVolume / currentDimensions.volumeData.volume * 100:F2}%", MessageType.Info);
-            EditorGUILayout.EndHorizontal();
-        }
-
-        EditorGUILayout.Space();
         GUILayout.Label("Generation Settings", EditorStyles.boldLabel);
         meshName = EditorGUILayout.TextField("Mesh Name", meshName);
         radialSegments = EditorGUILayout.IntSlider("Radial Segments", radialSegments, 3, 64);
 
         EditorGUILayout.HelpBox($"Active Asset: {activeData.name}\nRib Count: {activeData.ribs.Length}", MessageType.None);
-
-        GUILayout.FlexibleSpace();
-
-        GUI.backgroundColor = Color.green;
-        if (GUILayout.Button("Generate and Save Mesh", GUILayout.Height(40)))
-        {
-            GenerateAndSave();
-        }
-        GUI.backgroundColor = Color.white;
     }
 
-    private void CreateNewAsset()
+    protected override Mesh GenerateMesh(FuselageGeometricData data)
     {
-        FuselageGeometricData asset = ScriptableObject.CreateInstance<FuselageGeometricData>();
-        asset.ribs = new Rib[] { new() { z = 0, scale = Vector2.one, shapeFactor = 2 } };
-
-        string path = AssetDatabase.GenerateUniqueAssetPath("Assets/NewFuselageData.asset");
-        AssetDatabase.CreateAsset(asset, path);
-        AssetDatabase.SaveAssets();
-        activeData = asset;
+        return GenerateFuselage(data.ribs, radialSegments);
     }
 
-    // Creates the mesh and saves gameobject in the scene
-    private void GenerateAndSave()
+    protected override void AddSpecificComponents(GameObject go, Mesh generatedMesh, FuselageGeometricData data)
     {
-        Mesh generatedMesh = GenerateFuselage(activeData.ribs, radialSegments);
-        if (generatedMesh == null) return;
-
-        string absPath = EditorUtility.SaveFilePanel(
-            "Save Fuselage Mesh",
-            "Assets",
-            meshName,
-            "asset"
-        );
-
-        if (string.IsNullOrEmpty(absPath)) return;
-
-        string relPath; ;
-        if (absPath.StartsWith(Application.dataPath))
-            relPath = "Assets" + absPath[Application.dataPath.Length..];
-        else
-        {
-            EditorUtility.DisplayDialog("Invalid Path", "The mesh must be saved inside the project's Assets folder.", "OK");
-            return;
-        }
-
-        AssetDatabase.CreateAsset(generatedMesh, relPath);
-        AssetDatabase.SaveAssets();
-        AssetDatabase.Refresh();
-
-        // Instantiate airfoil in Scene
-        GameObject go = new(System.IO.Path.GetFileNameWithoutExtension(relPath));
-
         FuselageData fuselageData = new(
             currentDimensions,
             bodyLiftSlope,
@@ -135,14 +74,12 @@ public class FuselageCreator : EditorWindow
             massFuelData
         );
 
-        go.AddFuselage(fuselageData);
+        var fuselage = go.AddComponent<Fuselage>();
+        fuselage.Serialize(fuselageData); // Assuming your Serialize method handles the data injection
+
         go.AddComponent<MeshFilter>().mesh = generatedMesh;
         MeshRenderer renderer = go.AddComponent<MeshRenderer>();
         renderer.material = Resources.Load<Material>(DEFAULT_MAT_PATH);
-
-        Selection.activeGameObject = go;
-
-        Debug.Log($"Fuselage mesh saved successfully to: {relPath}");
     }
 
     #endregion

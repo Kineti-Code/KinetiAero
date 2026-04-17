@@ -2,6 +2,15 @@ using System;
 using UnityEngine;
 
 /// <summary>
+/// Defines how certain parameters are initialized.
+/// </summary>
+public enum InitializationSetting
+{
+    Automatic,
+    Manual
+}
+
+/// <summary>
 /// How the wing segments are put together.
 /// </summary>
 public enum InterpolationType

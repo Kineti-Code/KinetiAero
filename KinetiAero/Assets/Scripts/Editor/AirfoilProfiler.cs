@@ -2,6 +2,8 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
+using Assets.Scripts.Types;
+using System.Linq;
 
 public class AirfoilProfiler : EditorWindow
 {
@@ -34,33 +36,6 @@ public class AirfoilProfiler : EditorWindow
         }
     }
 
-    /// <summary>
-    /// Stores camber and thickness data for airfoils normally obtained from NACA profiles or data files.
-    /// </summary>
-    private struct AirfoilDimensionData
-    {
-        public float maxCamberRatio;
-        public float maxCamberLocation;
-        public float maxThicknessRatio;
-        public bool isInitialized;
-
-        public AirfoilDimensionData(float maxCamberRatio, float maxCamberLocation, float maxThicknessRatio)
-        {
-            this.maxCamberRatio = maxCamberRatio;
-            this.maxCamberLocation = maxCamberLocation;
-            this.maxThicknessRatio = maxThicknessRatio;
-            isInitialized = true;
-        }
-
-        public readonly override string ToString()
-        {
-            return
-                $"Max Camber: {maxCamberRatio * 100:F0}% of chord\n" +
-                $"Max Camber Location: {maxCamberLocation * 100:F0}% of chord\n" +
-                $"Max Thickness: {maxThicknessRatio * 100:F0}% of chord";
-        }
-    }
-
     private enum AirfoilProfileType
     {
         NACA,
@@ -71,10 +46,27 @@ public class AirfoilProfiler : EditorWindow
 
     #region Initialization
 
+    [Header("General")]
+    private bool airfoilDataInitialized;
+
+    [Header("Inputs")]
     private AirfoilProfileType profileType;
     private string nacaDigits = "2412";
     private string datFilePath;
-    private AirfoilDimensionData airfoilDimensionalData;
+    private InitializationSetting liftCurveInitializationSetting;
+    private float camberEffectivenessFactor;
+
+    [Header("Outputs")]
+    private BaseAirfoilData airfoilData;
+    private BaseAirfoilData AirfoilData
+    {
+        get => airfoilData;
+        set
+        {
+            airfoilData = value;
+            airfoilDataInitialized = true;
+        }
+    }
 
     [MenuItem("Tools/Aircraft Creator/Airfoil Profiler")]
     private static void ShowWindow() => GetWindow<AirfoilProfiler>("Airfoil Profiler");
@@ -85,9 +77,16 @@ public class AirfoilProfiler : EditorWindow
 
     private void OnGUI()
     {
-        GUILayout.Label("Airfoil Profiler", EditorStyles.boldLabel);
+        GUILayout.Label("Lift Curve", EditorStyles.boldLabel);
 
-        EditorGUILayout.Space(5);
+        liftCurveInitializationSetting = (InitializationSetting)EditorGUILayout.EnumPopup("Curve Generation Type", liftCurveInitializationSetting);
+
+        if (liftCurveInitializationSetting == InitializationSetting.Automatic)
+            camberEffectivenessFactor = EditorGUILayout.FloatField("Camber Factor", camberEffectivenessFactor);
+
+        EditorGUILayout.Space(10);
+
+        GUILayout.Label("Airfoil Settings", EditorStyles.boldLabel);
 
         profileType = (AirfoilProfileType)EditorGUILayout.EnumPopup("Profile Source", profileType);
 
@@ -116,9 +115,14 @@ public class AirfoilProfiler : EditorWindow
 
         EditorGUILayout.Space(10);
 
-        if (airfoilDimensionalData.isInitialized)
+        if (airfoilDataInitialized)
         {
-            EditorGUILayout.HelpBox(airfoilDimensionalData.ToString(), MessageType.Info);
+            GUILayout.Label("Outputs", EditorStyles.boldLabel);
+            EditorGUILayout.HelpBox(AirfoilData.ToString(), MessageType.Info);
+            airfoilData.liftCurve = EditorGUILayout.CurveField("Lift Curve", airfoilData.liftCurve);
+
+            EditorGUILayout.Space(5);
+
             if (GUILayout.Button("Save Profile"))
                 SaveAirfoilAsset();
         }
@@ -140,11 +144,7 @@ public class AirfoilProfiler : EditorWindow
         if (string.IsNullOrEmpty(path)) return;
 
         AirfoilProfile newProfile = CreateInstance<AirfoilProfile>();
-
-        newProfile.maxCamberRatio = airfoilDimensionalData.maxCamberRatio;
-        newProfile.maxCamberPosition = airfoilDimensionalData.maxCamberLocation;
-        newProfile.maxThicknessRatio = airfoilDimensionalData.maxThicknessRatio;
-
+        newProfile.SerializeProfile(AirfoilData);
         AssetDatabase.CreateAsset(newProfile, path);
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
@@ -168,11 +168,15 @@ public class AirfoilProfiler : EditorWindow
             return;
         }
 
-        float maxCamber = (code[0] - '0') / 100f; // 2 -> 0.02
-        float maxCamberPosition = (code[1] - '0') / 10f;  // 4 -> 0.4
-        float maxThickness = int.Parse(code[2..]) / 100f; // 12 -> 0.12
+        float maxCamberRatio = (code[0] - '0') / 100f; // 2 -> 0.02
+        float maxCamberLocation = (code[1] - '0') / 10f;  // 4 -> 0.4
+        float maxThicknessRatio = int.Parse(code[2..]) / 100f; // 12 -> 0.12
 
-        airfoilDimensionalData = new AirfoilDimensionData(maxCamber, maxCamberPosition, maxThickness);
+        var (airfoilCoords, airfoilLeadingEdgeIndex) = GetNacaGeometry(maxCamberRatio, maxCamberLocation, maxThicknessRatio, 50);
+        AnimationCurve airfoilLiftCurve = GetLiftCurve();
+
+        AirfoilData = new BaseAirfoilData(maxCamberRatio, maxCamberLocation, maxThicknessRatio, airfoilCoords, airfoilLeadingEdgeIndex, airfoilLiftCurve);
+        airfoilDataInitialized = true;
     }
 
     private void ParseDatFile(string path)
@@ -191,16 +195,23 @@ public class AirfoilProfiler : EditorWindow
         List<Vector2> lowerPoints = new();
 
         bool passedLeadingEdge = false; // Normal .dat files start at trailing edge, go to leading edge, and then go back down
+        int leadingEdgeIndex = 0;
         float lastX = float.MaxValue;
 
-        foreach (string line in lines)
+        for (int i = 0; i < lines.Length; i++)
         {
+            string line = lines[i];
+
             string[] parts = line.Trim().Split(new[] { ' ', '\t' }, System.StringSplitOptions.RemoveEmptyEntries); // Split by spaces & remove empty entries
             if (parts.Length < 2) continue;
 
             if (float.TryParse(parts[0], out float x) && float.TryParse(parts[1], out float y))
             {
-                if (x > lastX) passedLeadingEdge = true;
+                if (x > lastX)
+                {
+                    passedLeadingEdge = true;
+                    leadingEdgeIndex = i;
+                }
 
                 if (!passedLeadingEdge)
                     upperPoints.Add(new Vector2(x, y));
@@ -222,6 +233,7 @@ public class AirfoilProfiler : EditorWindow
         float maxCamber = 0f;
         float maxCamberPosition = 0f;
         float maxThickness = 0f;
+        Vector2[] airfoilCoords = upperPoints.Concat(lowerPoints).ToArray();
 
         foreach (AirfoilCoordinatePair pair in pairs)
         {
@@ -239,7 +251,8 @@ public class AirfoilProfiler : EditorWindow
                 maxThickness = thickness;
         }
 
-        airfoilDimensionalData = new AirfoilDimensionData(maxCamber, maxCamberPosition, maxThickness);
+        AirfoilData = new BaseAirfoilData(maxCamber, maxCamberPosition, maxThickness, airfoilCoords, leadingEdgeIndex, GetLiftCurve());
+        airfoilDataInitialized = true;
     }
 
     private Vector2 FindClosestLowerPoint(float targetX, List<Vector2> lowerPoints)
@@ -266,6 +279,116 @@ public class AirfoilProfiler : EditorWindow
         }
 
         return lowerPoints[0]; // Fallback
+    }
+
+    #endregion Parsing
+
+    #region Mathematics
+
+    private (Vector2[] points, int leadingEdgeIndex) GetNacaGeometry(float maxCamberRatio, float maxCamberLocation, float maxThicknessRatio, int stepSize)
+    {
+        int totalPoints = (stepSize * 2) + 1;
+        Vector2[] points = new Vector2[totalPoints];
+        int leadingEdgeIndex = stepSize;
+
+        for (int i = 0; i <= stepSize; i++)
+        {
+            // Using cosine to determine x distributes more steps along airfoil edges for better accuracy
+            float beta = Mathf.PI * i / stepSize;
+            float x = 0.5f * (1f - Mathf.Cos(beta));
+
+            float yt = ThicknessDistribution(maxThicknessRatio, x);
+            float yc = MeanCamber(maxCamberRatio, maxCamberLocation, x);
+
+            float dyc_dx = CamberGradient(maxCamberRatio, maxCamberLocation, x);
+            float theta = Mathf.Atan(dyc_dx);
+
+            float sinTheta = Mathf.Sin(theta);
+            float cosTheta = Mathf.Cos(theta);
+
+            // Upper surface coords
+            float xu = x - yt * sinTheta;
+            float yu = yc + yt * cosTheta;
+
+            // Lower surface coords
+            float xl = x + yt * sinTheta;
+            float yl = yc - yt * cosTheta;
+
+            points[stepSize + i] = new Vector2(xu, yu);
+            points[stepSize - i] = new Vector2(xl, yl);
+        }
+
+        return (points, leadingEdgeIndex);
+    }
+
+    /// <summary>
+    /// Calculates thickness distribution for NACA 4-digit profile at any point along airfoil chord.
+    /// </summary>
+    /// <param name="maxThicknessRatio">Maximum thickness to chord ratio (last 2 digits of NACA profile).</param>
+    /// <param name="x">Distance along chord (0-1).</param>
+    /// <returns>Thickness of the wing at given point.</returns>
+    private float ThicknessDistribution(float maxThicknessRatio, float x)
+    {
+        const float A = 1.4845f;
+        const float B = -0.630f;
+        const float C = -1.758f;
+        const float D = 1.4215f;
+        const float E = -0.518f; // Modified from -0.5075 to close trailing edge fully for mesh generation
+
+        float ax = A * Mathf.Sqrt(x);
+        float bx = B * x;
+        float cx = C * x * x;
+        float dx = D * x * x * x;
+        float ex = E * x * x * x * x;
+
+        return maxThicknessRatio * (ax + bx + cx + dx + ex);
+    }
+
+    /// <summary>
+    /// Calculates mean camber of NACA 4-digit profile at any point along airfoil chord.
+    /// </summary>
+    /// <param name="maxCamberRatio">Maximum camber to thickness ratio (1st digit of NACA profile).</param>
+    /// <param name="maxCamberLocation">Location of maximum camber relative to chord (2nd digit of NACA profile).</param>
+    /// <param name="x">Distance along chord (0-1).</param>
+    /// <returns>Mean camber at given point.</returns>
+    private float MeanCamber(float maxCamberRatio, float maxCamberLocation, float x)
+    {
+        if (maxCamberLocation == 0) return 0;
+
+        if (x <= maxCamberLocation)
+            return maxCamberRatio / (maxCamberLocation * maxCamberLocation) * ((2 * maxCamberLocation * x) - (x * x));
+        else
+            return maxCamberRatio / Mathf.Pow(1 - maxCamberLocation, 2) * ((1 - 2 * maxCamberLocation) + (2 * maxCamberLocation * x) - (x * x));
+    }
+
+    /// <summary>
+    /// Calculates camber gradient of NACA 4-digit profile at any point along airfoil chord.
+    /// </summary>
+    /// <remarks>
+    /// This is the derivative of the mean camber equation with respect to x.
+    /// </remarks>
+    /// <param name="maxCamberRatio">Maximum camber to thickness ratio (1st digit of NACA profile).</param>
+    /// <param name="maxCamberLocation">Location of maximum camber relative to chord (2nd digit of NACA profile).</param>
+    /// <param name="x">Distance along chord (0-1).</param>
+    /// <returns>Camber gradient at given point.</returns>
+    private float CamberGradient(float maxCamberRatio, float maxCamberLocation, float x)
+    {
+        if (maxCamberLocation == 0) return 0;
+
+        if (x < maxCamberLocation)
+            return 2 * maxCamberRatio / (maxCamberLocation * maxCamberLocation) * (maxCamberLocation - x);
+        else
+            return 2 * maxCamberRatio / Mathf.Pow(1 - maxCamberLocation, 2) * (maxCamberLocation - x);
+    }
+
+    private AnimationCurve GetLiftCurve()
+    {
+        return new AnimationCurve();
+    }
+
+    private float GetZeroLiftAoa()
+    {
+        return 0f;
     }
 
     #endregion

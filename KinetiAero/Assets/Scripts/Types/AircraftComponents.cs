@@ -108,23 +108,21 @@ namespace Assets.Scripts.Types
 
     #region General Aero
 
-    public struct BaseAirfoilData
+    public struct AirfoilDimensionData
     {
         public float maxCamberRatio;
         public float maxCamberLocation;
         public float maxThicknessRatio;
         public Vector2[] airfoilCoords;
         public int leadingEdgeIndex;
-        public AnimationCurve liftCurve;
 
-        public BaseAirfoilData(float maxCamberRatio, float maxCamberLocation, float maxThicknessRatio, Vector2[] airfoilCoords, int leadingEdgeIndex, AnimationCurve liftCurve)
+        public AirfoilDimensionData(float maxCamberRatio, float maxCamberLocation, float maxThicknessRatio, Vector2[] airfoilCoords, int leadingEdgeIndex)
         {
             this.maxCamberRatio = maxCamberRatio;
             this.maxCamberLocation = maxCamberLocation;
             this.maxThicknessRatio = maxThicknessRatio;
             this.airfoilCoords = airfoilCoords;
             this.leadingEdgeIndex = leadingEdgeIndex;
-            this.liftCurve = liftCurve;
         }
 
         public readonly override string ToString()

@@ -53,12 +53,10 @@ public class AirfoilProfiler : EditorWindow
     private AirfoilProfileType profileType;
     private string nacaDigits = "2412";
     private string datFilePath;
-    private InitializationSetting liftCurveInitializationSetting;
-    private float camberEffectivenessFactor;
 
     [Header("Outputs")]
-    private BaseAirfoilData airfoilData;
-    private BaseAirfoilData AirfoilData
+    private AirfoilDimensionData airfoilData;
+    private AirfoilDimensionData AirfoilData
     {
         get => airfoilData;
         set
@@ -77,15 +75,6 @@ public class AirfoilProfiler : EditorWindow
 
     private void OnGUI()
     {
-        GUILayout.Label("Lift Curve", EditorStyles.boldLabel);
-
-        liftCurveInitializationSetting = (InitializationSetting)EditorGUILayout.EnumPopup("Curve Generation Type", liftCurveInitializationSetting);
-
-        if (liftCurveInitializationSetting == InitializationSetting.Automatic)
-            camberEffectivenessFactor = EditorGUILayout.FloatField("Camber Factor", camberEffectivenessFactor);
-
-        EditorGUILayout.Space(10);
-
         GUILayout.Label("Airfoil Settings", EditorStyles.boldLabel);
 
         profileType = (AirfoilProfileType)EditorGUILayout.EnumPopup("Profile Source", profileType);
@@ -119,7 +108,6 @@ public class AirfoilProfiler : EditorWindow
         {
             GUILayout.Label("Outputs", EditorStyles.boldLabel);
             EditorGUILayout.HelpBox(AirfoilData.ToString(), MessageType.Info);
-            airfoilData.liftCurve = EditorGUILayout.CurveField("Lift Curve", airfoilData.liftCurve);
 
             EditorGUILayout.Space(5);
 
@@ -171,11 +159,14 @@ public class AirfoilProfiler : EditorWindow
         float maxCamberRatio = (code[0] - '0') / 100f; // 2 -> 0.02
         float maxCamberLocation = (code[1] - '0') / 10f;  // 4 -> 0.4
         float maxThicknessRatio = int.Parse(code[2..]) / 100f; // 12 -> 0.12
-
         var (airfoilCoords, airfoilLeadingEdgeIndex) = GetNacaGeometry(maxCamberRatio, maxCamberLocation, maxThicknessRatio, 50);
-        AnimationCurve airfoilLiftCurve = GetLiftCurve();
 
-        AirfoilData = new BaseAirfoilData(maxCamberRatio, maxCamberLocation, maxThicknessRatio, airfoilCoords, airfoilLeadingEdgeIndex, airfoilLiftCurve);
+        string output = "";
+        foreach (Vector2 airfoilCoord in airfoilCoords)
+            output += $"({airfoilCoord.x}, {airfoilCoord.y})\n";
+        Debug.Log(output);
+
+        AirfoilData = new AirfoilDimensionData(maxCamberRatio, maxCamberLocation, maxThicknessRatio, airfoilCoords, airfoilLeadingEdgeIndex);
         airfoilDataInitialized = true;
     }
 
@@ -251,7 +242,7 @@ public class AirfoilProfiler : EditorWindow
                 maxThickness = thickness;
         }
 
-        AirfoilData = new BaseAirfoilData(maxCamber, maxCamberPosition, maxThickness, airfoilCoords, leadingEdgeIndex, GetLiftCurve());
+        AirfoilData = new AirfoilDimensionData(maxCamber, maxCamberPosition, maxThickness, airfoilCoords, leadingEdgeIndex);
         airfoilDataInitialized = true;
     }
 
@@ -379,16 +370,6 @@ public class AirfoilProfiler : EditorWindow
             return 2 * maxCamberRatio / (maxCamberLocation * maxCamberLocation) * (maxCamberLocation - x);
         else
             return 2 * maxCamberRatio / Mathf.Pow(1 - maxCamberLocation, 2) * (maxCamberLocation - x);
-    }
-
-    private AnimationCurve GetLiftCurve()
-    {
-        return new AnimationCurve();
-    }
-
-    private float GetZeroLiftAoa()
-    {
-        return 0f;
     }
 
     #endregion

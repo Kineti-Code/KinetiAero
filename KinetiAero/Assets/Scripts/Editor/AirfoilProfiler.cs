@@ -52,6 +52,7 @@ public class AirfoilProfiler : EditorWindow
     [Header("Inputs")]
     private AirfoilProfileType profileType;
     private string nacaDigits = "2412";
+    private int stepSize = 50;
     private string datFilePath;
 
     [Header("Outputs")]
@@ -65,6 +66,9 @@ public class AirfoilProfiler : EditorWindow
             airfoilDataInitialized = true;
         }
     }
+
+    [Header("Debugging")]
+    private const bool DEBUG_AIRFOIL_COORDINATES = true;
 
     [MenuItem("Tools/Aircraft Creator/Airfoil Profiler")]
     private static void ShowWindow() => GetWindow<AirfoilProfiler>("Airfoil Profiler");
@@ -84,8 +88,9 @@ public class AirfoilProfiler : EditorWindow
         if (profileType == AirfoilProfileType.NACA)
         {
             nacaDigits = EditorGUILayout.TextField("NACA 4-Digit", nacaDigits);
+            stepSize = Mathf.Max(EditorGUILayout.IntField("Step Size", stepSize), 1);
             if (GUILayout.Button("Parse NACA"))
-                ParseNACAProfile(nacaDigits);
+                ParseNACAProfile(nacaDigits, stepSize);
         }
 
         else
@@ -148,7 +153,7 @@ public class AirfoilProfiler : EditorWindow
 
     #region Parsing
 
-    private void ParseNACAProfile(string code)
+    private void ParseNACAProfile(string code, int stepSize)
     {
         if (code.Length != 4 || !int.TryParse(code, out _))
         {
@@ -159,15 +164,11 @@ public class AirfoilProfiler : EditorWindow
         float maxCamberRatio = (code[0] - '0') / 100f; // 2 -> 0.02
         float maxCamberLocation = (code[1] - '0') / 10f;  // 4 -> 0.4
         float maxThicknessRatio = int.Parse(code[2..]) / 100f; // 12 -> 0.12
-        var (airfoilCoords, airfoilLeadingEdgeIndex) = GetNacaGeometry(maxCamberRatio, maxCamberLocation, maxThicknessRatio, 50);
+        var (airfoilCoords, airfoilLeadingEdgeIndex) = GetNacaGeometry(maxCamberRatio, maxCamberLocation, maxThicknessRatio, stepSize);
 
-        string output = "";
-        foreach (Vector2 airfoilCoord in airfoilCoords)
-            output += $"({airfoilCoord.x}, {airfoilCoord.y})\n";
-        Debug.Log(output);
+        if (DEBUG_AIRFOIL_COORDINATES) DebugCoordinates(airfoilCoords);
 
         AirfoilData = new AirfoilDimensionData(maxCamberRatio, maxCamberLocation, maxThicknessRatio, airfoilCoords, airfoilLeadingEdgeIndex);
-        airfoilDataInitialized = true;
     }
 
     private void ParseDatFile(string path)
@@ -242,8 +243,9 @@ public class AirfoilProfiler : EditorWindow
                 maxThickness = thickness;
         }
 
+        if (DEBUG_AIRFOIL_COORDINATES) DebugCoordinates(airfoilCoords);
+
         AirfoilData = new AirfoilDimensionData(maxCamber, maxCamberPosition, maxThickness, airfoilCoords, leadingEdgeIndex);
-        airfoilDataInitialized = true;
     }
 
     private Vector2 FindClosestLowerPoint(float targetX, List<Vector2> lowerPoints)
@@ -270,6 +272,14 @@ public class AirfoilProfiler : EditorWindow
         }
 
         return lowerPoints[0]; // Fallback
+    }
+
+    private void DebugCoordinates(Vector2[] airfoilCoords)
+    {
+        string output = "";
+        foreach (Vector2 airfoilCoord in airfoilCoords)
+            output += $"({airfoilCoord.x}, {airfoilCoord.y})\n";
+        Debug.Log(output);
     }
 
     #endregion Parsing

@@ -3,11 +3,11 @@ using UnityEngine;
 
 public class AirfoilProfile : ScriptableObject
 {
-    public float MaxCamberRatio { get; private set; }
-    public float MaxCamberLocation { get; private set; }
-    public float MaxThicknessRatio { get; private set; }
-    public Vector2[] AirfoilCoords { get; private set; }
-    public int LeadingEdgeIndex { get; private set; }
+    public float MaxCamberRatio;
+    public float MaxCamberLocation;
+    public float MaxThicknessRatio;
+    public Vector2[] AirfoilCoords;
+    public int LeadingEdgeIndex;
 
     public void SerializeProfile(AirfoilDimensionData airfoilData)
     {

@@ -68,7 +68,7 @@ public class AirfoilProfiler : EditorWindow
     }
 
     [Header("Debugging")]
-    private const bool DEBUG_AIRFOIL_COORDINATES = true;
+    private readonly bool DEBUG_AIRFOIL_COORDINATES = false;
 
     [MenuItem("Tools/Aircraft Creator/Airfoil Profiler")]
     private static void ShowWindow() => GetWindow<AirfoilProfiler>("Airfoil Profiler");

@@ -99,109 +99,16 @@ public class AirfoilPhysicsData
 }
 
 [Serializable]
-public class AeroBlueprint
-{
-    public AirfoilGeometryData geometryData = new();
-    public AirfoilPhysicsData physicsData = new();
-    public InitializationSetting liftCurveGenerationSetting;
-    [Range(1f, 1.1f)] public float camberEffectivenessFactor = 1.05f;
-    public AnimationCurve liftCurve;
-
-    public AeroBlueprint(
-        AirfoilProfile airfoilProfile,
-        SegmentType segmentType,
-        InterpolationType interpolationType,
-        float bezierControlScale,
-        float xPosition,
-        float verticalOffset,
-        float span,
-        float incidence,
-        float dihedral,
-        float sweep,
-        bool closeEdges,
-        int steps,
-        float rootChord,
-        float tipChord,
-        float twist,
-        float parasiticDragCoefficient,
-        float oswaldEfficiency,
-        InitializationSetting liftCurveGenerationSetting,
-        float camberEffectivenessFactor,
-        AnimationCurve liftCurve
-    )
-    {
-        geometryData.airfoilProfile = airfoilProfile;
-        geometryData.segmentType = segmentType;
-        geometryData.interpolation = interpolationType;
-        geometryData.bezierControlScale = bezierControlScale;
-        geometryData.xPosition = xPosition;
-        geometryData.verticalOffset = verticalOffset;
-        geometryData.span = span;
-        geometryData.incidence = incidence;
-        geometryData.dihedral = dihedral;
-        geometryData.sweep = sweep;
-        geometryData.closeEdges = closeEdges;
-        geometryData.steps = steps;
-        geometryData.rootChord = rootChord;
-        geometryData.tipChord = tipChord;
-        geometryData.twist = twist;
-
-        physicsData.parasiticDragCoefficient = Mathf.Clamp(parasiticDragCoefficient, 0f, 1f);
-        physicsData.oswaldEfficiency = Mathf.Clamp(oswaldEfficiency, 0.7f, 1f);
-
-        this.liftCurveGenerationSetting = liftCurveGenerationSetting;
-        this.camberEffectivenessFactor = Mathf.Clamp(camberEffectivenessFactor, 1f, 1.1f);
-        this.liftCurve = liftCurve;
-    }
-}
-
-[Serializable]
 public class AeroDefinition
 {
-    public AirfoilGeometryData geometryData = new();
+    public AirfoilGeometryData[] geometryData;
     public AirfoilPhysicsData physicsData = new();
     public AnimationCurve liftCurve;
 
-    public AeroDefinition(
-        AirfoilProfile airfoilProfile,
-        SegmentType segmentType,
-        InterpolationType interpolationType,
-        float bezierControlScale,
-        float xPosition,
-        float verticalOffset,
-        float span,
-        float incidence,
-        float dihedral,
-        float sweep,
-        bool closeEdges,
-        int steps,
-        float rootChord,
-        float tipChord,
-        float twist,
-        float parasiticDragCoefficient,
-        float oswaldEfficiency,
-        AnimationCurve liftCurve
-    )
+    public AeroDefinition(AirfoilGeometryData[] geometryData, AirfoilPhysicsData physicsData, AnimationCurve liftCurve)
     {
-        geometryData.airfoilProfile = airfoilProfile;
-        geometryData.segmentType = segmentType;
-        geometryData.interpolation = interpolationType;
-        geometryData.bezierControlScale = bezierControlScale;
-        geometryData.xPosition = xPosition;
-        geometryData.verticalOffset = verticalOffset;
-        geometryData.span = span;
-        geometryData.incidence = incidence;
-        geometryData.dihedral = dihedral;
-        geometryData.sweep = sweep;
-        geometryData.closeEdges = closeEdges;
-        geometryData.steps = steps;
-        geometryData.rootChord = rootChord;
-        geometryData.tipChord = tipChord;
-        geometryData.twist = twist;
-
-        physicsData.parasiticDragCoefficient = Mathf.Clamp(parasiticDragCoefficient, 0f, 1f);
-        physicsData.oswaldEfficiency = Mathf.Clamp(oswaldEfficiency, 0.7f, 1f);
-
+        this.geometryData = geometryData;
+        this.physicsData = physicsData;
         this.liftCurve = liftCurve;
     }
 }

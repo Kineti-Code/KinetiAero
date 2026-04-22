@@ -85,7 +85,6 @@ public class AirfoilGeometryData
 
     [Header("Shape")]
     public bool closeEdges = true;
-    [Min(1)] public int steps = 24;
     public float rootChord;
     public float tipChord;
     public float twist;

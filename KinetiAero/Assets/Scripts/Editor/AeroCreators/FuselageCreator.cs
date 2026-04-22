@@ -16,7 +16,6 @@ public class FuselageCreator : AeroObjectCreator<FuselageGeometricData>
     private float criticalMachOffset;
 
     private FuselageDimensions currentDimensions;
-    private const string DEFAULT_MAT_PATH = "DefaultMaterial";
 
     [MenuItem("Tools/Aircraft Creator/Fuselage Creator")]
     private static void ShowWindow() => GetWindow<FuselageCreator>("Fuselage Creator");
@@ -77,6 +76,7 @@ public class FuselageCreator : AeroObjectCreator<FuselageGeometricData>
         var fuselage = go.AddComponent<Fuselage>();
         fuselage.Serialize(fuselageData); // Assuming your Serialize method handles the data injection
 
+        // TODO: Move this part to AeroObjectCreator class cuz yoiy
         go.AddComponent<MeshFilter>().mesh = generatedMesh;
         MeshRenderer renderer = go.AddComponent<MeshRenderer>();
         renderer.material = Resources.Load<Material>(DEFAULT_MAT_PATH);

@@ -12,6 +12,7 @@ public abstract class AeroObjectCreator<T> : EditorWindow where T : ScriptableOb
     protected T activeData;
     protected MassFuelData massFuelData;
     protected string meshName = "NewAeroMesh";
+    protected const string DEFAULT_MAT_PATH = "DefaultMaterial";
 
     protected abstract void DrawGeometrySettings();
     protected abstract float GetCurrentVolume();

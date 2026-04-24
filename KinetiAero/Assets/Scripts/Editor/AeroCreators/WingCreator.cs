@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
 using UnityEngine;
-using static UnityEngine.Rendering.HableCurve;
 
 public class WingCreator : AeroObjectCreator<AirfoilBlueprints>
 {
@@ -104,7 +103,7 @@ public class WingCreator : AeroObjectCreator<AirfoilBlueprints>
 
     protected override Mesh GenerateMesh(AirfoilBlueprints data)
     {
-        return AssembleWingSegment(currentDefinition[0]);
+        return AssembleWingSegment(currentDefinition[^1]);
     }
 
     protected override void AddSpecificComponents(GameObject go, Mesh generatedMesh, AirfoilBlueprints data)
@@ -382,64 +381,85 @@ public class WingCreator : AeroObjectCreator<AirfoilBlueprints>
         List<int> allTriangles = new();
         List<Vector3[]> allRings = new();
 
-        foreach (AirfoilGeometryData geoData in segmentDefinition.geometryData)
-            allRings.Add(GenerateRingVertices(geoData, geoData.rootChord, 0f));
-
-        int pointsPerRing = allRings[0].Length;
-
-        for (int r = 0; r < allRings.Count - 1; r++)
+        foreach (var geo in segmentDefinition.geometryData)
         {
-            // Add vertices to the master list
-            allVertices.AddRange(allRings[r]);
-
-            // Stitch ring R to ring R+1
-            int currentRingStart = r * pointsPerRing;
-            int nextRingStart = (r + 1) * pointsPerRing;
-
-            for (int p = 0; p < pointsPerRing; p++)
+            for (int j = 0; j <= geo.resolution; j++)
             {
-                int curr = currentRingStart + p;
-                int next = nextRingStart + p;
-                int nextInRing = currentRingStart + (p + 1) % pointsPerRing;
-                int nextInNextRing = nextRingStart + (p + 1) % pointsPerRing;
+                float t = (float)j / geo.resolution;
+                float currentChord = Mathf.Lerp(geo.rootChord, geo.tipChord, t);
+                float currentZ = Mathf.Lerp(0, geo.span, t);
 
-                // Triangle 1
-                allTriangles.Add(curr);
-                allTriangles.Add(nextInRing);
-                allTriangles.Add(next);
+                float currentSweep = t * geo.sweep;
+                float currentDihedral = t * geo.dihedral;
+                float currentRotation = geo.incidence + (t * geo.twist);
 
-                // Triangle 2
-                allTriangles.Add(next);
-                allTriangles.Add(nextInRing);
-                allTriangles.Add(nextInNextRing);
+                allRings.Add(GenerateRingVertices(
+                    geo,
+                    currentChord,
+                    currentZ,
+                    currentSweep,
+                    currentDihedral,
+                    currentRotation
+                ));
             }
         }
 
-        allVertices.AddRange(allRings[^1]);
+        if (allRings.Count < 2) return null;
+        int pointsPerRing = allRings[0].Length;
 
-        Mesh wingMesh = new()
+        for (int r = 0; r < allRings.Count; r++)
+            allVertices.AddRange(allRings[r]);
+
+        for (int r = 0; r < allRings.Count - 1; r++)
         {
+            int currentRingOffset = r * pointsPerRing;
+            int nextRingOffset = (r + 1) * pointsPerRing;
+
+            for (int p = 0; p < pointsPerRing; p++)
+            {
+                int pNext = (p + 1) % pointsPerRing;
+
+                int v0 = currentRingOffset + p;
+                int v1 = currentRingOffset + pNext;
+
+                int v2 = nextRingOffset + p;
+                int v3 = nextRingOffset + pNext;
+
+                allTriangles.Add(v0);
+                allTriangles.Add(v1);
+                allTriangles.Add(v2);
+                allTriangles.Add(v2);
+                allTriangles.Add(v1);
+                allTriangles.Add(v3);
+            }
+        }
+
+        Mesh mesh = new()
+        {
+            name = "A350_Wing_Segment",
             vertices = allVertices.ToArray(),
             triangles = allTriangles.ToArray()
         };
-        wingMesh.RecalculateNormals();
-        return wingMesh;
+
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+        return mesh;
     }
 
-    private Vector3[] GenerateRingVertices(AirfoilGeometryData geoData, float chord, float zOffset)
+    private Vector3[] GenerateRingVertices(AirfoilGeometryData geoData, float chord, float zOffset, float sweep, float dihedral, float totalRotation)
     {
         int points = geoData.airfoilProfile.AirfoilCoords.Length;
         Vector3[] ring = new Vector3[points];
-        Quaternion rotation = Quaternion.Euler(-geoData.incidence, 0, 0);
+        Quaternion rotation = Quaternion.Euler(-totalRotation, 0, 0);
 
         for (int i = 0; i < points; i++)
         {
             Vector2 coord = geoData.airfoilProfile.AirfoilCoords[i];
-            Vector3 localPt = rotation * new Vector3(coord.x, coord.y * chord, zOffset);
+            Vector3 localPt = rotation * new Vector3(coord.x * chord, coord.y * chord, zOffset);
 
             ring[i] = new Vector3(
-                localPt.x + geoData.xPosition,
-                localPt.y + geoData.verticalOffset,
+                localPt.x + geoData.xPosition + sweep,
+                localPt.y + geoData.verticalOffset + dihedral,
                 localPt.z
             );
         }

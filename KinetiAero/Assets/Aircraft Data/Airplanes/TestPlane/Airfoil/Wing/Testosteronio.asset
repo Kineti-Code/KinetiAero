@@ -1,0 +1,95 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6d85ccbfa173b3848bf5650a8405df9d, type: 3}
+  m_Name: Testosteronio
+  m_EditorClassIdentifier: Assembly-CSharp::AirfoilBlueprints
+  geometryData:
+  - airfoilProfile: {fileID: 11400000, guid: dee08876b081cc14b9659479fe566028, type: 2}
+    segmentType: 3
+    interpolation: 0
+    bezierControlScale: 0
+    xPosition: 0
+    verticalOffset: 0
+    span: 10
+    incidence: 2
+    dihedral: 2
+    sweep: 2
+    closeEdges: 1
+    rootChord: 5
+    tipChord: 1
+    twist: 3
+    resolution: 30
+  physicsData:
+  - parasiticDragCoefficient: 0.001
+    oswaldEfficiency: 0.84
+  aeroDefinition:
+  - geometryData:
+    - airfoilProfile: {fileID: 11400000, guid: dee08876b081cc14b9659479fe566028, type: 2}
+      segmentType: 1
+      interpolation: 0
+      bezierControlScale: 1.1
+      xPosition: 0
+      verticalOffset: 0
+      span: 10
+      incidence: 0
+      dihedral: 0
+      sweep: 0
+      closeEdges: 1
+      rootChord: 5
+      tipChord: 0
+      twist: 0
+      resolution: 10
+    physicsData:
+      parasiticDragCoefficient: 0.001
+      oswaldEfficiency: 0.84
+    liftCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: -3.0249999
+        value: 0
+        inSlope: 0
+        outSlope: 0.1085268
+        tangentMode: 65
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 12.755865
+        value: 1.7126468
+        inSlope: 0.1085268
+        outSlope: 0.1085268
+        tangentMode: 5
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 17.755865
+        value: 1.164607
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 1
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 25.755865
+        value: 0.67442393
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 1
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4

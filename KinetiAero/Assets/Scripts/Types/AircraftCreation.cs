@@ -88,6 +88,9 @@ public class AirfoilGeometryData
     public float rootChord;
     public float tipChord;
     public float twist;
+
+    [Tooltip("How many rings this segment of the wing should be made out of.")]
+    [Min(1)] public int resolution = 10;
 }
 
 [Serializable]

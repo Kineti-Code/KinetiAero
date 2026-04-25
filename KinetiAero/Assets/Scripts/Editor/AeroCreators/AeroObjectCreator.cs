@@ -10,15 +10,42 @@ using UnityEngine;
 public abstract class AeroObjectCreator<T> : EditorWindow where T : ScriptableObject
 {
     protected T activeData;
+    protected T ActiveData
+    {
+        get => activeData;
+        set
+        {
+            if (activeData != value) OnActiveDataChanged();
+            activeData = value;
+        }
+    }
     protected MassFuelData massFuelData;
     protected string meshName = "NewAeroMesh";
     protected const string DEFAULT_MAT_PATH = "DefaultMaterial";
 
+    public virtual void OnActiveDataChanged() { }
+    public virtual bool ReadyToGenerate() { return true; }
     protected abstract void DrawGeometrySettings();
+    public virtual void DrawGenerationSettings()
+    {
+        GUILayout.Label("Generation Settings", EditorStyles.boldLabel);
+        meshName = EditorGUILayout.TextField("Mesh Name", meshName);
+    }
     protected abstract float GetCurrentVolume();
     protected abstract Mesh GenerateMesh(T data);
     protected abstract string GetDefaultFileName();
-    protected abstract void AddSpecificComponents(GameObject go, Mesh generatedMesh, T data);
+    private void AddComponents(GameObject go, Mesh generatedMesh, T data)
+    {
+        AddMeshFilter(go, generatedMesh);
+        AddSpecializedComponents(go, generatedMesh, data);
+    }
+    private void AddMeshFilter(GameObject go, Mesh generatedMesh)
+    {
+        go.AddComponent<MeshFilter>().mesh = generatedMesh;
+        MeshRenderer renderer = go.AddComponent<MeshRenderer>();
+        renderer.material = Resources.Load<Material>(DEFAULT_MAT_PATH);
+    }
+    public virtual void AddSpecializedComponents(GameObject go, Mesh generatedMesh, T data) { }
     protected abstract T CreateInitialData();
 
     private void OnGUI()
@@ -26,9 +53,12 @@ public abstract class AeroObjectCreator<T> : EditorWindow where T : ScriptableOb
         // Data source header
 
         GUILayout.Label($"{typeof(T).Name} Source", EditorStyles.boldLabel);
-        activeData = (T)EditorGUILayout.ObjectField("Data Asset", activeData, typeof(T), false);
+        EditorGUI.BeginChangeCheck();
+        ActiveData = (T)EditorGUILayout.ObjectField("Data Asset", ActiveData, typeof(T), false);
+        if (EditorGUI.EndChangeCheck())
+            OnActiveDataChanged();
 
-        if (activeData == null)
+        if (ActiveData == null)
         {
             EditorGUILayout.HelpBox($"Select a {typeof(T).Name} asset to begin.", MessageType.Info);
             if (GUILayout.Button("Create New Asset")) CreateNewAsset();
@@ -42,18 +72,22 @@ public abstract class AeroObjectCreator<T> : EditorWindow where T : ScriptableOb
 
         EditorGUILayout.Space(20);
 
+        DrawGenerationSettings();
+
+        EditorGUILayout.Space(20);
+
         // 3. Centralized Mass & Fuel
         DrawMassFuelSection();
 
         EditorGUILayout.Space(30);
 
-        // 4. The Big Green Button
-        GUI.backgroundColor = Color.green;
-        if (GUILayout.Button("Generate and Save Mesh", GUILayout.Height(40)))
+        if (ReadyToGenerate())
         {
-            GenerateAndSave();
+            GUI.backgroundColor = Color.green;
+            if (GUILayout.Button("Generate and Save Mesh", GUILayout.Height(40)))
+                GenerateAndSave();
+            GUI.backgroundColor = Color.white;
         }
-        GUI.backgroundColor = Color.white;
     }
 
     private void DrawMassFuelSection()
@@ -66,7 +100,6 @@ public abstract class AeroObjectCreator<T> : EditorWindow where T : ScriptableOb
         EditorGUILayout.BeginHorizontal();
         massFuelData.fuelTankVolume = Mathf.Clamp(EditorGUILayout.FloatField("Fuel Tank Volume", massFuelData.fuelTankVolume), 0, volume);
 
-        // Using the height-matching trick from earlier
         float percentage = (volume > 0) ? (massFuelData.fuelTankVolume / volume * 100) : 0;
         EditorGUILayout.HelpBox($"{percentage:F2}%", MessageType.Info);
         EditorGUILayout.EndHorizontal();
@@ -74,17 +107,17 @@ public abstract class AeroObjectCreator<T> : EditorWindow where T : ScriptableOb
 
     protected void CreateNewAsset()
     {
-        activeData = CreateInitialData();
+        ActiveData = CreateInitialData();
         string path = AssetDatabase.GenerateUniqueAssetPath($"Assets/{GetDefaultFileName()}Data.asset");
-        AssetDatabase.CreateAsset(activeData, path);
+        AssetDatabase.CreateAsset(ActiveData, path);
         AssetDatabase.SaveAssets();
     }
 
     protected void GenerateAndSave()
     {
-        if (activeData == null) return;
+        if (ActiveData == null) return;
 
-        Mesh generatedMesh = GenerateMesh(activeData);
+        Mesh generatedMesh = GenerateMesh(ActiveData);
         if (generatedMesh == null) return;
 
         string absPath = EditorUtility.SaveFilePanel("Save Aero Mesh", "Assets", meshName, "asset");
@@ -100,7 +133,7 @@ public abstract class AeroObjectCreator<T> : EditorWindow where T : ScriptableOb
         GameObject go = new(Path.GetFileNameWithoutExtension(relPath));
 
         // Subclass handles adding Fuselage or Wing components
-        AddSpecificComponents(go, generatedMesh, activeData);
+        AddComponents(go, generatedMesh, ActiveData);
 
         Selection.activeGameObject = go;
         Debug.Log($"{typeof(T).Name} saved successfully to: {relPath}");

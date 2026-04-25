@@ -47,14 +47,16 @@ public class FuselageCreator : AeroObjectCreator<FuselageGeometricData>
         GUILayout.Space(10);
 
         // 2. Geometry Calculation & Debug
-        currentDimensions = CalculateFuselageDimensions(activeData.ribs);
+        currentDimensions = CalculateFuselageDimensions(ActiveData.ribs);
         EditorGUILayout.HelpBox(currentDimensions.ToString(), MessageType.Info);
 
-        GUILayout.Label("Generation Settings", EditorStyles.boldLabel);
-        meshName = EditorGUILayout.TextField("Mesh Name", meshName);
-        radialSegments = EditorGUILayout.IntSlider("Radial Segments", radialSegments, 3, 64);
+        EditorGUILayout.HelpBox($"Active Asset: {ActiveData.name}\nRib Count: {ActiveData.ribs.Length}", MessageType.None);
+    }
 
-        EditorGUILayout.HelpBox($"Active Asset: {activeData.name}\nRib Count: {activeData.ribs.Length}", MessageType.None);
+    public override void DrawGenerationSettings()
+    {
+        base.DrawGenerationSettings();
+        radialSegments = EditorGUILayout.IntSlider("Radial Segments", radialSegments, 3, 64);
     }
 
     protected override Mesh GenerateMesh(FuselageGeometricData data)
@@ -62,7 +64,7 @@ public class FuselageCreator : AeroObjectCreator<FuselageGeometricData>
         return GenerateFuselage(data.ribs, radialSegments);
     }
 
-    protected override void AddSpecificComponents(GameObject go, Mesh generatedMesh, FuselageGeometricData data)
+    public override void AddSpecializedComponents(GameObject go, Mesh generatedMesh, FuselageGeometricData data)
     {
         FuselageData fuselageData = new(
             currentDimensions,
@@ -74,12 +76,7 @@ public class FuselageCreator : AeroObjectCreator<FuselageGeometricData>
         );
 
         var fuselage = go.AddComponent<Fuselage>();
-        fuselage.Serialize(fuselageData); // Assuming your Serialize method handles the data injection
-
-        // TODO: Move this part to AeroObjectCreator class cuz yoiy
-        go.AddComponent<MeshFilter>().mesh = generatedMesh;
-        MeshRenderer renderer = go.AddComponent<MeshRenderer>();
-        renderer.material = Resources.Load<Material>(DEFAULT_MAT_PATH);
+        fuselage.Serialize(fuselageData);
     }
 
     #endregion

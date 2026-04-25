@@ -59,13 +59,11 @@ public class FuselageCreator : AeroObjectCreator<FuselageGeometricData>
         radialSegments = EditorGUILayout.IntSlider("Radial Segments", radialSegments, 3, 64);
     }
 
-    protected override Mesh GenerateMesh(FuselageGeometricData data)
+    protected override GameObject GenerateAeroObject(FuselageGeometricData data)
     {
-        return GenerateFuselage(data.ribs, radialSegments);
-    }
+        Mesh fuselageMesh = GenerateFuselage(data.ribs, radialSegments);
+        SaveMeshAsset(fuselageMesh);
 
-    public override void AddSpecializedComponents(GameObject go, Mesh generatedMesh, FuselageGeometricData data)
-    {
         FuselageData fuselageData = new(
             currentDimensions,
             bodyLiftSlope,
@@ -75,8 +73,11 @@ public class FuselageCreator : AeroObjectCreator<FuselageGeometricData>
             massFuelData
         );
 
-        var fuselage = go.AddComponent<Fuselage>();
-        fuselage.Serialize(fuselageData);
+        GameObject fuselageObj = new();
+        fuselageObj.AddAeroMesh(fuselageMesh);
+        fuselageObj.AddFuselage(fuselageData);
+
+        return fuselageObj;
     }
 
     #endregion

@@ -7,11 +7,15 @@ using UnityEngine;
 
 public class WingCreator : AeroObjectCreator<AirfoilBlueprints>
 {
+    #region Data Structures
+
     private struct LiftSetting
     {
         public InitializationSetting curveInitializationSetting;
         public float camberEffectivenessFactor;
     }
+
+    #endregion
 
     #region Settings & State
 
@@ -112,9 +116,11 @@ public class WingCreator : AeroObjectCreator<AirfoilBlueprints>
         radialSegments = Mathf.Max(EditorGUILayout.IntField("Radial Segments", radialSegments), 1);
     }
 
-    protected override Mesh GenerateMesh(AirfoilBlueprints data)
+    protected override GameObject GenerateAeroObject(AirfoilBlueprints data)
     {
-        return AssembleWingSegment(currentDefinition[^1]);
+        Mesh testSeg = AssembleWingSegment(currentDefinition[^1]);
+        SaveMeshAsset(testSeg);
+        return new GameObject().AddAeroMesh(testSeg);
     }
 
     #endregion

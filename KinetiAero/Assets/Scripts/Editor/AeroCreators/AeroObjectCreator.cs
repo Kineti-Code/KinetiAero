@@ -21,7 +21,6 @@ public abstract class AeroObjectCreator<T> : EditorWindow where T : ScriptableOb
     }
     protected MassFuelData massFuelData;
     protected string meshName = "NewAeroMesh";
-    protected const string DEFAULT_MAT_PATH = "DefaultMaterial";
 
     public virtual void OnActiveDataChanged() { }
     public virtual bool ReadyToGenerate() { return true; }
@@ -32,20 +31,7 @@ public abstract class AeroObjectCreator<T> : EditorWindow where T : ScriptableOb
         meshName = EditorGUILayout.TextField("Mesh Name", meshName);
     }
     protected abstract float GetCurrentVolume();
-    protected abstract Mesh GenerateMesh(T data);
     protected abstract string GetDefaultFileName();
-    private void AddComponents(GameObject go, Mesh generatedMesh, T data)
-    {
-        AddMeshFilter(go, generatedMesh);
-        AddSpecializedComponents(go, generatedMesh, data);
-    }
-    private void AddMeshFilter(GameObject go, Mesh generatedMesh)
-    {
-        go.AddComponent<MeshFilter>().mesh = generatedMesh;
-        MeshRenderer renderer = go.AddComponent<MeshRenderer>();
-        renderer.material = Resources.Load<Material>(DEFAULT_MAT_PATH);
-    }
-    public virtual void AddSpecializedComponents(GameObject go, Mesh generatedMesh, T data) { }
     protected abstract T CreateInitialData();
 
     private void OnGUI()
@@ -113,30 +99,38 @@ public abstract class AeroObjectCreator<T> : EditorWindow where T : ScriptableOb
         AssetDatabase.SaveAssets();
     }
 
+    // handles adding all the components
+    protected abstract GameObject GenerateAeroObject(T data);
     protected void GenerateAndSave()
     {
         if (ActiveData == null) return;
 
-        Mesh generatedMesh = GenerateMesh(ActiveData);
-        if (generatedMesh == null) return;
+        GameObject go = GenerateAeroObject(ActiveData);
 
-        string absPath = EditorUtility.SaveFilePanel("Save Aero Mesh", "Assets", meshName, "asset");
-        if (string.IsNullOrEmpty(absPath)) return;
+        if (go == null)
+        {
+            Debug.LogError("Sub-class returned null gameobject");
+            return;
+        }
 
-        string relPath = ConvertToRelativePath(absPath);
-        if (relPath == null) return;
-
-        AssetDatabase.CreateAsset(generatedMesh, relPath);
-        AssetDatabase.SaveAssets();
-        AssetDatabase.Refresh();
-
-        GameObject go = new(Path.GetFileNameWithoutExtension(relPath));
-
-        // Subclass handles adding Fuselage or Wing components
-        AddComponents(go, generatedMesh, ActiveData);
-
+        go.name = meshName;
         Selection.activeGameObject = go;
-        Debug.Log($"{typeof(T).Name} saved successfully to: {relPath}");
+        Undo.RegisterCreatedObjectUndo(go, $"Generate {meshName}");
+
+        Debug.Log($"{meshName} {typeof(T).Name} generated successfully");
+    }
+
+    protected string SaveMeshAsset(Mesh mesh, string nameSuffix = "")
+    {
+        string path = EditorUtility.SaveFilePanel("Save Aero Mesh", "Assets", meshName + nameSuffix, "asset");
+        if (string.IsNullOrEmpty(path)) return null;
+
+        string relPath = ConvertToRelativePath(path);
+        if (relPath == null) return null;
+
+        AssetDatabase.CreateAsset(mesh, relPath);
+        AssetDatabase.SaveAssets();
+        return relPath;
     }
 
     private string ConvertToRelativePath(string absPath)

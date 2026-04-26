@@ -1,9 +1,10 @@
+using Assets.Scripts.Types;
+using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
-using Assets.Scripts.Types;
-using System.Linq;
 
 public class AirfoilProfiler : EditorWindow
 {
@@ -126,10 +127,17 @@ public class AirfoilProfiler : EditorWindow
 
     private void SaveAirfoilAsset()
     {
-        // Open the Save File Panel forcing user to save in project
+        string assetName;
+
+        if (profileType == AirfoilProfileType.NACA)
+            assetName = $"NACA{nacaDigits}-Profile";
+        else
+            assetName = $"{Path.GetFileNameWithoutExtension(datFilePath)}-Profile";
+            
+
         string path = EditorUtility.SaveFilePanelInProject(
             "Save Airfoil Profile",
-            "NewAirfoilProfile",
+            assetName,
             "asset",
             "Enter a name for the airfoil profile asset"
         );
@@ -173,42 +181,58 @@ public class AirfoilProfiler : EditorWindow
 
     private void ParseDatFile(string path)
     {
-        if (string.IsNullOrEmpty(path))
-        {
-            Debug.LogError("Invalid file-path");
-            return;
-        }
+        if (string.IsNullOrEmpty(path)) { Debug.LogError("Invalid file-path"); return; }
 
         string[] lines = File.ReadAllLines(path);
-
-        // Get all upper and lower points
-
         List<Vector2> upperPoints = new();
         List<Vector2> lowerPoints = new();
 
-        bool passedLeadingEdge = false; // Normal .dat files start at trailing edge, go to leading edge, and then go back down
-        float lastX = float.MaxValue;
-
-        for (int i = 0; i < lines.Length; i++)
+        // 1. Pre-scan for format: Does the file have a blank line between data blocks?
+        bool hasBlankLineBreak = false;
+        for (int i = 1; i < lines.Length - 1; i++)
         {
-            string line = lines[i];
+            if (string.IsNullOrWhiteSpace(lines[i]) && !string.IsNullOrWhiteSpace(lines[i + 1]))
+            {
+                hasBlankLineBreak = true;
+                break;
+            }
+        }
 
-            string[] parts = line.Trim().Split(new[] { ' ', '\t' }, System.StringSplitOptions.RemoveEmptyEntries); // Split by spaces & remove empty entries
+        bool parsingLower = false;
+        float lastX = -1f; // Start low since we expect 0-1 or 1-0
+
+        foreach (string line in lines)
+        {
+            if (string.IsNullOrWhiteSpace(line))
+            {
+                // Format A (Split): Blank line explicitly marks the switch
+                if (upperPoints.Count > 0) parsingLower = true;
+                continue;
+            }
+
+            string[] parts = line.Trim().Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
             if (parts.Length < 2) continue;
 
             if (float.TryParse(parts[0], out float x) && float.TryParse(parts[1], out float y))
             {
-                if (x > lastX)
-                    passedLeadingEdge = true;
+                // Skip metadata (like "103 103")
+                if (x > 1.1f || y > 1.1f) continue;
 
-                if (!passedLeadingEdge)
-                    upperPoints.Add(new Vector2(x, y));
-                else
-                    lowerPoints.Add(new Vector2(x, y));
+                // Format B (Wrap-around): No blank line, so we detect the LE by X reversal
+                // Standard Selig format goes TE (1.0) -> LE (0.0) -> TE (1.0)
+                if (!hasBlankLineBreak && upperPoints.Count > 0 && !parsingLower)
+                {
+                    if (x > lastX) parsingLower = true;
+                }
+
+                if (!parsingLower) upperPoints.Add(new Vector2(x, y));
+                else lowerPoints.Add(new Vector2(x, y));
 
                 lastX = x;
             }
         }
+
+        (Vector2[] upperArray, Vector2[] lowerArray) = NormalizeAirfoilCoords(upperPoints, lowerPoints);
 
         List<AirfoilCoordinatePair> pairs = new();
 
@@ -238,9 +262,20 @@ public class AirfoilProfiler : EditorWindow
                 maxThickness = thickness;
         }
 
-        if (DEBUG_AIRFOIL_COORDINATES) DebugCoordinates(upperPoints.ToArray(), lowerPoints.ToArray());
+        if (DEBUG_AIRFOIL_COORDINATES) DebugCoordinates(upperArray, lowerArray);
 
-        AirfoilData = new AirfoilDimensionData(maxCamber, maxCamberPosition, maxThickness, upperPoints.ToArray(), lowerPoints.ToArray());
+        AirfoilData = new AirfoilDimensionData(maxCamber, maxCamberPosition, maxThickness, upperArray, lowerArray);
+    }
+
+    private (Vector2[] upperCoords, Vector2[] lowerCoords) NormalizeAirfoilCoords(List<Vector2> upper, List<Vector2> lower)
+    {
+        if (upper.Count > 0 && upper[0].x < upper[^1].x)
+            upper.Reverse();
+
+        if (lower.Count > 0 && lower[0].x > lower[^1].x)
+            lower.Reverse();
+
+        return (upper.ToArray(), lower.ToArray());
     }
 
     private Vector2 FindClosestLowerPoint(float targetX, List<Vector2> lowerPoints)
@@ -313,11 +348,11 @@ public class AirfoilProfiler : EditorWindow
             float xl = x + yt * sinTheta;
             float yl = yc - yt * cosTheta;
 
-            upper[stepSize + i] = new Vector2(xu, yu);
+            upper[i] = new Vector2(xu, yu);
             lower[stepSize - i] = new Vector2(xl, yl);
         }
 
-        return (upper, lower);
+        return NormalizeAirfoilCoords(upper.ToList(), lower.ToList());
     }
 
     /// <summary>

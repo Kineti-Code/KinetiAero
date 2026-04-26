@@ -4,8 +4,6 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
 using UnityEngine;
-using UnityEngine.UIElements;
-using static UnityEditor.FilePathAttribute;
 
 public class WingCreator : AeroObjectCreator<AirfoilBlueprints>
 {
@@ -553,8 +551,11 @@ public class WingCreator : AeroObjectCreator<AirfoilBlueprints>
 
     private (Vector3[] ring, Vector3[] normals) GenerateRingData(AirfoilGeometryData geo, float chord, float zInSegment, Vector3 pivot, float totalRotation, float xShift, float yShift, float currentDihedral)
     {
-        int upperCount = geo.airfoilProfile.upperSurface.Length;
-        int lowerCount = geo.airfoilProfile.lowerSurface.Length;
+        Vector2[] upper = geo.airfoilProfile.upperSurface;
+        Vector2[] lower = geo.airfoilProfile.lowerSurface;
+
+        int upperCount = upper.Length;
+        int lowerCount = lower.Length;
         int totalPoints = upperCount + lowerCount;
 
         Vector3[] ring = new Vector3[totalPoints];
@@ -667,7 +668,7 @@ public class WingCreator : AeroObjectCreator<AirfoilBlueprints>
             int currentRingOffset = r * pointsPerRing;
             int nextRingOffset = (r + 1) * pointsPerRing;
 
-            for (int p = 0; p < pointsPerRing; p++)
+            for (int p = 0; p < pointsPerRing - 1; p++)
             {
                 int pNext = (p + 1) % pointsPerRing;
 

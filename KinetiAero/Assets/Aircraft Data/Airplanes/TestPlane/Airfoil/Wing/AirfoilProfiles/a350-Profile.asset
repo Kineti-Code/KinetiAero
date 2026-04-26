@@ -10,7 +10,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eebd2b982ebb78049948f011e860e0f3, type: 3}
-  m_Name: supercritical
+  m_Name: a350-Profile
   m_EditorClassIdentifier: Assembly-CSharp::AirfoilProfile
   MaxCamberRatio: 0.030249998
   MaxCamberLocation: 0.38

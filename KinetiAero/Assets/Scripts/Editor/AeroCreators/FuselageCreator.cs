@@ -243,10 +243,10 @@ public class FuselageCreator : AeroObjectCreator<FuselageGeometricData>
                 Rib p1 = sortedRibs[r];
                 Rib p2 = sortedRibs[r + 1];
                 Rib p3 = sortedRibs[Mathf.Min(r + 2, sortedRibs.Length - 1)];
-                currentOffset = Curves.GetCatmullRom(p0.offset, p1.offset, p2.offset, p3.offset, t);
-                currentScale = Curves.GetCatmullRom(p0.scale, p1.scale, p2.scale, p3.scale, t);
-                currentZ = Curves.GetCatmullRom(p0.z, p1.z, p2.z, p3.z, t);
-                currentShapeFactor = Curves.GetCatmullRom(p0.shapeFactor, p1.shapeFactor, p2.shapeFactor, p3.shapeFactor, t);
+                currentOffset = Curves.CatmullRom(p0.offset, p1.offset, p2.offset, p3.offset, t);
+                currentScale = Curves.CatmullRom(p0.scale, p1.scale, p2.scale, p3.scale, t);
+                currentZ = Curves.CatmullRom(p0.z, p1.z, p2.z, p3.z, t);
+                currentShapeFactor = Curves.CatmullRom(p0.shapeFactor, p1.shapeFactor, p2.shapeFactor, p3.shapeFactor, t);
                 break;
         }
 

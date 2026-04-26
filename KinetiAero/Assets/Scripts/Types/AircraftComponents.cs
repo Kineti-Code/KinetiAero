@@ -113,16 +113,16 @@ namespace Assets.Scripts.Types
         public float maxCamberRatio;
         public float maxCamberLocation;
         public float maxThicknessRatio;
-        public Vector2[] airfoilCoords;
-        public int leadingEdgeIndex;
+        public Vector2[] upperSurface;
+        public Vector2[] lowerSurface;
 
-        public AirfoilDimensionData(float maxCamberRatio, float maxCamberLocation, float maxThicknessRatio, Vector2[] airfoilCoords, int leadingEdgeIndex)
+        public AirfoilDimensionData(float maxCamberRatio, float maxCamberLocation, float maxThicknessRatio, Vector2[] upperSurface, Vector2[] lowerSurface)
         {
             this.maxCamberRatio = maxCamberRatio;
             this.maxCamberLocation = maxCamberLocation;
             this.maxThicknessRatio = maxThicknessRatio;
-            this.airfoilCoords = airfoilCoords;
-            this.leadingEdgeIndex = leadingEdgeIndex;
+            this.upperSurface = upperSurface;
+            this.lowerSurface = lowerSurface;
         }
 
         public readonly override string ToString()

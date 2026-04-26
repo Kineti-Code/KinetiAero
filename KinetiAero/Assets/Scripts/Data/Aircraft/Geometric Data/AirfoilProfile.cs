@@ -6,15 +6,15 @@ public class AirfoilProfile : ScriptableObject
     public float MaxCamberRatio;
     public float MaxCamberLocation;
     public float MaxThicknessRatio;
-    public Vector2[] AirfoilCoords;
-    public int LeadingEdgeIndex;
+    public Vector2[] upperSurface;
+    public Vector2[] lowerSurface;
 
-    public void SerializeProfile(AirfoilDimensionData airfoilData)
+    public void Serialize(AirfoilDimensionData airfoilData)
     {
         MaxCamberRatio = airfoilData.maxCamberRatio;
         MaxCamberLocation = airfoilData.maxCamberLocation;
         MaxThicknessRatio = airfoilData.maxThicknessRatio;
-        AirfoilCoords = airfoilData.airfoilCoords;
-        LeadingEdgeIndex = airfoilData.leadingEdgeIndex;
+        upperSurface = airfoilData.upperSurface;
+        lowerSurface = airfoilData.lowerSurface;
     }
 }

@@ -15,7 +15,7 @@ MonoBehaviour:
   MaxCamberRatio: 0.030249998
   MaxCamberLocation: 0.38
   MaxThicknessRatio: 0.0791
-  AirfoilCoords:
+  upperSurface:
   - {x: 1, y: -0.0104}
   - {x: 0.99, y: -0.0071}
   - {x: 0.98, y: -0.0039}
@@ -64,6 +64,7 @@ MonoBehaviour:
   - {x: 0.005, y: 0.0158}
   - {x: 0.002, y: 0.0095}
   - {x: 0, y: 0}
+  lowerSurface:
   - {x: 0.002, y: -0.0093}
   - {x: 0.005, y: -0.016}
   - {x: 0.01, y: -0.0221}
@@ -113,4 +114,3 @@ MonoBehaviour:
   - {x: 0.98, y: -0.0109}
   - {x: 0.99, y: -0.0137}
   - {x: 1, y: -0.0163}
-  LeadingEdgeIndex: 96

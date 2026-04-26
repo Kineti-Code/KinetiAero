@@ -68,7 +68,7 @@ public class AirfoilProfiler : EditorWindow
     }
 
     [Header("Debugging")]
-    private readonly bool DEBUG_AIRFOIL_COORDINATES = false;
+    private readonly bool DEBUG_AIRFOIL_COORDINATES = true;
 
     [MenuItem("Tools/Aircraft Creator/Airfoil Profiler")]
     private static void ShowWindow() => GetWindow<AirfoilProfiler>("Airfoil Profiler");
@@ -137,7 +137,7 @@ public class AirfoilProfiler : EditorWindow
         if (string.IsNullOrEmpty(path)) return;
 
         AirfoilProfile newProfile = CreateInstance<AirfoilProfile>();
-        newProfile.SerializeProfile(AirfoilData);
+        newProfile.Serialize(AirfoilData);
         AssetDatabase.CreateAsset(newProfile, path);
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
@@ -164,11 +164,11 @@ public class AirfoilProfiler : EditorWindow
         float maxCamberRatio = (code[0] - '0') / 100f; // 2 -> 0.02
         float maxCamberLocation = (code[1] - '0') / 10f;  // 4 -> 0.4
         float maxThicknessRatio = int.Parse(code[2..]) / 100f; // 12 -> 0.12
-        var (airfoilCoords, airfoilLeadingEdgeIndex) = GetNacaGeometry(maxCamberRatio, maxCamberLocation, maxThicknessRatio, stepSize);
+        var (upper, lower) = GetNacaGeometry(maxCamberRatio, maxCamberLocation, maxThicknessRatio, stepSize);
 
-        if (DEBUG_AIRFOIL_COORDINATES) DebugCoordinates(airfoilCoords);
+        if (DEBUG_AIRFOIL_COORDINATES) DebugCoordinates(upper, lower);
 
-        AirfoilData = new AirfoilDimensionData(maxCamberRatio, maxCamberLocation, maxThicknessRatio, airfoilCoords, airfoilLeadingEdgeIndex);
+        AirfoilData = new AirfoilDimensionData(maxCamberRatio, maxCamberLocation, maxThicknessRatio, upper, lower);
     }
 
     private void ParseDatFile(string path)
@@ -187,7 +187,6 @@ public class AirfoilProfiler : EditorWindow
         List<Vector2> lowerPoints = new();
 
         bool passedLeadingEdge = false; // Normal .dat files start at trailing edge, go to leading edge, and then go back down
-        int leadingEdgeIndex = 0;
         float lastX = float.MaxValue;
 
         for (int i = 0; i < lines.Length; i++)
@@ -200,10 +199,7 @@ public class AirfoilProfiler : EditorWindow
             if (float.TryParse(parts[0], out float x) && float.TryParse(parts[1], out float y))
             {
                 if (x > lastX)
-                {
                     passedLeadingEdge = true;
-                    leadingEdgeIndex = i;
-                }
 
                 if (!passedLeadingEdge)
                     upperPoints.Add(new Vector2(x, y));
@@ -225,7 +221,6 @@ public class AirfoilProfiler : EditorWindow
         float maxCamber = 0f;
         float maxCamberPosition = 0f;
         float maxThickness = 0f;
-        Vector2[] airfoilCoords = upperPoints.Concat(lowerPoints).ToArray();
 
         foreach (AirfoilCoordinatePair pair in pairs)
         {
@@ -243,9 +238,9 @@ public class AirfoilProfiler : EditorWindow
                 maxThickness = thickness;
         }
 
-        if (DEBUG_AIRFOIL_COORDINATES) DebugCoordinates(airfoilCoords);
+        if (DEBUG_AIRFOIL_COORDINATES) DebugCoordinates(upperPoints.ToArray(), lowerPoints.ToArray());
 
-        AirfoilData = new AirfoilDimensionData(maxCamber, maxCamberPosition, maxThickness, airfoilCoords, leadingEdgeIndex);
+        AirfoilData = new AirfoilDimensionData(maxCamber, maxCamberPosition, maxThickness, upperPoints.ToArray(), lowerPoints.ToArray());
     }
 
     private Vector2 FindClosestLowerPoint(float targetX, List<Vector2> lowerPoints)
@@ -274,11 +269,15 @@ public class AirfoilProfiler : EditorWindow
         return lowerPoints[0]; // Fallback
     }
 
-    private void DebugCoordinates(Vector2[] airfoilCoords)
+    private void DebugCoordinates(Vector2[] upper, Vector2[] lower)
     {
-        string output = "";
-        foreach (Vector2 airfoilCoord in airfoilCoords)
-            output += $"({airfoilCoord.x}, {airfoilCoord.y})\n";
+        string output = "Upper: \n";
+        foreach (Vector2 upperCoord in upper)
+            output += $"({upperCoord.x}, {upperCoord.y})\n";
+        output += "Lower: \n";
+        foreach (Vector2 lowerCoord in lower)
+            output += $"({lowerCoord.x}, {lowerCoord.y})\n";
+
         Debug.Log(output);
     }
 
@@ -286,11 +285,10 @@ public class AirfoilProfiler : EditorWindow
 
     #region Mathematics
 
-    private (Vector2[] points, int leadingEdgeIndex) GetNacaGeometry(float maxCamberRatio, float maxCamberLocation, float maxThicknessRatio, int stepSize)
+    private (Vector2[] upper, Vector2[] lower) GetNacaGeometry(float maxCamberRatio, float maxCamberLocation, float maxThicknessRatio, int stepSize)
     {
-        int totalPoints = (stepSize * 2) + 1;
-        Vector2[] points = new Vector2[totalPoints];
-        int leadingEdgeIndex = stepSize;
+        Vector2[] upper = new Vector2[stepSize + 1];
+        Vector2[] lower = new Vector2[stepSize + 1];
 
         for (int i = 0; i <= stepSize; i++)
         {
@@ -315,11 +313,11 @@ public class AirfoilProfiler : EditorWindow
             float xl = x + yt * sinTheta;
             float yl = yc - yt * cosTheta;
 
-            points[stepSize + i] = new Vector2(xu, yu);
-            points[stepSize - i] = new Vector2(xl, yl);
+            upper[stepSize + i] = new Vector2(xu, yu);
+            lower[stepSize - i] = new Vector2(xl, yl);
         }
 
-        return (points, leadingEdgeIndex);
+        return (upper, lower);
     }
 
     /// <summary>

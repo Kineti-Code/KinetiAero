@@ -27,7 +27,7 @@ public static class Curves
     /// <param name="p3">Control point 2.</param>
     /// <param name="t">Interpolation factor (0 to 1).</param>
     /// <returns>Output of Catmull-Rom interpolation.</returns>
-    public static Vector3 GetCatmullRom(Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, float t)
+    public static Vector3 CatmullRom(Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, float t)
     {
         float t2 = t * t;
         float t3 = t2 * t;
@@ -49,7 +49,7 @@ public static class Curves
     /// <param name="p3">Control point 2.</param>
     /// <param name="t">Interpolation factor (0 to 1).</param>
     /// <returns>Output of Catmull-Rom interpolation.</returns>
-    public static Vector2 GetCatmullRom(Vector2 p0, Vector2 p1, Vector2 p2, Vector2 p3, float t)
+    public static Vector2 CatmullRom(Vector2 p0, Vector2 p1, Vector2 p2, Vector2 p3, float t)
     {
         float t2 = t * t;
         float t3 = t2 * t;
@@ -71,7 +71,7 @@ public static class Curves
     /// <param name="p3">Control number 2.</param>
     /// <param name="t">Interpolation factor (0 to 1).</param>
     /// <returns>Output of Catmull-Rom interpolation.</returns>
-    public static float GetCatmullRom(float p0, float p1, float p2, float p3, float t)
+    public static float CatmullRom(float p0, float p1, float p2, float p3, float t)
     {
         float t2 = t * t;
         float t3 = t2 * t;

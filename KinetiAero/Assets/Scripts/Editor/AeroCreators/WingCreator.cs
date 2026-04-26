@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 public class WingCreator : AeroObjectCreator<AirfoilBlueprints>
 {
@@ -15,13 +16,25 @@ public class WingCreator : AeroObjectCreator<AirfoilBlueprints>
         public float camberEffectivenessFactor;
     }
 
+    private class WingSegmentDraft
+    {
+        public AirfoilGeometryData sourceData;
+
+        public List<Vector3[]> rings = new();
+
+        public float startZ;
+        public float endZ;
+
+        public Vector3[] RootRing => rings[0];
+        public Vector3[] TipRing => rings[^1];
+    }
+
     #endregion
 
     #region Settings & State
 
     private int numPhysicsDivisions = 5;
     private int radialSegments = 24;
-    private AeroDefinition[] currentDefinition;
     private LiftSetting[] liftSettings;
     private bool segmentsCreated;
     private Vector2 liftSettingsScrollPos;
@@ -32,12 +45,11 @@ public class WingCreator : AeroObjectCreator<AirfoilBlueprints>
     #endregion
 
     #region Base Class Overrides
-
+     
     protected override string GetDefaultFileName() => "NewWing";
 
     public override void OnActiveDataChanged()
     {
-        currentDefinition = null;
         segmentsCreated = false;
     }
 
@@ -59,26 +71,26 @@ public class WingCreator : AeroObjectCreator<AirfoilBlueprints>
     {
         GUILayout.Label("Subdivision Settings", EditorStyles.boldLabel);
 
-        numPhysicsDivisions = Mathf.Max(EditorGUILayout.IntField("Physics Node Count", numPhysicsDivisions), 1);
+        numPhysicsDivisions = Mathf.Max(EditorGUILayout.IntField("Physics Node Count", numPhysicsDivisions), ActiveData.physicsData.Length);
 
         GUILayout.Space(5);
 
         if (GUILayout.Button("Create Segments"))
         {
-            currentDefinition = GenerateSubdivisionData(ActiveData, numPhysicsDivisions);
-            liftSettings = new LiftSetting[currentDefinition.Length];
+            ActiveData.aeroDefinition = GenerateSubdivisionData(ActiveData, numPhysicsDivisions);
+            liftSettings = new LiftSetting[ActiveData.aeroDefinition.Length];
             for (int i = 0; i < liftSettings.Length; i++) liftSettings[i] = new LiftSetting();
             segmentsCreated = true;
         }
 
-        if (segmentsCreated && liftSettings != null && currentDefinition.Length > 0)
+        if (segmentsCreated && liftSettings != null && ActiveData.aeroDefinition.Length > 0)
         {
             GUILayout.Space(5);
             GUILayout.Label("Lift Curve Settings", EditorStyles.boldLabel);
 
             liftSettingsScrollPos = EditorGUILayout.BeginScrollView(liftSettingsScrollPos);
 
-            int count = Mathf.Min(liftSettings.Length, currentDefinition.Length);
+            int count = Mathf.Min(liftSettings.Length, ActiveData.aeroDefinition.Length);
 
             for (int i = 0; i < count; i++)
             {
@@ -87,7 +99,7 @@ public class WingCreator : AeroObjectCreator<AirfoilBlueprints>
                 liftSettings[i].curveInitializationSetting = (InitializationSetting)EditorGUILayout.EnumPopup("Initialization", liftSettings[i].curveInitializationSetting);
                 EditorGUILayout.EndHorizontal();
                 if (liftSettings[i].curveInitializationSetting == InitializationSetting.Automatic) liftSettings[i].camberEffectivenessFactor = EditorGUILayout.Slider("Camber Effectiveness", liftSettings[i].camberEffectivenessFactor, 1f, 1.1f);
-                currentDefinition[i].liftCurve = EditorGUILayout.CurveField("Lift Curve", currentDefinition[i].liftCurve);
+                ActiveData.aeroDefinition[i].liftCurve = EditorGUILayout.CurveField("Lift Curve", ActiveData.aeroDefinition[i].liftCurve);
                 GUILayout.Space(5);
             }
 
@@ -95,9 +107,9 @@ public class WingCreator : AeroObjectCreator<AirfoilBlueprints>
 
             if (GUILayout.Button("Generate Lift Curves"))
             {
-                for (int i = 0; i < currentDefinition.Length; i++)
+                for (int i = 0; i < ActiveData.aeroDefinition.Length; i++)
                 {
-                    AeroDefinition node = currentDefinition[i];
+                    AeroDefinition node = ActiveData.aeroDefinition[i];
                     LiftSetting settings = liftSettings[i];
                     if (settings.curveInitializationSetting == InitializationSetting.Manual) continue;
                     node.liftCurve = GenerateSegmentedAverageLiftCurve(
@@ -118,9 +130,72 @@ public class WingCreator : AeroObjectCreator<AirfoilBlueprints>
 
     protected override GameObject GenerateAeroObject(AirfoilBlueprints data)
     {
-        Mesh testSeg = AssembleWingSegment(currentDefinition[^1]);
-        SaveMeshAsset(testSeg);
-        return new GameObject().AddAeroMesh(testSeg);
+        GameObject wingRoot = new(meshName);
+
+        foreach (AeroDefinition def in data.aeroDefinition)
+            Debug.Log(def);
+
+        // 1. Initialize the procedural 'cursor'
+        float currentGlobalZ = 0f;
+        Vector3 currentPivot = Vector3.zero; // The trailing edge starting point
+
+        float lastSweep = 0f;
+        float lastDihedral = 0f;
+        bool isFirstPiece = true;
+
+        List<WingSegmentDraft> segmentDrafts = new();
+
+        foreach (AeroDefinition definition in data.aeroDefinition)
+        {
+            WingSegmentDraft combinedDraft = new() { startZ = currentGlobalZ };
+
+            foreach (AirfoilGeometryData geo in definition.geometryData)
+            {
+                // Initialize smoothing values on the very first piece of the wing
+                if (isFirstPiece)
+                {
+                    lastSweep = geo.sweep;
+                    lastDihedral = geo.dihedral;
+                    isFirstPiece = false;
+                }
+
+                // Pass the 'last' values into the generator
+                WingSegmentDraft piece = CreateSegmentDraft(geo, currentGlobalZ, currentPivot, lastSweep, lastDihedral);
+
+                if (combinedDraft.rings.Count > 0)
+                    piece.rings.RemoveAt(0);
+
+                combinedDraft.rings.AddRange(piece.rings);
+
+                // Update state for the NEXT piece
+                currentPivot = piece.rings[^1][0];
+                currentGlobalZ += geo.span;
+                lastSweep = geo.sweep;
+                lastDihedral = geo.dihedral;
+            }
+            segmentDrafts.Add(combinedDraft);
+        }
+
+        // 4. Mesh assembly and Smoothing
+        for (int i = 0; i < segmentDrafts.Count - 1; i++)
+        {
+            // Snap the first ring of segment B to the last ring of segment A
+            segmentDrafts[i + 1].rings[0] = segmentDrafts[i].rings[^1];
+            SmoothJoint(segmentDrafts[i], segmentDrafts[i + 1], 3);
+        }
+
+        for (int i = 0; i < segmentDrafts.Count; i++)
+        {
+            GameObject segmentObject = new($"Segment_{i + 1}");
+            segmentObject.transform.SetParent(wingRoot.transform);
+
+            Mesh segmentMesh = BuildMeshFromRings(segmentDrafts[i].rings);
+            segmentMesh.name = $"Mesh_Segment_{i + 1}";
+            SaveMeshAsset(segmentMesh);
+            segmentObject.AddAeroMesh(segmentMesh);
+        }
+
+        return wingRoot;
     }
 
     #endregion
@@ -143,11 +218,25 @@ public class WingCreator : AeroObjectCreator<AirfoilBlueprints>
         {
             float nodeStart = currentSpanProgress;
             float nodeEnd = currentSpanProgress + physicsStepSpan;
+            float nodeMid = (nodeStart + nodeEnd) / 2f;
+
+            float physicsT = (blueprints.physicsData.Length > 1)
+                ? nodeMid / totalWingSpan * (blueprints.physicsData.Length - 1)
+                : 0f;
+
+            int indexA = Mathf.FloorToInt(physicsT);
+            int indexB = Mathf.Min(indexA + 1, blueprints.physicsData.Length - 1);
+            float lerpFactor = physicsT - indexA;
+
+            AirfoilPhysicsData nodePhysics = AirfoilPhysicsData.Interpolate(
+                blueprints.physicsData[indexA],
+                blueprints.physicsData[indexB],
+                lerpFactor
+            );
 
             List<AirfoilGeometryData> overlappingGeometry = new(); // All geometry falling in the range of this physics node
-            AirfoilPhysicsData nodePhysics = null;
-
             float searchSpan = 0f;
+
             for (int i = 0; i < blueprints.geometryData.Length; i++)
             {
                 var geo = blueprints.geometryData[i];
@@ -155,14 +244,13 @@ public class WingCreator : AeroObjectCreator<AirfoilBlueprints>
                 float geoEnd = searchSpan + geo.span;
 
                 if (nodeEnd > geoStart && nodeStart < geoEnd)
-                {
-                    nodePhysics ??= blueprints.physicsData[i];
                     overlappingGeometry.Add(ClipGeometryToNode(geo, nodeStart, nodeEnd, geoStart, geoEnd));
-                }
+                
                 searchSpan += geo.span;
             }
 
             results[n] = new AeroDefinition(overlappingGeometry.ToArray(), nodePhysics, new AnimationCurve()); // Empty animation curve since the geometry has changed
+            currentSpanProgress = nodeEnd;
         }
 
         return results;
@@ -183,8 +271,6 @@ public class WingCreator : AeroObjectCreator<AirfoilBlueprints>
             segmentType = original.segmentType,
             interpolation = original.interpolation,
             bezierControlScale = original.bezierControlScale,
-            xPosition = original.xPosition,
-            verticalOffset = original.verticalOffset,
             span = clippedSpan,
             incidence = original.incidence,
             dihedral = original.dihedral,
@@ -388,83 +474,114 @@ public class WingCreator : AeroObjectCreator<AirfoilBlueprints>
 
     #region Mesh Generation
 
-    private AeroDefinition[] SortDefinitions(AeroDefinition[] unsortedDefinitions)
+    private WingSegmentDraft CreateSegmentDraft(AirfoilGeometryData geo, float globalStartZ, Vector3 pivot, float prevSweep, float prevDihedral)
     {
-        foreach (AeroDefinition definition in unsortedDefinitions)
-            definition.geometryData?.OrderBy(g => g.xPosition).ToArray();
+        List<Vector3[]> rings = new();
 
-        return unsortedDefinitions.OrderBy(s => s.geometryData.Length > 0 ? s.geometryData[0].xPosition : 0).ToArray();
+        int transitionRings = 4;
+        float smoothingThreshold = (float)transitionRings / geo.resolution;
+
+        for (int j = 0; j <= geo.resolution; j++)
+        {
+            float t = (float)j / geo.resolution;
+
+            float smoothT = Mathf.SmoothStep(0, 1, Mathf.Clamp01(t / smoothingThreshold));
+            float currentSweep = Mathf.Lerp(prevSweep, geo.sweep, smoothT);
+            float currentDihedral = Mathf.Lerp(prevDihedral, geo.dihedral, smoothT);
+
+            float zInSegment = t * geo.span;
+            float currentChord = Mathf.Lerp(geo.rootChord, geo.tipChord, t); // Added this
+            float currentRotation = geo.incidence + (t * geo.twist);
+
+            // Trig for the spine
+            float xShift = Mathf.Tan(currentSweep * Mathf.Deg2Rad) * zInSegment;
+            float yShift = Mathf.Tan(currentDihedral * Mathf.Deg2Rad) * zInSegment;
+
+            rings.Add(GenerateRingVertices(
+                geo,
+                currentChord,      // FIXED: Was xShift
+                zInSegment,
+                pivot,
+                currentRotation,
+                xShift,
+                yShift,
+                currentDihedral    // FIXED: Added to tilt the rib
+            ));
+        }
+
+        return new WingSegmentDraft()
+        {
+            sourceData = geo,
+            rings = rings,
+            startZ = globalStartZ,
+            endZ = globalStartZ + geo.span,
+        };
     }
 
-    private Mesh AssembleWingSegment(AeroDefinition segmentDefinition)
+    private Vector3[] GenerateRingVertices(AirfoilGeometryData geo, float chord, float zInSegment, Vector3 pivot, float totalRotation, float xShift, float yShift, float currentDihedral)
     {
-        Debug.Log(segmentDefinition);
-        List<Vector3> allVertices = new();
-        List<int> allTriangles = new();
-        List<Vector3[]> allRings = new();
+        int points = geo.airfoilProfile.AirfoilCoords.Length;
+        Vector3[] ring = new Vector3[points];
 
-        foreach (var geo in segmentDefinition.geometryData)
+        // Apply Dihedral to X and Twist/Incidence to Z
+        // This ensures the rib 'tilts' upward as the wing rises
+        Quaternion ribRotation = Quaternion.Euler(-currentDihedral, 0, -totalRotation);
+
+        for (int i = 0; i < points; i++)
         {
-            for (int j = 0; j <= geo.resolution; j++)
-            {
-                float t = (float)j / geo.resolution;
-                float currentChord = Mathf.Lerp(geo.rootChord, geo.tipChord, t);
-                float currentZ = Mathf.Lerp(0, geo.span, t);
-                float currentRotation = geo.incidence + (t * geo.twist);
+            Vector2 coord = geo.airfoilProfile.AirfoilCoords[i];
 
-                allRings.Add(GenerateRingVertices(
-                    geo,
-                    currentChord,
-                    currentZ,
-                    geo.sweep,
-                    geo.dihedral,
-                    currentRotation
-                ));
+            // Local coordinates relative to trailing edge
+            float localX = (coord.x - 1f) * chord;
+            float localY = coord.y * chord;
+
+            Vector3 rotatedPt = ribRotation * new Vector3(localX, localY, 0f);
+
+            ring[i] = new Vector3(
+                pivot.x + xShift + rotatedPt.x,
+                pivot.y + yShift + rotatedPt.y,
+                pivot.z + zInSegment
+            );
+        }
+        return ring;
+    }
+
+    private void SmoothJoint(WingSegmentDraft segmentA, WingSegmentDraft segmentB, int smoothRange)
+    {
+        int range = Mathf.Min(smoothRange, segmentA.rings.Count / 2, segmentB.rings.Count / 2);
+
+        for (int i = 0; i < range; i++)
+        {
+            float t = (float)i / range;
+            float weight = Mathf.Lerp(0.5f, 0f, t);
+
+            int indexA = segmentA.rings.Count - 1 - i;
+            int indexB = i;
+
+            for (int p = 0; p < segmentA.rings[indexA].Length; p++)
+            {
+                Vector3 jointPos = segmentA.rings[^1][p];
+
+                segmentA.rings[indexA][p] = Vector3.Lerp(segmentA.rings[indexA][p], jointPos, weight);
+                segmentB.rings[indexB][p] = Vector3.Lerp(segmentB.rings[indexB][p], jointPos, weight);
             }
         }
+    }
 
-        if (allRings.Count < 2) return null;
-        int pointsPerRing = allRings[0].Length;
+    private Mesh BuildMeshFromRings(List<Vector3[]> rings)
+    {
+        if (rings == null || rings.Count < 2) return null;
 
-        for (int r = 0; r < allRings.Count; r++)
-            allVertices.AddRange(allRings[r]);
+        Mesh mesh = new();
+        List<Vector3> vertices = new();
+        List<int> triangles = new();
 
-        int currentOffset = 0;
-        foreach (AirfoilGeometryData geo in segmentDefinition.geometryData)
-        {
-            if (!geo.closeEdges)
-            {
-                currentOffset += (geo.resolution + 1) * pointsPerRing;
-                continue;
-            }
+        int pointsPerRing = rings[0].Length;
 
-            Vector3 rootCenter = GetCenter(allRings[currentOffset / pointsPerRing]);
-            int rootIndex = allVertices.Count;
-            allVertices.Add(rootCenter);
+        for (int r = 0; r < rings.Count; r++)
+            vertices.AddRange(rings[r]);
 
-            for (int p = 0; p < pointsPerRing; p++)
-            {
-                allTriangles.Add(rootIndex);
-                allTriangles.Add(currentOffset + (p + 1) % pointsPerRing);
-                allTriangles.Add(currentOffset + p);
-            }
-
-            int tipRingIndex = currentOffset + (geo.resolution * pointsPerRing);
-            Vector3 tipCenter = GetCenter(allRings[tipRingIndex / pointsPerRing]);
-            int tipIndex = allVertices.Count;
-            allVertices.Add(tipCenter);
-
-            for (int p = 0; p < pointsPerRing; p++)
-            {
-                allTriangles.Add(tipIndex);
-                allTriangles.Add(tipRingIndex + p);
-                allTriangles.Add(tipRingIndex + (p + 1) % pointsPerRing);
-            }
-
-            currentOffset += (geo.resolution + 1) * pointsPerRing;
-        }
-
-        for (int r = 0; r < allRings.Count - 1; r++)
+        for (int r = 0; r < rings.Count - 1; r++)
         {
             int currentRingOffset = r * pointsPerRing;
             int nextRingOffset = (r + 1) * pointsPerRing;
@@ -475,58 +592,26 @@ public class WingCreator : AeroObjectCreator<AirfoilBlueprints>
 
                 int v0 = currentRingOffset + p;
                 int v1 = currentRingOffset + pNext;
-
                 int v2 = nextRingOffset + p;
                 int v3 = nextRingOffset + pNext;
 
-                allTriangles.Add(v0);
-                allTriangles.Add(v1);
-                allTriangles.Add(v2);
-                allTriangles.Add(v2);
-                allTriangles.Add(v1);
-                allTriangles.Add(v3);
+                triangles.Add(v0);
+                triangles.Add(v1);
+                triangles.Add(v2);
+
+                triangles.Add(v1);
+                triangles.Add(v3);
+                triangles.Add(v2);
             }
         }
 
-        Mesh mesh = new()
-        {
-            name = "A350_Wing_Segment",
-            vertices = allVertices.ToArray(),
-            triangles = allTriangles.ToArray()
-        };
+        mesh.vertices = vertices.ToArray();
+        mesh.triangles = triangles.ToArray();
 
         mesh.RecalculateNormals();
         mesh.RecalculateBounds();
+
         return mesh;
-    }
-
-    private Vector3[] GenerateRingVertices(AirfoilGeometryData geoData, float chord, float zOffset, float sweep, float dihedral, float totalRotation)
-    {
-        int points = geoData.airfoilProfile.AirfoilCoords.Length;
-        Vector3[] ring = new Vector3[points];
-        Quaternion rotation = Quaternion.Euler(-dihedral, sweep, -totalRotation); // Dihedral is x-axis, sweep is y-axis, incidence/twist is z-axis
-
-        float sweepRad = sweep * Mathf.Deg2Rad;
-        float dihedralRad = dihedral * Mathf.Deg2Rad;
-
-        float correctedHorizontalShift = Mathf.Sin(sweepRad) * zOffset;
-        float correctedVerticalShift = Mathf.Sin(dihedralRad) * zOffset;
-
-        float finalSpanZ = zOffset * Mathf.Cos(sweepRad) * Mathf.Cos(dihedralRad);
-
-        for (int i = 0; i < points; i++)
-        {
-            Vector2 coord = geoData.airfoilProfile.AirfoilCoords[i];
-            Vector3 localPt = rotation * new Vector3(coord.x * chord, coord.y * chord, 0f);
-
-            ring[i] = new Vector3(
-                localPt.x + geoData.xPosition + correctedHorizontalShift,
-                localPt.y + geoData.verticalOffset + correctedVerticalShift,
-                finalSpanZ
-            );
-        }
-
-        return ring;
     }
 
     private Vector3 GetCenter(Vector3[] ring)

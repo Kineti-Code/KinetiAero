@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using UnityEngine;
 
 namespace Assets.Scripts.Mathematics
@@ -190,6 +191,11 @@ namespace Assets.Scripts.Mathematics
         #endregion
 
         #region Geometry & Planes
+        
+        public static float MAC(float rootChord, float tipChord)
+        {
+            return (2f / 3f) * (rootChord + tipChord - (rootChord * tipChord) / (rootChord + tipChord));
+        }
 
         /// <summary>
         /// Calculates the area of a wing using its span and chord length.

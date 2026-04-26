@@ -146,6 +146,16 @@ namespace Assets.Scripts.Types
 
         public float oswaldEfficiency;
         public float parasiticDragCoefficient;
+
+        public AirfoilData(AnimationCurve liftCurve, float kornFactor, AirfoilDimensions dimensions, Airfoil.AirfoilOrientation airfoilOrientation, float oswaldEfficiency, float parasiticDragCoefficient)
+        {
+            this.liftCurve = liftCurve;
+            this.kornFactor = kornFactor;
+            this.dimensions = dimensions;
+            this.airfoilOrientation = airfoilOrientation;
+            this.oswaldEfficiency = oswaldEfficiency;
+            this.parasiticDragCoefficient = parasiticDragCoefficient;
+        }
     }
 
     [Serializable]
@@ -155,6 +165,14 @@ namespace Assets.Scripts.Types
         public float mac;
         public float thicknessRatio;
         public float wingSweepAngle;
+
+        public AirfoilDimensions(float span, float mac, float thicknessRatio, float wingSweepAngle)
+        {
+            this.span = span;
+            this.mac = mac;
+            this.thicknessRatio = thicknessRatio;
+            this.wingSweepAngle = wingSweepAngle;
+        }
     }
 
     #endregion General Aero

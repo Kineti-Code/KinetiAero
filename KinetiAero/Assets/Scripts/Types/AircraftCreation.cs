@@ -76,8 +76,6 @@ public class AirfoilGeometryData
     [Range(0.5f, 2f)] public float bezierControlScale = 1.1f;
 
     [Header("Positioning")]
-    public float xPosition;
-    public float verticalOffset;
     public float span;
     public float incidence;
     public float dihedral;
@@ -102,8 +100,6 @@ public class AirfoilGeometryData
             $"BezierControlScale: {bezierControlScale:F2}\n\n" +
 
             $"[Positioning]\n" +
-            $"XPosition: {xPosition:F2}\n" +
-            $"VerticalOffset: {verticalOffset:F2}\n" +
             $"Span: {span:F2}\n" +
             $"Incidence: {incidence:F2}\n" +
             $"Dihedral: {dihedral:F2}\n" +
@@ -123,6 +119,15 @@ public class AirfoilPhysicsData
 {
     [Range(0f, 1f)] public float parasiticDragCoefficient = 0.5f;
     [Range(0.7f, 1f)] public float oswaldEfficiency = 0.85f;
+
+    public static AirfoilPhysicsData Interpolate(AirfoilPhysicsData a, AirfoilPhysicsData b, float t)
+    {
+        return new AirfoilPhysicsData()
+        {
+            parasiticDragCoefficient = Mathf.Lerp(a.parasiticDragCoefficient, b.parasiticDragCoefficient, t),
+            oswaldEfficiency = Mathf.Lerp(a.oswaldEfficiency, b.oswaldEfficiency, t)
+        };
+    }
 
     public override string ToString()
     {

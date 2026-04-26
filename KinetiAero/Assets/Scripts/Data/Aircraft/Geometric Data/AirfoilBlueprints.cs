@@ -6,4 +6,5 @@ public class AirfoilBlueprints : ScriptableObject
 {
     public AirfoilGeometryData[] geometryData;
     public AirfoilPhysicsData[] physicsData;
+    public AeroDefinition[] aeroDefinition;
 }

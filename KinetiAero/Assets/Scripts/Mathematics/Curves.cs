@@ -21,6 +21,9 @@ public static class Curves
     /// <summary>
     /// Interpolates between points using two interpolation points and two control points. Good for modeling tapers.
     /// </summary>
+    /// <remarks>
+    /// This is based on the centripetal Catmull-Rom spline meaning it accounts for distance between points.
+    /// </remarks>
     /// <param name="p0">Control point 1.</param>
     /// <param name="p1">Interpolation point 1.</param>
     /// <param name="p2">Interpolation point 2.</param>
@@ -29,15 +32,21 @@ public static class Curves
     /// <returns>Output of Catmull-Rom interpolation.</returns>
     public static Vector3 CatmullRom(Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, float t)
     {
-        float t2 = t * t;
-        float t3 = t2 * t;
+        float t1 = GetT(0, p0, p1);
+        float t2 = GetT(t1, p1, p2);
+        float t3 = GetT(t2, p2, p3);
+        float T = Mathf.Lerp(t1, t2, t);
 
-        return 0.5f * (
-            (2f * p1) +
-            (-p0 + p2) * t +
-            (2f * p0 - 5f * p1 + 4f * p2 - p3) * t2 +
-            (-p0 + 3f * p1 - 3f * p2 + p3) * t3
-        );
+        // Barry-Goldman algorithm for non-uniform Catmull-Rom interpolation (nested linear interpolation)
+
+        Vector3 A1 = (t1 - T) / t1 * p0 + T / t1 * p1;
+        Vector3 A2 = (t2 - T) / (t2 - t1) * p1 + (T - t1) / (t2 - t1) * p2;
+        Vector3 A3 = (t3 - T) / (t3 - t2) * p2 + (T - t2) / (t3 - t2) * p3;
+
+        Vector3 B1 = (t2 - T) / t2 * A1 + T / t2 * A2;
+        Vector3 B2 = (t3 - T) / (t3 - t1) * A2 + (T - t1) / (t3 - t1) * A3;
+
+        return (t2 - T) / (t2 - t1) * B1 + (T - t1) / (t2 - t1) * B2;
     }
 
     /// <summary>
@@ -51,15 +60,21 @@ public static class Curves
     /// <returns>Output of Catmull-Rom interpolation.</returns>
     public static Vector2 CatmullRom(Vector2 p0, Vector2 p1, Vector2 p2, Vector2 p3, float t)
     {
-        float t2 = t * t;
-        float t3 = t2 * t;
+        float t1 = GetT(0, p0, p1);
+        float t2 = GetT(t1, p1, p2);
+        float t3 = GetT(t2, p2, p3);
+        float T = Mathf.Lerp(t1, t2, t);
 
-        return 0.5f * (
-            (2f * p1) +
-            (-p0 + p2) * t +
-            (2f * p0 - 5f * p1 + 4f * p2 - p3) * t2 +
-            (-p0 + 3f * p1 - 3f * p2 + p3) * t3
-        );
+        // Barry-Goldman algorithm for non-uniform Catmull-Rom interpolation (nested linear interpolation)
+
+        Vector2 A1 = (t1 - T) / t1 * p0 + T / t1 * p1;
+        Vector2 A2 = (t2 - T) / (t2 - t1) * p1 + (T - t1) / (t2 - t1) * p2;
+        Vector2 A3 = (t3 - T) / (t3 - t2) * p2 + (T - t2) / (t3 - t2) * p3;
+
+        Vector2 B1 = (t2 - T) / t2 * A1 + T / t2 * A2;
+        Vector2 B2 = (t3 - T) / (t3 - t1) * A2 + (T - t1) / (t3 - t1) * A3;
+
+        return (t2 - T) / (t2 - t1) * B1 + (T - t1) / (t2 - t1) * B2;
     }
 
     /// <summary>
@@ -73,14 +88,38 @@ public static class Curves
     /// <returns>Output of Catmull-Rom interpolation.</returns>
     public static float CatmullRom(float p0, float p1, float p2, float p3, float t)
     {
-        float t2 = t * t;
-        float t3 = t2 * t;
+        float t1 = GetT(0, p0, p1);
+        float t2 = GetT(t1, p1, p2);
+        float t3 = GetT(t2, p2, p3);
+        float T = Mathf.Lerp(t1, t2, t);
 
-        return 0.5f * (
-            (2f * p1) +
-            (-p0 + p2) * t +
-            (2f * p0 - 5f * p1 + 4f * p2 - p3) * t2 +
-            (-p0 + 3f * p1 - 3f * p2 + p3) * t3
-        );
+        // Barry-Goldman algorithm for non-uniform Catmull-Rom interpolation (nested linear interpolation)
+
+        float A1 = (t1 - T) / t1 * p0 + T / t1 * p1;
+        float A2 = (t2 - T) / (t2 - t1) * p1 + (T - t1) / (t2 - t1) * p2;
+        float A3 = (t3 - T) / (t3 - t2) * p2 + (T - t2) / (t3 - t2) * p3;
+
+        float B1 = (t2 - T) / t2 * A1 + T / t2 * A2;
+        float B2 = (t3 - T) / (t3 - t1) * A2 + (T - t1) / (t3 - t1) * A3;
+
+        return (t2 - T) / (t2 - t1) * B1 + (T - t1) / (t2 - t1) * B2;
+    }
+
+    private static float GetT(float t, Vector3 p0, Vector3 p1)
+    {
+        float d = Vector3.Distance(p0, p1);
+        return Mathf.Pow(Mathf.Max(d, 0.000001f), 0.5f) + t; // Make sure d is never 0
+    }
+
+    private static float GetT(float t, Vector2 p0, Vector2 p1)
+    {
+        float d = Vector2.Distance(p0, p1);
+        return Mathf.Pow(Mathf.Max(d, 0.000001f), 0.5f) + t; // Make sure d is never 0
+    }
+
+    private static float GetT(float t, float p0, float p1)
+    {
+        float d = Mathf.Abs(p1 - p0);
+        return Mathf.Pow(Mathf.Max(d, 0.000001f), 0.5f) + t; // Make sure d is never 0
     }
 }

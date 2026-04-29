@@ -87,9 +87,6 @@ public class AirfoilGeometryData
     public float tipChord;
     public float twist;
 
-    [Tooltip("How many rings this segment of the wing should be made out of.")]
-    [Min(1)] public int vertsPerMeter = 10;
-
     public override string ToString()
     {
         return
@@ -109,8 +106,7 @@ public class AirfoilGeometryData
             $"CloseEdges: {closeEdges}\n" +
             $"RootChord: {rootChord:F2}\n" +
             $"TipChord: {tipChord:F2}\n" +
-            $"Twist: {twist:F2}\n" +
-            $"Vertices Per Meter: {vertsPerMeter}";
+            $"Twist: {twist:F2}";
     }
 }
 

@@ -25,7 +25,6 @@ MonoBehaviour:
     rootChord: 17.7
     tipChord: 11.5
     twist: -1.5
-    vertsPerMeter: 10
   - airfoilProfile: {fileID: 11400000, guid: c5cdf425ad2242c4cb6e0888e3ed37e9, type: 2}
     segmentType: 1
     interpolation: 2
@@ -38,7 +37,6 @@ MonoBehaviour:
     rootChord: 11.5
     tipChord: 7.2
     twist: -2.5
-    vertsPerMeter: 10
   - airfoilProfile: {fileID: 11400000, guid: 0dca1c6f1ef9b224e828bb7d9ac7111c, type: 2}
     segmentType: 2
     interpolation: 2
@@ -51,7 +49,6 @@ MonoBehaviour:
     rootChord: 7.2
     tipChord: 2.8
     twist: -4
-    vertsPerMeter: 10
   physicsData:
   - parasiticDragCoefficient: 0.009
     oswaldEfficiency: 0.95
@@ -63,7 +60,7 @@ MonoBehaviour:
   - geometryData:
     - airfoilProfile: {fileID: 11400000, guid: 82c78ed9637bf60439cfb7c566bd0432, type: 2}
       segmentType: 0
-      interpolation: 2
+      interpolation: 0
       bezierControlScale: 0
       span: 10
       incidence: 4.5
@@ -73,10 +70,9 @@ MonoBehaviour:
       rootChord: 17.7
       tipChord: 11.5
       twist: -1.5
-      vertsPerMeter: 25
     - airfoilProfile: {fileID: 11400000, guid: c5cdf425ad2242c4cb6e0888e3ed37e9, type: 2}
       segmentType: 1
-      interpolation: 2
+      interpolation: 0
       bezierControlScale: 0
       span: 3.333333
       incidence: 2.5
@@ -86,20 +82,55 @@ MonoBehaviour:
       rootChord: 11.5
       tipChord: 10.544444
       twist: -2.5
-      vertsPerMeter: 25
     physicsData:
       parasiticDragCoefficient: 0.009666666
       oswaldEfficiency: 0.94
     liftCurve:
       serializedVersion: 2
-      m_Curve: []
+      m_Curve:
+      - serializedVersion: 3
+        time: -2.9698749
+        value: 0
+        inSlope: 0
+        outSlope: 0.10562273
+        tangentMode: 65
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 12.053791
+        value: 1.5868406
+        inSlope: 0.10562273
+        outSlope: 0.10562273
+        tangentMode: 5
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 17.053791
+        value: 1.1644809
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 1
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 25.053791
+        value: 0.6702199
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 1
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
   - geometryData:
     - airfoilProfile: {fileID: 11400000, guid: c5cdf425ad2242c4cb6e0888e3ed37e9, type: 2}
       segmentType: 1
-      interpolation: 2
+      interpolation: 0
       bezierControlScale: 0
       span: 11.666667
       incidence: 2.5
@@ -109,10 +140,9 @@ MonoBehaviour:
       rootChord: 10.544444
       tipChord: 7.2
       twist: -2.5
-      vertsPerMeter: 25
     - airfoilProfile: {fileID: 11400000, guid: 0dca1c6f1ef9b224e828bb7d9ac7111c, type: 2}
       segmentType: 2
-      interpolation: 2
+      interpolation: 0
       bezierControlScale: 0
       span: 1.666666
       incidence: 1
@@ -122,20 +152,55 @@ MonoBehaviour:
       rootChord: 7.2
       tipChord: 6.711111
       twist: -4
-      vertsPerMeter: 25
     physicsData:
       parasiticDragCoefficient: 0.011
       oswaldEfficiency: 0.92
     liftCurve:
       serializedVersion: 2
-      m_Curve: []
+      m_Curve:
+      - serializedVersion: 3
+        time: -2.94625
+        value: 0
+        inSlope: 0
+        outSlope: 0.107025266
+        tangentMode: 65
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 11.325142
+        value: 1.5273995
+        inSlope: 0.107025266
+        outSlope: 0.107025266
+        tangentMode: 5
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 16.325142
+        value: 1.1641247
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 1
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 24.325142
+        value: 0.6506584
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 1
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
   - geometryData:
     - airfoilProfile: {fileID: 11400000, guid: 0dca1c6f1ef9b224e828bb7d9ac7111c, type: 2}
       segmentType: 2
-      interpolation: 2
+      interpolation: 0
       bezierControlScale: 0
       span: 13.333334
       incidence: 1
@@ -145,13 +210,48 @@ MonoBehaviour:
       rootChord: 6.711111
       tipChord: 2.8
       twist: -4
-      vertsPerMeter: 25
     physicsData:
       parasiticDragCoefficient: 0.011666667
       oswaldEfficiency: 0.8933333
     liftCurve:
       serializedVersion: 2
-      m_Curve: []
+      m_Curve:
+      - serializedVersion: 3
+        time: -2.5
+        value: 0
+        inSlope: 0
+        outSlope: 0.10814711
+        tangentMode: 65
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 11.125679
+        value: 1.4735777
+        inSlope: 0.10814711
+        outSlope: 0.10814711
+        tangentMode: 5
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 16.125679
+        value: 1.1635001
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 1
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 24.125679
+        value: 0.63992506
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 1
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4

@@ -15,7 +15,7 @@ MonoBehaviour:
   geometryData:
   - airfoilProfile: {fileID: 11400000, guid: 82c78ed9637bf60439cfb7c566bd0432, type: 2}
     segmentType: 0
-    interpolation: 2
+    interpolation: 1
     bezierControlScale: 0
     span: 10
     incidence: 4.5
@@ -27,7 +27,7 @@ MonoBehaviour:
     twist: -1.5
   - airfoilProfile: {fileID: 11400000, guid: c5cdf425ad2242c4cb6e0888e3ed37e9, type: 2}
     segmentType: 1
-    interpolation: 2
+    interpolation: 1
     bezierControlScale: 0
     span: 15
     incidence: 2.5
@@ -39,7 +39,7 @@ MonoBehaviour:
     twist: -2.5
   - airfoilProfile: {fileID: 11400000, guid: 0dca1c6f1ef9b224e828bb7d9ac7111c, type: 2}
     segmentType: 2
-    interpolation: 2
+    interpolation: 1
     bezierControlScale: 0
     span: 15
     incidence: 1
@@ -60,13 +60,13 @@ MonoBehaviour:
   - geometryData:
     - airfoilProfile: {fileID: 11400000, guid: 82c78ed9637bf60439cfb7c566bd0432, type: 2}
       segmentType: 0
-      interpolation: 2
+      interpolation: 0
       bezierControlScale: 0
       span: 8
       incidence: 4.5
       dihedral: 7
       sweep: 33.5
-      closeEdges: 1
+      closeEdges: 0
       rootChord: 17.7
       tipChord: 12.74
       twist: -1.5
@@ -118,19 +118,19 @@ MonoBehaviour:
   - geometryData:
     - airfoilProfile: {fileID: 11400000, guid: 82c78ed9637bf60439cfb7c566bd0432, type: 2}
       segmentType: 0
-      interpolation: 2
+      interpolation: 0
       bezierControlScale: 0
       span: 2
       incidence: 4.5
       dihedral: 7
       sweep: 33.5
-      closeEdges: 1
+      closeEdges: 0
       rootChord: 12.74
       tipChord: 11.5
       twist: -1.5
     - airfoilProfile: {fileID: 11400000, guid: c5cdf425ad2242c4cb6e0888e3ed37e9, type: 2}
       segmentType: 1
-      interpolation: 2
+      interpolation: 0
       bezierControlScale: 0
       span: 6
       incidence: 2.5
@@ -188,7 +188,7 @@ MonoBehaviour:
   - geometryData:
     - airfoilProfile: {fileID: 11400000, guid: c5cdf425ad2242c4cb6e0888e3ed37e9, type: 2}
       segmentType: 1
-      interpolation: 2
+      interpolation: 0
       bezierControlScale: 0
       span: 8
       incidence: 2.5
@@ -246,7 +246,7 @@ MonoBehaviour:
   - geometryData:
     - airfoilProfile: {fileID: 11400000, guid: c5cdf425ad2242c4cb6e0888e3ed37e9, type: 2}
       segmentType: 1
-      interpolation: 2
+      interpolation: 0
       bezierControlScale: 0
       span: 1
       incidence: 2.5
@@ -258,13 +258,13 @@ MonoBehaviour:
       twist: -2.5
     - airfoilProfile: {fileID: 11400000, guid: 0dca1c6f1ef9b224e828bb7d9ac7111c, type: 2}
       segmentType: 2
-      interpolation: 2
+      interpolation: 0
       bezierControlScale: 0
       span: 7
       incidence: 1
       dihedral: 3
       sweep: 36.5
-      closeEdges: 1
+      closeEdges: 0
       rootChord: 7.2
       tipChord: 5.1466665
       twist: -4
@@ -316,13 +316,13 @@ MonoBehaviour:
   - geometryData:
     - airfoilProfile: {fileID: 11400000, guid: 0dca1c6f1ef9b224e828bb7d9ac7111c, type: 2}
       segmentType: 2
-      interpolation: 2
+      interpolation: 0
       bezierControlScale: 0
       span: 8
       incidence: 1
       dihedral: 3
       sweep: 36.5
-      closeEdges: 1
+      closeEdges: 0
       rootChord: 5.1466665
       tipChord: 2.8
       twist: -4

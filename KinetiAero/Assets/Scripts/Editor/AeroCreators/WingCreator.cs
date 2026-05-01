@@ -541,28 +541,44 @@ public class WingCreator : AeroObjectCreator<AirfoilBlueprints>
             {
                 float t = i / (float)steps;
 
-                // Resolve the 4 points needed for Catmull-Rom (P0, P1, P2, P3)
-                // We use our pre-calculated joints and ghost points.
-                Vector3 p0 = (g == 0) ? rootGhost : joints[g - 1];
+                // --- Data Setup for Interpolation ---
                 Vector3 p1 = joints[g];
                 Vector3 p2 = joints[g + 1];
-                Vector3 p3 = (g == geoData.Length - 1) ? tipGhost : joints[g + 2];
 
-                // Resolve rotations similarly
-                float r0 = (g == 0) ? twistGhostRoot : cumulativeTwist[g - 1];
                 float r1 = cumulativeTwist[g];
                 float r2 = cumulativeTwist[g + 1];
-                float r3 = (g == geoData.Length - 1) ? twistGhostTip : cumulativeTwist[g + 2];
 
-                float d0 = (g == 0) ? dihGhostRoot : cumulativeDihedral[g - 1];
                 float d1 = cumulativeDihedral[g];
                 float d2 = cumulativeDihedral[g + 1];
-                float d3 = (g == geoData.Length - 1) ? dihGhostTip : cumulativeDihedral[g + 2];
 
-                // Interpolate
-                Vector3 ribPos = Curves.CatmullRom(p0, p1, p2, p3, t);
-                float ribTwist = Curves.CatmullRom(r0, r1, r2, r3, t);
-                float ribDihedral = Curves.CatmullRom(d0, d1, d2, d3, t);
+                Vector3 ribPos;
+                float ribTwist;
+                float ribDihedral;
+
+                // --- Selective Interpolation Logic ---
+                if (geo.interpolation == WingInterpolationType.Linear)
+                {
+                    // Simple Linear interpolation for straight-tapered sections
+                    ribPos = Vector3.Lerp(p1, p2, t);
+                    ribTwist = Mathf.Lerp(r1, r2, t);
+                    ribDihedral = Mathf.Lerp(d1, d2, t);
+                }
+                else
+                {
+                    // Catmull-Rom for smooth, blended sections
+                    Vector3 p0 = (g == 0) ? rootGhost : joints[g - 1];
+                    Vector3 p3 = (g == geoData.Length - 1) ? tipGhost : joints[g + 2];
+
+                    float r0 = (g == 0) ? twistGhostRoot : cumulativeTwist[g - 1];
+                    float r3 = (g == geoData.Length - 1) ? twistGhostTip : cumulativeTwist[g + 2];
+
+                    float d0 = (g == 0) ? dihGhostRoot : cumulativeDihedral[g - 1];
+                    float d3 = (g == geoData.Length - 1) ? dihGhostTip : cumulativeDihedral[g + 2];
+
+                    ribPos = Curves.CatmullRom(p0, p1, p2, p3, t);
+                    ribTwist = Curves.CatmullRom(r0, r1, r2, r3, t);
+                    ribDihedral = Curves.CatmullRom(d0, d1, d2, d3, t);
+                }
 
                 ribs.Add(new WingRib
                 {

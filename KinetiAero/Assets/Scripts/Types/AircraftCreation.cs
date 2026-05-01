@@ -13,10 +13,16 @@ public enum InitializationSetting
 /// <summary>
 /// How the wing segments are put together.
 /// </summary>
-public enum InterpolationType
+public enum FuselageInterpolationType
 {
     Linear,
     Bezier,
+    CatmullRom
+}
+
+public enum WingInterpolationType
+{
+    Linear,
     CatmullRom
 }
 
@@ -29,7 +35,7 @@ public class Rib
     [Header("Interpolation")]
 
     [Tooltip("How this rib connects to the one after it (next highest z-index).")]
-    public InterpolationType interpolation = InterpolationType.Linear;
+    public FuselageInterpolationType interpolation = FuselageInterpolationType.Linear;
 
     [Tooltip("How many interpolated segments to create between ribs (for non-linear interpolation).")]
     [Min(1)] public int segmentsPerRib = 15;
@@ -72,7 +78,7 @@ public class AirfoilGeometryData
     [Header("Profile")]
     public AirfoilProfile airfoilProfile;
     public SegmentType segmentType = SegmentType.Body;
-    public InterpolationType interpolation = InterpolationType.Linear;
+    public WingInterpolationType interpolation = WingInterpolationType.Linear;
     [Range(0.5f, 2f)] public float bezierControlScale = 1.1f;
 
     [Header("Positioning")]

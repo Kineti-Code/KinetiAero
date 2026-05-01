@@ -1,10 +1,10 @@
 using Assets.Scripts.Mathematics;
 using Assets.Scripts.Types;
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
 using UnityEngine;
+//using karkrefrigerator;
 
 public class WingCreator : AeroObjectCreator<AirfoilBlueprints>
 {
@@ -127,23 +127,79 @@ public class WingCreator : AeroObjectCreator<AirfoilBlueprints>
     protected override GameObject GenerateAeroObject(AirfoilBlueprints data)
     {
         GameObject wingRoot = new(meshName);
+        AirfoilGeometryData[] allGeo = data.geometryData;
 
-        AirfoilGeometryData[] allGeo = data.aeroDefinition.SelectMany(d => d.geometryData).ToArray();
+        // 1. Generate the master high-res path (The "Source of Truth")
+        // vertsPerMeter is a global/field in your class
+        WingRib[] masterRibs = GenerateWingRibs(allGeo, vertsPerMeter);
         var (targetUpper, targetLower) = GetMinimumResolution(allGeo);
-        WingRib[] wingRibs = GenerateWingRibs(allGeo, vertsPerMeter);
 
-        List<Vector3[]> rings = new();
-        List<Vector3[]> normals = new();
+        // 2. Setup the Segmentation Logic
+        int numSegments = numPhysicsDivisions;
+        int totalRibs = masterRibs.Length;
+        Transform lastParent = wingRoot.transform;
 
-        foreach (WingRib rib in wingRibs)
+        for (int s = 0; s < numSegments; s++)
         {
-            AirfoilGeometryData geo = allGeo[rib.geoIndex];
-            var (ring, normal) = GenerateRingFromPose(geo, rib.pose, rib.localT, targetUpper, targetLower);
-            rings.Add(ring);
-            normals.Add(normal);
+            // Calculate the "Bucket" indices for this specific segment
+            // We use floating point ratios to ensure the segments perfectly touch
+            float startRatio = (float)s / numSegments;
+            float endRatio = (float)(s + 1) / numSegments;
+
+            int startIdx = Mathf.RoundToInt(startRatio * (totalRibs - 1));
+            int endIdx = Mathf.RoundToInt(endRatio * (totalRibs - 1));
+
+            // Create the hierarchical GameObject
+            GameObject segmentGO = new($"{meshName}_Segment_{s}");
+            segmentGO.transform.SetParent(lastParent, false);
+
+            // Define the Pivot Point (Localize the start rib pose to the parent)
+            Vector3 worldStartPos = masterRibs[startIdx].pose.position;
+            Quaternion worldStartRot = masterRibs[startIdx].pose.rotation;
+
+            Vector3 localPos = (s == 0) ? worldStartPos : lastParent.InverseTransformPoint(worldStartPos);
+            Quaternion localRot = (s == 0) ? worldStartRot : Quaternion.Inverse(lastParent.rotation) * worldStartRot;
+
+            segmentGO.transform.SetLocalPositionAndRotation(localPos, localRot);
+
+            // 3. Generate Localized Mesh Data
+            List<Vector3[]> localRings = new();
+            List<Vector3[]> localNormals = new();
+
+            for (int i = startIdx; i <= endIdx; i++)
+            {
+                // Generate the global ring first
+                var (ring, norms) = GenerateRingFromPose(
+                    allGeo[masterRibs[i].geoIndex],
+                    masterRibs[i].pose,
+                    masterRibs[i].localT,
+                    targetUpper,
+                    targetLower
+                );
+
+                // Localize every point in the ring to the segment's pivot
+                for (int p = 0; p < ring.Length; p++)
+                {
+                    ring[p] = segmentGO.transform.InverseTransformPoint(ring[p]);
+                    norms[p] = Quaternion.Inverse(segmentGO.transform.localRotation) * (Quaternion.Inverse(lastParent.rotation) * norms[p]);
+                }
+
+                localRings.Add(ring);
+                localNormals.Add(norms);
+            }
+
+            // 4. Construct and attach the Mesh
+            // Pass startIdx so AddCap knows if it's a global boundary
+            Mesh segmentMesh = BuildMeshFromRings(localRings, localNormals, allGeo, masterRibs, startIdx);
+            segmentMesh.name = $"{meshName}_Mesh_{s}";
+
+            // Using your helper to add renderer/filter
+            segmentGO.AddAeroMesh(segmentMesh);
+
+            // Update parent for the next iteration to create the chain
+            lastParent = segmentGO.transform;
         }
 
-        wingRoot.AddAeroMesh(BuildMeshFromRings(rings, normals));
         return wingRoot;
     }
 
@@ -615,31 +671,55 @@ public class WingCreator : AeroObjectCreator<AirfoilBlueprints>
         return normal;
     }
 
-    private Mesh BuildMeshFromRings(List<Vector3[]> rings, List<Vector3[]> normals)
+    private Mesh BuildMeshFromRings(List<Vector3[]> rings, List<Vector3[]> normals, AirfoilGeometryData[] geoData, WingRib[] ribs, int startIndex)
     {
-        if (rings == null || normals == null || rings.Count < 2 || normals.Count < 2) return null;
+        if (rings == null || rings.Count < 2) return null;
 
-        Mesh mesh = new()
-        {
-            indexFormat = UnityEngine.Rendering.IndexFormat.UInt32
-        };
+        Mesh mesh = new() { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
 
         List<Vector3> verts = new();
-        List<Vector3> norms = new();
+        List<Vector3> finalNorms = new(); // Must match verts count exactly
         List<int> triangles = new();
 
         int pointsPerRing = rings[0].Length;
 
+        // 1. Handle Caps
+        for (int r = 0; r < rings.Count; r++)
+        {
+            int globalRibIdx = startIndex + r;
+            int geoIdx = ribs[globalRibIdx].geoIndex;
+
+            if (geoData[geoIdx].closeEdges)
+            {
+                // Start Cap
+                if (r == 0 && (globalRibIdx == 0 || ribs[globalRibIdx - 1].geoIndex != geoIdx))
+                {
+                    // Root cap faces "Left" (relative to the wing segment)
+                    AddCapWithNormals(verts, finalNorms, triangles, rings[r], Vector3.left, true);
+                }
+
+                // End Cap
+                if (r == rings.Count - 1 && (globalRibIdx == ribs.Length - 1 || ribs[globalRibIdx + 1].geoIndex != geoIdx))
+                {
+                    // Tip cap faces "Right"
+                    AddCapWithNormals(verts, finalNorms, triangles, rings[r], Vector3.right, false);
+                }
+            }
+        }
+
+        // 2. Generate the "Skin"
+        int skinStartOffset = verts.Count;
+
         for (int r = 0; r < rings.Count; r++)
         {
             verts.AddRange(rings[r]);
-            norms.AddRange(normals[r]);
+            finalNorms.AddRange(normals[r]); // Add your manual normals here!
         }
 
         for (int r = 0; r < rings.Count - 1; r++)
         {
-            int currentRingOffset = r * pointsPerRing;
-            int nextRingOffset = (r + 1) * pointsPerRing;
+            int currentRingOffset = skinStartOffset + (r * pointsPerRing);
+            int nextRingOffset = skinStartOffset + ((r + 1) * pointsPerRing);
 
             for (int p = 0; p < pointsPerRing; p++)
             {
@@ -650,23 +730,58 @@ public class WingCreator : AeroObjectCreator<AirfoilBlueprints>
                 int v2 = nextRingOffset + p;
                 int v3 = nextRingOffset + pNext;
 
+                // Clockwise winding for Unity
                 triangles.Add(v0);
-                triangles.Add(v1);
                 triangles.Add(v2);
+                triangles.Add(v1);
 
                 triangles.Add(v1);
-                triangles.Add(v3);
                 triangles.Add(v2);
+                triangles.Add(v3);
             }
         }
 
         mesh.vertices = verts.ToArray();
-        mesh.normals = norms.ToArray();
+        mesh.normals = finalNorms.ToArray(); // Now they match 1:1
         mesh.triangles = triangles.ToArray();
 
         mesh.RecalculateBounds();
+        // Do NOT call RecalculateNormals() here, it will overwrite your work.
 
         return mesh;
+    }
+
+    private void AddCapWithNormals(List<Vector3> vertices, List<Vector3> norms, List<int> triangles, Vector3[] ring, Vector3 facingDir, bool reverse)
+    {
+        int centerIndex = vertices.Count;
+        vertices.Add(GetCenter(ring));
+        norms.Add(facingDir); // The hub faces the same way as the rim
+
+        int ringStartIndex = vertices.Count;
+        foreach (Vector3 p in ring)
+        {
+            vertices.Add(p);
+            norms.Add(facingDir); // Every vertex in the cap faces the same direction (Flat shading)
+        }
+
+        for (int i = 0; i < ring.Length; i++)
+        {
+            int current = ringStartIndex + i;
+            int next = ringStartIndex + (i + 1) % ring.Length;
+
+            if (reverse)
+            {
+                triangles.Add(centerIndex);
+                triangles.Add(next);
+                triangles.Add(current);
+            }
+            else
+            {
+                triangles.Add(centerIndex);
+                triangles.Add(current);
+                triangles.Add(next);
+            }
+        }
     }
 
     private Vector3 GetCenter(Vector3[] ring)

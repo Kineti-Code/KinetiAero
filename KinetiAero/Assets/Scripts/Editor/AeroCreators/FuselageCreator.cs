@@ -1,4 +1,5 @@
 using Assets.Scripts.Data.Aircraft;
+using Assets.Scripts.Mathematics;
 using Assets.Scripts.Types;
 using System.Collections.Generic;
 using System.Linq;
@@ -205,8 +206,8 @@ public class FuselageCreator : AeroObjectCreator<FuselageGeometricData>
             case FuselageInterpolationType.Bezier:
                 Vector3 cOffset = (sortedRibs[r].offset + sortedRibs[r + 1].offset) / 2f;
                 Vector2 cScale = (sortedRibs[r].scale + sortedRibs[r + 1].scale) * sortedRibs[r].bezierControlScale;
-                currentOffset = Curves.CalculateBezier(sortedRibs[r].offset, cOffset, sortedRibs[r + 1].offset, t);
-                currentScale = Curves.CalculateBezier(sortedRibs[r].scale, cScale, sortedRibs[r + 1].scale, t);
+                currentOffset = Curves.Bezier(sortedRibs[r].offset, cOffset, sortedRibs[r + 1].offset, t);
+                currentScale = Curves.Bezier(sortedRibs[r].scale, cScale, sortedRibs[r + 1].scale, t);
                 currentZ = Mathf.Lerp(sortedRibs[r].z, sortedRibs[r + 1].z, t);
                 currentShapeFactor = Mathf.Lerp(sortedRibs[r].shapeFactor, sortedRibs[r + 1].shapeFactor, t);
                 break;

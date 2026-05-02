@@ -6,9 +6,11 @@ using UnityEngine;
 //using karkrefrigerator;
 
 // TODO
-// Refactor and comment stuff (ik theres probably longer methods that can be divided)
+// Comment stuff
+// Find a better way to define physics and geometry data (rn if u want to sync them its not possible)
 // Calculate volume --> make fuel and mass stuff work
 // Let people save meshes - Should just define a folder that all meshes go into
+// Figure out how physics stuff should work
 public class WingCreator : AeroObjectCreator<AirfoilBlueprints>
 {
     #region Data Structures
@@ -35,6 +37,8 @@ public class WingCreator : AeroObjectCreator<AirfoilBlueprints>
     private int vertsPerMeter = 10;
     private LiftSetting[] liftSettings;
     private bool segmentsCreated;
+    private AeroDefinition[] currentDefinition;
+
     private Vector2 liftSettingsScrollPos;
 
     [MenuItem("Tools/Aircraft Creator/Wing Creator")]
@@ -48,6 +52,7 @@ public class WingCreator : AeroObjectCreator<AirfoilBlueprints>
 
     public override void OnActiveDataChanged()
     {
+        currentDefinition = null;
         segmentsCreated = false;
     }
 
@@ -63,7 +68,7 @@ public class WingCreator : AeroObjectCreator<AirfoilBlueprints>
         return asset;
     }
 
-    protected override float GetCurrentVolume() => 0;
+    protected override float GetCurrentVolume() => 67.67f;
 
     protected override void DrawGeometrySettings()
     {
@@ -75,20 +80,20 @@ public class WingCreator : AeroObjectCreator<AirfoilBlueprints>
 
         if (GUILayout.Button("Create Segments"))
         {
-            ActiveData.aeroDefinition = GenerateSubdivisionData(ActiveData, numPhysicsDivisions);
-            liftSettings = new LiftSetting[ActiveData.aeroDefinition.Length];
+            currentDefinition = GenerateSubdivisionData(ActiveData, numPhysicsDivisions);
+            liftSettings = new LiftSetting[currentDefinition.Length];
             for (int i = 0; i < liftSettings.Length; i++) liftSettings[i] = new LiftSetting();
             segmentsCreated = true;
         }
 
-        if (segmentsCreated && liftSettings != null && ActiveData.aeroDefinition.Length > 0)
+        if (segmentsCreated && liftSettings != null && currentDefinition.Length > 0)
         {
             GUILayout.Space(5);
             GUILayout.Label("Lift Curve Settings", EditorStyles.boldLabel);
 
             liftSettingsScrollPos = EditorGUILayout.BeginScrollView(liftSettingsScrollPos);
 
-            int count = Mathf.Min(liftSettings.Length, ActiveData.aeroDefinition.Length);
+            int count = Mathf.Min(liftSettings.Length, currentDefinition.Length);
 
             for (int i = 0; i < count; i++)
             {
@@ -97,7 +102,7 @@ public class WingCreator : AeroObjectCreator<AirfoilBlueprints>
                 liftSettings[i].curveInitializationSetting = (InitializationSetting)EditorGUILayout.EnumPopup("Initialization", liftSettings[i].curveInitializationSetting);
                 EditorGUILayout.EndHorizontal();
                 if (liftSettings[i].curveInitializationSetting == InitializationSetting.Automatic) liftSettings[i].camberEffectivenessFactor = EditorGUILayout.Slider("Camber Effectiveness", liftSettings[i].camberEffectivenessFactor, 1f, 1.1f);
-                ActiveData.aeroDefinition[i].liftCurve = EditorGUILayout.CurveField("Lift Curve", ActiveData.aeroDefinition[i].liftCurve);
+                currentDefinition[i].liftCurve = EditorGUILayout.CurveField("Lift Curve", currentDefinition[i].liftCurve);
                 GUILayout.Space(5);
             }
 
@@ -105,9 +110,9 @@ public class WingCreator : AeroObjectCreator<AirfoilBlueprints>
 
             if (GUILayout.Button("Generate Lift Curves"))
             {
-                for (int i = 0; i < ActiveData.aeroDefinition.Length; i++)
+                for (int i = 0; i < currentDefinition.Length; i++)
                 {
-                    AeroDefinition node = ActiveData.aeroDefinition[i];
+                    AeroDefinition node = currentDefinition[i];
                     LiftSetting settings = liftSettings[i];
                     if (settings.curveInitializationSetting == InitializationSetting.Manual) continue;
                     node.liftCurve = GenerateSegmentedAverageLiftCurve(
@@ -242,6 +247,7 @@ public class WingCreator : AeroObjectCreator<AirfoilBlueprints>
                 searchSpan += geo.span;
             }
 
+            // Geo data still needed to create lift curves
             results[n] = new AeroDefinition(overlappingGeometry.ToArray(), nodePhysics, new AnimationCurve()); // Empty animation curve since the geometry has changed
             currentSpanProgress = nodeEnd;
         }
@@ -492,6 +498,7 @@ public class WingCreator : AeroObjectCreator<AirfoilBlueprints>
         Vector3 currentPos = Vector3.zero;
         joints[0] = currentPos;
 
+        // Calculate joints (connections between segments + at beginning and end)
         for (int i = 0; i < geoData.Length; i++)
         {
             float z = geoData[i].span;
@@ -554,57 +561,42 @@ public class WingCreator : AeroObjectCreator<AirfoilBlueprints>
 
     private (Vector3[] ring, Vector3[] normals) GenerateRingFromPose(AirfoilGeometryData geo, Pose pose, float segmentT, int targetUpper, int targetLower)
     {
-        // 1. Resample surfaces
         Vector2[] upper = ResampleSurface(geo.airfoilProfile.upperSurface, targetUpper);
         Vector2[] lower = ResampleSurface(geo.airfoilProfile.lowerSurface, targetLower);
 
-        // We subtract 1 because the Leading Edge point is shared by both arrays
-        int totalPoints = targetUpper + targetLower - 1;
+        int totalPoints = targetUpper + targetLower - 1; // Minus 1 since leading edge is shared by both arrays
         Vector3[] ring = new Vector3[totalPoints];
         Vector3[] ringNormals = new Vector3[totalPoints];
 
         Matrix4x4 m = Matrix4x4.TRS(pose.position, pose.rotation, Vector3.one);
         float chord = Mathf.Lerp(geo.rootChord, geo.tipChord, segmentT);
+        int nextIndex = 0;
 
-        int currentIndex = 0;
-
-        for (int i = 0; i < upper.Length; i++)
-        {
-            Vector3 localPt = new((upper[i].x - 1f) * chord, upper[i].y * chord, 0f);
-            ring[currentIndex++] = m.MultiplyPoint3x4(localPt);
-        }
-
-        for (int i = 1; i < lower.Length; i++)
-        {
-            Vector3 localPt = new((lower[i].x - 1f) * chord, lower[i].y * chord, 0f);
-            ring[currentIndex++] = m.MultiplyPoint3x4(localPt);
-        }
-
-        currentIndex = 0;
-
-        for (int i = 0; i < upper.Length; i++)
-        {
-            ringNormals[currentIndex] = GetNormalFromSurface(
-                i,
-                upper,
-                pose.rotation
-            );
-            currentIndex++;
-        }
-
-        for (int i = 1; i < lower.Length; i++)
-        {
-            ringNormals[currentIndex] = GetNormalFromSurface(
-                i,
-                lower,
-                pose.rotation
-            );
-            currentIndex++;
-        }
+        ProcessSurface(upper, ring, ringNormals, ref nextIndex, m, chord, pose.rotation, false);
+        ProcessSurface(lower, ring, ringNormals, ref nextIndex, m, chord, pose.rotation, true);
 
         return (ring, ringNormals);
     }
 
+    private void ProcessSurface(Vector2[] surfaceCoords, Vector3[] ring, Vector3[] normals, ref int index, Matrix4x4 matrix, float chord, Quaternion rotation, bool skipFirst)
+    {
+        int loopStart = skipFirst ? 1 : 0;
+
+        for (int i = loopStart; i < surfaceCoords.Length; i++)
+        {
+            Vector3 localPt = new((surfaceCoords[i].x - 1f) * chord, surfaceCoords[i].y * chord, 0f);
+            ring[index] = matrix.MultiplyPoint3x4(localPt);
+            normals[index] = GetNormalFromSurface(i, surfaceCoords, rotation);
+            index++;
+        }
+    }
+
+    /// <summary>
+    /// Reduces size of airfoil coordinates to a specific amount.
+    /// </summary>
+    /// <param name="originalSurface">Original array of coordinates.</param>
+    /// <param name="targetCount">Target amount of coordinates.</param>
+    /// <returns>New coordinate array with target amount of coordinates.</returns>
     private Vector2[] ResampleSurface(Vector2[] originalSurface, int targetCount)
     {
         Vector2[] resampled = new Vector2[targetCount];
@@ -640,15 +632,14 @@ public class WingCreator : AeroObjectCreator<AirfoilBlueprints>
     {
         if (rings == null || rings.Count < 2) return null;
 
-        Mesh mesh = new() { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+        Mesh mesh = new();
 
         List<Vector3> verts = new();
-        List<Vector3> finalNorms = new(); // Must match verts count exactly
+        List<Vector3> norms = new();
         List<int> triangles = new();
 
         int pointsPerRing = rings[0].Length;
 
-        // 1. Handle Caps
         for (int r = 0; r < rings.Count; r++)
         {
             int globalRibIdx = startIndex + r;
@@ -656,23 +647,26 @@ public class WingCreator : AeroObjectCreator<AirfoilBlueprints>
 
             if (geoData[geoIdx].closeEdges)
             {
-                // Start Cap
                 if (r == 0 && (globalRibIdx == 0 || ribs[globalRibIdx - 1].geoIndex != geoIdx))
-                    AddCapWithNormals(verts, finalNorms, triangles, rings[r], Vector3.left, true);
+                    AddCapWithNormals(verts, norms, triangles, rings[r], Vector3.left, true);
 
-                // End Cap
                 if (r == rings.Count - 1 && (globalRibIdx == ribs.Length - 1 || ribs[globalRibIdx + 1].geoIndex != geoIdx))
-                    AddCapWithNormals(verts, finalNorms, triangles, rings[r], Vector3.right, false);
+                    AddCapWithNormals(verts, norms, triangles, rings[r], Vector3.right, false);
             }
         }
 
-        // 2. Generate the "Skin"
         int skinStartOffset = verts.Count;
 
         for (int r = 0; r < rings.Count; r++)
         {
             verts.AddRange(rings[r]);
-            finalNorms.AddRange(normals[r]); // Add your manual normals here!
+            norms.AddRange(normals[r]);
+        }
+
+        if (verts.Count > 65535) // Make sure people aren't making meshes too large (unsigned 16-bit int limit)
+        {
+            Debug.LogError("Mesh exceeds maximum vertex count (65535)! Reduce resolution or create more subdivisions.");
+            return mesh;
         }
 
         for (int r = 0; r < rings.Count - 1; r++)
@@ -683,7 +677,7 @@ public class WingCreator : AeroObjectCreator<AirfoilBlueprints>
         }
 
         mesh.SetVertices(verts);
-        mesh.SetNormals(finalNorms);
+        mesh.SetNormals(norms);
         mesh.SetTriangles(triangles, 0);
 
         mesh.RecalculateBounds();

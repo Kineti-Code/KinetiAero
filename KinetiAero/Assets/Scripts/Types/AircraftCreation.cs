@@ -143,6 +143,7 @@ public class AirfoilPhysicsData
     }
 }
 
+// TODO: Log liftCurve by looping through keyframes
 [Serializable]
 public class AeroDefinition
 {

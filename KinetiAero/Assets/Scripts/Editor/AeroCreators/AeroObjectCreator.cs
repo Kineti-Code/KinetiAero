@@ -1,8 +1,9 @@
 using Assets.Scripts.Types;
-using System.IO;
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 
+// TODO: Organize into regions and stuff
 /// <summary>
 /// Base class for toolbar aeroobject creation (wings, fuselage, etc).
 /// </summary>
@@ -131,6 +132,81 @@ public abstract class AeroObjectCreator<T> : EditorWindow where T : ScriptableOb
         AssetDatabase.CreateAsset(mesh, relPath);
         AssetDatabase.SaveAssets();
         return relPath;
+    }
+
+    protected void StitchRings(List<int> triangles, int currentRingOffset, int nextRingOffset, int pointsPerRing, StitchDirection dir)
+    {
+        for (int p = 0; p < pointsPerRing; p++)
+        {
+            int pNext = (p + 1) % pointsPerRing;
+
+            int v0 = currentRingOffset + p;
+            int v1 = currentRingOffset + pNext;
+            int v2 = nextRingOffset + p;
+            int v3 = nextRingOffset + pNext;
+
+            if (dir == StitchDirection.Clockwise)
+            {
+                triangles.Add(v0);
+                triangles.Add(v2);
+                triangles.Add(v1);
+
+                triangles.Add(v1);
+                triangles.Add(v2);
+                triangles.Add(v3);
+            }
+
+            else
+            {
+                triangles.Add(v0);
+                triangles.Add(v1);
+                triangles.Add(v2);
+
+                triangles.Add(v1);
+                triangles.Add(v3);
+                triangles.Add(v2);
+            }
+        }
+    }
+
+    protected void AddCapWithNormals(List<Vector3> vertices, List<Vector3> norms, List<int> triangles, Vector3[] ring, Vector3 facingDir, bool reverse)
+    {
+        int centerIndex = vertices.Count;
+        vertices.Add(GetCenter(ring));
+        norms.Add(facingDir); // The hub faces the same way as the rim
+
+        int ringStartIndex = vertices.Count;
+        foreach (Vector3 p in ring)
+        {
+            vertices.Add(p);
+            norms.Add(facingDir); // Every vertex in the cap faces the same direction (Flat shading)
+        }
+
+        for (int i = 0; i < ring.Length; i++)
+        {
+            int current = ringStartIndex + i;
+            int next = ringStartIndex + (i + 1) % ring.Length;
+
+            if (reverse)
+            {
+                triangles.Add(centerIndex);
+                triangles.Add(next);
+                triangles.Add(current);
+            }
+            else
+            {
+                triangles.Add(centerIndex);
+                triangles.Add(current);
+                triangles.Add(next);
+            }
+        }
+    }
+
+    protected Vector3 GetCenter(Vector3[] ring)
+    {
+        Vector3 sum = Vector3.zero;
+        foreach (Vector3 point in ring) sum += point;
+        return sum / ring.Length;
     }
 
     private string ConvertToRelativePath(string absPath)

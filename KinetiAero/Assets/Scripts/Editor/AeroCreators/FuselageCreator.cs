@@ -1,6 +1,6 @@
 using Assets.Scripts.Data.Aircraft;
-using Assets.Scripts.Physical.Aircraft;
 using Assets.Scripts.Types;
+using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
 using UnityEngine;
@@ -82,7 +82,7 @@ public class FuselageCreator : AeroObjectCreator<FuselageGeometricData>
 
     #endregion
 
-    #region Math
+    #region Mesh Generation
 
     /// <summary>
     /// Sorts ribs from greatest to least z-coordinate.
@@ -105,19 +105,11 @@ public class FuselageCreator : AeroObjectCreator<FuselageGeometricData>
         totalSlices += 1; // Accounts for tail slice
 
         Mesh mesh = new();
-        Vector3[] vertices = new Vector3[totalSlices * radialSegments + 2];
-        Vector2[] uvs = new Vector2[vertices.Length];
-        int[] triangles = new int[(totalSlices - 1) * radialSegments * 6 + (2 * radialSegments * 3)];
+        List<Vector3> vertices = new();
+        List<Vector3> normals = new();
+        List<int> triangles = new();
 
-        int noseCenterIdx = vertices.Length - 2;
-        int tailCenterIdx = vertices.Length - 1;
-
-        vertices[noseCenterIdx] = new Vector3(sortedRibs[0].offset.x, sortedRibs[0].offset.y, sortedRibs[0].z);
-        vertices[tailCenterIdx] = new Vector3(sortedRibs[physicalRibCount - 1].offset.x, sortedRibs[physicalRibCount - 1].offset.y, sortedRibs[physicalRibCount - 1].z);
-        uvs[noseCenterIdx] = new Vector2(0.5f, 1f);
-        uvs[tailCenterIdx] = new Vector2(0.5f, 0f);
-
-        int triPtr = 0;
+        Vector3[][] allRings = new Vector3[totalSlices][];
         int sliceCount = 0;
 
         for (int r = 0; r < physicalRibCount - 1; r++)
@@ -125,53 +117,49 @@ public class FuselageCreator : AeroObjectCreator<FuselageGeometricData>
             int segmentsInGap = sortedRibs[r].segmentsPerRib;
 
             for (int step = 0; step < segmentsInGap; step++)
-            {
-                float t = (float)step / segmentsInGap;
-                ProcessSlice(vertices, uvs, triangles, ref triPtr, sliceCount, totalSlices, r, t, sortedRibs, radialSegments);
-                sliceCount++;
-            }
+                allRings[sliceCount++] = GenerateSliceVertices(r, (float)step / segmentsInGap, sortedRibs, radialSegments);
         }
+        allRings[totalSlices - 1] = GenerateSliceVertices(physicalRibCount - 2, 1.0f, sortedRibs, radialSegments);
 
-        ProcessSlice(vertices, uvs, triangles, ref triPtr, sliceCount, totalSlices, physicalRibCount - 2, 1.0f, sortedRibs, radialSegments);
+        AddCapWithNormals(vertices, normals, triangles, allRings[0], Vector3.forward, true);
 
-        for (int s = 0; s < radialSegments; s++)
+        int skinStartOffset = vertices.Count;
+        for (int i = 0; i < totalSlices; i++)
         {
-            triangles[triPtr++] = noseCenterIdx;
-            triangles[triPtr++] = (s + 1) % radialSegments;
-            triangles[triPtr++] = s;
+            vertices.AddRange(allRings[i]);
+            foreach (var p in allRings[i]) normals.Add(Vector3.zero); // Dummy data to keep length same as vertices
         }
 
-        int lastRibStart = (totalSlices - 1) * radialSegments;
-        for (int s = 0; s < radialSegments; s++)
+        for (int i = 0; i < totalSlices - 1; i++)
         {
-            triangles[triPtr++] = tailCenterIdx;
-            triangles[triPtr++] = lastRibStart + s;
-            triangles[triPtr++] = lastRibStart + (s + 1) % radialSegments;
+            int currentRingStart = skinStartOffset + (i * radialSegments);
+            int nextRingStart = skinStartOffset + ((i + 1) * radialSegments);
+            StitchRings(triangles, currentRingStart, nextRingStart, radialSegments, StitchDirection.CounterClockwise);
         }
 
-        mesh.vertices = vertices;
-        mesh.triangles = triangles;
-        mesh.uv = uvs;
+        AddCapWithNormals(vertices, normals, triangles, allRings[totalSlices - 1], Vector3.back, false);
+
+        mesh.SetVertices(vertices);
+        mesh.SetTriangles(triangles, 0);
+        
         mesh.RecalculateNormals();
         mesh.RecalculateBounds();
         return mesh;
     }
 
     /// <summary>
-    /// Generates the geometry for a single fuselage ring.
+    /// Generates and returns the vertices for a single fuselage ring.
     /// </summary>
     /// <param name="vertices">Array storing all vertex positions.</param>
     /// <param name="uvs">Stores texture coordinates.</param>
-    /// <param name="triangles">Stores the order of vertices to form the faces of each mesh.</param>
-    /// <param name="triPtr">Reference to current index of triangles array to keep track of where this method stops writing.</param>
     /// <param name="sliceIdx">Index of current slice being processed.</param>
-    /// <param name="totalSlices">Total number of slices in the mesh, mainly for UV mapping.</param>
     /// <param name="r">Current rib being worked with.</param>
     /// <param name="t">Current slice divided by total segments in the gap being filled (for interpolation).</param>
     /// <param name="sortedRibs">Array of ribs sorted from greatest to least z-value (back to front).</param>
     /// <param name="radialSegments">How many vertices each cross-section is made of.</param>
-    private void ProcessSlice(Vector3[] vertices, Vector2[] uvs, int[] triangles, ref int triPtr, int sliceIdx, int totalSlices, int r, float t, Rib[] sortedRibs, int radialSegments)
+    private Vector3[] GenerateSliceVertices(int r, float t, Rib[] sortedRibs, int radialSegments)
     {
+        Vector3[] ring = new Vector3[radialSegments];
         FuselageCrossSection crossSection = CalculateCrossSection(sortedRibs, r, t);
 
         // Vertex Generation
@@ -185,25 +173,10 @@ public class FuselageCreator : AeroObjectCreator<FuselageGeometricData>
             float x = Mathf.Sign(cosAngle) * Mathf.Pow(Mathf.Abs(cosAngle), exponent) * crossSection.currentRadius.x;
             float y = Mathf.Sign(sinAngle) * Mathf.Pow(Mathf.Abs(sinAngle), exponent) * crossSection.currentRadius.y;
 
-            int vIdx = sliceIdx * radialSegments + s;
-            vertices[vIdx] = new Vector3(x + crossSection.currentOffset.x, y + crossSection.currentOffset.y, crossSection.currentZ);
-            uvs[vIdx] = new Vector2(s / (float)radialSegments, sliceIdx / (float)(totalSlices - 1));
-
-            if (sliceIdx < totalSlices - 1)
-            {
-                int curr = sliceIdx * radialSegments + s;
-                int next = (sliceIdx + 1) * radialSegments + s;
-                int above = sliceIdx * radialSegments + (s + 1) % radialSegments;
-                int aboveNext = (sliceIdx + 1) * radialSegments + (s + 1) % radialSegments;
-
-                triangles[triPtr++] = curr;
-                triangles[triPtr++] = above;
-                triangles[triPtr++] = next;
-                triangles[triPtr++] = next;
-                triangles[triPtr++] = above;
-                triangles[triPtr++] = aboveNext;
-            }
+            ring[s] = new Vector3(x + crossSection.currentOffset.x, y + crossSection.currentOffset.y, crossSection.currentZ);
         }
+
+        return ring;
     }
 
     /// <summary>
@@ -239,14 +212,20 @@ public class FuselageCreator : AeroObjectCreator<FuselageGeometricData>
                 break;
 
             case FuselageInterpolationType.CatmullRom:
-                Rib p0 = sortedRibs[Mathf.Max(r - 1, 0)];
-                Rib p1 = sortedRibs[r];
-                Rib p2 = sortedRibs[r + 1];
-                Rib p3 = sortedRibs[Mathf.Min(r + 2, sortedRibs.Length - 1)];
-                currentOffset = Curves.CatmullRom(p0.offset, p1.offset, p2.offset, p3.offset, t);
-                currentScale = Curves.CatmullRom(p0.scale, p1.scale, p2.scale, p3.scale, t);
-                currentZ = Curves.CatmullRom(p0.z, p1.z, p2.z, p3.z, t);
-                currentShapeFactor = Curves.CatmullRom(p0.shapeFactor, p1.shapeFactor, p2.shapeFactor, p3.shapeFactor, t);
+                Vector2[] allOffsets = sortedRibs.Select(r => r.offset).ToArray();
+                Vector2[] allScales = sortedRibs.Select(r => r.scale).ToArray();
+                float[] allZ = sortedRibs.Select(r => r.z).ToArray();
+                float[] allShapeFactors = sortedRibs.Select(r => r.shapeFactor).ToArray();
+
+                Curves.GetSplinePoints(allOffsets, r, out Vector2 o0, out Vector2 o1, out Vector2 o2, out Vector2 o3);
+                Curves.GetSplinePoints(allScales, r, out Vector2 s0, out Vector2 s1, out Vector2 s2, out Vector2 s3);
+                Curves.GetSplinePoints(allZ, r, out float z0, out float z1, out float z2, out float z3);
+                Curves.GetSplinePoints(allShapeFactors, r, out float sh0, out float sh1, out float sh2, out float sh3);
+
+                currentOffset = Curves.CatmullRom(o0, o1, o2, o3, t);
+                currentScale = Curves.CatmullRom(s0, s1, s2, s3, t);
+                currentZ = Curves.CatmullRom(z0, z1, z2, z3, t);
+                currentShapeFactor = Curves.CatmullRom(sh0, sh1, sh2, sh3, t);
                 break;
         }
 

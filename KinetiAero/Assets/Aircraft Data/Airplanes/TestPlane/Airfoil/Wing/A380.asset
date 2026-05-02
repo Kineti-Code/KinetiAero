@@ -47,7 +47,7 @@ MonoBehaviour:
     sweep: 36.5
     closeEdges: 0
     rootChord: 7.2
-    tipChord: 2.8
+    tipChord: 2
     twist: -4
   physicsData:
   - parasiticDragCoefficient: 0.009
@@ -60,7 +60,7 @@ MonoBehaviour:
   - geometryData:
     - airfoilProfile: {fileID: 11400000, guid: 82c78ed9637bf60439cfb7c566bd0432, type: 2}
       segmentType: 0
-      interpolation: 0
+      interpolation: 1
       bezierControlScale: 0
       span: 8
       incidence: 4.5
@@ -118,7 +118,7 @@ MonoBehaviour:
   - geometryData:
     - airfoilProfile: {fileID: 11400000, guid: 82c78ed9637bf60439cfb7c566bd0432, type: 2}
       segmentType: 0
-      interpolation: 0
+      interpolation: 1
       bezierControlScale: 0
       span: 2
       incidence: 4.5
@@ -130,7 +130,7 @@ MonoBehaviour:
       twist: -1.5
     - airfoilProfile: {fileID: 11400000, guid: c5cdf425ad2242c4cb6e0888e3ed37e9, type: 2}
       segmentType: 1
-      interpolation: 0
+      interpolation: 1
       bezierControlScale: 0
       span: 6
       incidence: 2.5
@@ -188,7 +188,7 @@ MonoBehaviour:
   - geometryData:
     - airfoilProfile: {fileID: 11400000, guid: c5cdf425ad2242c4cb6e0888e3ed37e9, type: 2}
       segmentType: 1
-      interpolation: 0
+      interpolation: 1
       bezierControlScale: 0
       span: 8
       incidence: 2.5
@@ -246,7 +246,7 @@ MonoBehaviour:
   - geometryData:
     - airfoilProfile: {fileID: 11400000, guid: c5cdf425ad2242c4cb6e0888e3ed37e9, type: 2}
       segmentType: 1
-      interpolation: 0
+      interpolation: 1
       bezierControlScale: 0
       span: 1
       incidence: 2.5
@@ -258,7 +258,7 @@ MonoBehaviour:
       twist: -2.5
     - airfoilProfile: {fileID: 11400000, guid: 0dca1c6f1ef9b224e828bb7d9ac7111c, type: 2}
       segmentType: 2
-      interpolation: 0
+      interpolation: 1
       bezierControlScale: 0
       span: 7
       incidence: 1
@@ -266,7 +266,7 @@ MonoBehaviour:
       sweep: 36.5
       closeEdges: 0
       rootChord: 7.2
-      tipChord: 5.1466665
+      tipChord: 4.3066664
       twist: -4
     physicsData:
       parasiticDragCoefficient: 0.0114
@@ -278,16 +278,16 @@ MonoBehaviour:
         time: -2.56375
         value: 0
         inSlope: 0
-        outSlope: 0.106408685
+        outSlope: 0.106592156
         tangentMode: 65
         weightedMode: 0
         inWeight: 0
         outWeight: 0
       - serializedVersion: 3
         time: 11.117796
-        value: 1.4558353
-        inSlope: 0.106408685
-        outSlope: 0.106408685
+        value: 1.4583455
+        inSlope: 0.106592156
+        outSlope: 0.106592156
         tangentMode: 5
         weightedMode: 0
         inWeight: 0
@@ -316,15 +316,15 @@ MonoBehaviour:
   - geometryData:
     - airfoilProfile: {fileID: 11400000, guid: 0dca1c6f1ef9b224e828bb7d9ac7111c, type: 2}
       segmentType: 2
-      interpolation: 0
+      interpolation: 1
       bezierControlScale: 0
       span: 8
       incidence: 1
       dihedral: 3
       sweep: 36.5
       closeEdges: 0
-      rootChord: 5.1466665
-      tipChord: 2.8
+      rootChord: 4.3066664
+      tipChord: 1
       twist: -4
     physicsData:
       parasiticDragCoefficient: 0.0118
@@ -336,16 +336,16 @@ MonoBehaviour:
         time: -2.5
         value: 0
         inSlope: 0
-        outSlope: 0.107554495
+        outSlope: 0.10824307
         tangentMode: 65
         weightedMode: 0
         inWeight: 0
         outWeight: 0
       - serializedVersion: 3
         time: 11.154211
-        value: 1.4685718
-        inSlope: 0.107554495
-        outSlope: 0.107554495
+        value: 1.4779737
+        inSlope: 0.10824307
+        outSlope: 0.10824307
         tangentMode: 5
         weightedMode: 0
         inWeight: 0

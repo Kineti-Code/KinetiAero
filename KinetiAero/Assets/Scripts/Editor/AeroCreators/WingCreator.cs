@@ -1,11 +1,14 @@
 using Assets.Scripts.Mathematics;
 using Assets.Scripts.Types;
 using System.Collections.Generic;
-using System.Linq;
 using UnityEditor;
 using UnityEngine;
 //using karkrefrigerator;
 
+// TODO
+// Refactor and comment stuff (ik theres probably longer methods that can be divided)
+// Calculate volume --> make fuel and mass stuff work
+// Let people save meshes - Should just define a folder that all meshes go into
 public class WingCreator : AeroObjectCreator<AirfoilBlueprints>
 {
     #region Data Structures
@@ -129,31 +132,24 @@ public class WingCreator : AeroObjectCreator<AirfoilBlueprints>
         GameObject wingRoot = new(meshName);
         AirfoilGeometryData[] allGeo = data.geometryData;
 
-        // 1. Generate the master high-res path (The "Source of Truth")
-        // vertsPerMeter is a global/field in your class
         WingRib[] masterRibs = GenerateWingRibs(allGeo, vertsPerMeter);
         var (targetUpper, targetLower) = GetMinimumResolution(allGeo);
 
-        // 2. Setup the Segmentation Logic
         int numSegments = numPhysicsDivisions;
         int totalRibs = masterRibs.Length;
         Transform lastParent = wingRoot.transform;
 
         for (int s = 0; s < numSegments; s++)
         {
-            // Calculate the "Bucket" indices for this specific segment
-            // We use floating point ratios to ensure the segments perfectly touch
             float startRatio = (float)s / numSegments;
             float endRatio = (float)(s + 1) / numSegments;
 
             int startIdx = Mathf.RoundToInt(startRatio * (totalRibs - 1));
             int endIdx = Mathf.RoundToInt(endRatio * (totalRibs - 1));
 
-            // Create the hierarchical GameObject
             GameObject segmentGO = new($"{meshName}_Segment_{s}");
             segmentGO.transform.SetParent(lastParent, false);
 
-            // Define the Pivot Point (Localize the start rib pose to the parent)
             Vector3 worldStartPos = masterRibs[startIdx].pose.position;
             Quaternion worldStartRot = masterRibs[startIdx].pose.rotation;
 
@@ -162,13 +158,11 @@ public class WingCreator : AeroObjectCreator<AirfoilBlueprints>
 
             segmentGO.transform.SetLocalPositionAndRotation(localPos, localRot);
 
-            // 3. Generate Localized Mesh Data
             List<Vector3[]> localRings = new();
             List<Vector3[]> localNormals = new();
 
             for (int i = startIdx; i <= endIdx; i++)
             {
-                // Generate the global ring first
                 var (ring, norms) = GenerateRingFromPose(
                     allGeo[masterRibs[i].geoIndex],
                     masterRibs[i].pose,
@@ -177,7 +171,6 @@ public class WingCreator : AeroObjectCreator<AirfoilBlueprints>
                     targetLower
                 );
 
-                // Localize every point in the ring to the segment's pivot
                 for (int p = 0; p < ring.Length; p++)
                 {
                     ring[p] = segmentGO.transform.InverseTransformPoint(ring[p]);
@@ -188,15 +181,10 @@ public class WingCreator : AeroObjectCreator<AirfoilBlueprints>
                 localNormals.Add(norms);
             }
 
-            // 4. Construct and attach the Mesh
-            // Pass startIdx so AddCap knows if it's a global boundary
             Mesh segmentMesh = BuildMeshFromRings(localRings, localNormals, allGeo, masterRibs, startIdx);
             segmentMesh.name = $"{meshName}_Mesh_{s}";
 
-            // Using your helper to add renderer/filter
             segmentGO.AddAeroMesh(segmentMesh);
-
-            // Update parent for the next iteration to create the chain
             lastParent = segmentGO.transform;
         }
 
@@ -275,7 +263,6 @@ public class WingCreator : AeroObjectCreator<AirfoilBlueprints>
             airfoilProfile = original.airfoilProfile,
             segmentType = original.segmentType,
             interpolation = original.interpolation,
-            bezierControlScale = original.bezierControlScale,
             span = clippedSpan,
             incidence = original.incidence,
             dihedral = original.dihedral,
@@ -498,7 +485,6 @@ public class WingCreator : AeroObjectCreator<AirfoilBlueprints>
     {
         List<WingRib> ribs = new();
 
-        // 1. Calculate the 'Joints' (the connection points of each segment)
         Vector3[] joints = new Vector3[geoData.Length + 1];
         float[] cumulativeTwist = new float[geoData.Length + 1];
         float[] cumulativeDihedral = new float[geoData.Length + 1];
@@ -518,63 +504,29 @@ public class WingCreator : AeroObjectCreator<AirfoilBlueprints>
             cumulativeDihedral[i + 1] = cumulativeDihedral[i] + geoData[i].dihedral;
         }
 
-        AeroDebug.LogDesmosPoints(joints);
-
-        // 2. Project GHOST POINTS (P0 for the root, P3 for the tip)
-        // This gives the spline a 'starting direction' so it doesn't fold.
-        Vector3 rootGhost = joints[0] - (joints[1] - joints[0]);
-        Vector3 tipGhost = joints[^1] + (joints[^1] - joints[^2]);
-
-        float twistGhostRoot = cumulativeTwist[0] - (cumulativeTwist[1] - cumulativeTwist[0]);
-        float twistGhostTip = cumulativeTwist[^1] + (cumulativeTwist[^1] - cumulativeTwist[^2]);
-
-        float dihGhostRoot = cumulativeDihedral[0] - (cumulativeDihedral[1] - cumulativeDihedral[0]);
-        float dihGhostTip = cumulativeDihedral[^1] + (cumulativeDihedral[^1] - cumulativeDihedral[^2]);
-
-        // 3. Main Generation Loop
         for (int g = 0; g < geoData.Length; g++)
         {
             AirfoilGeometryData geo = geoData[g];
             int steps = Mathf.Max(1, Mathf.CeilToInt(geo.span * vertsPerMeter));
 
+            Curves.GetSplinePoints(joints, g, out var p0, out var p1, out var p2, out var p3);
+            Curves.GetSplinePoints(cumulativeTwist, g, out var r0, out var r1, out var r2, out var r3);
+            Curves.GetSplinePoints(cumulativeDihedral, g, out var d0, out var d1, out var d2, out var d3);
+
             for (int i = 0; i < steps; i++)
             {
                 float t = i / (float)steps;
-
-                // --- Data Setup for Interpolation ---
-                Vector3 p1 = joints[g];
-                Vector3 p2 = joints[g + 1];
-
-                float r1 = cumulativeTwist[g];
-                float r2 = cumulativeTwist[g + 1];
-
-                float d1 = cumulativeDihedral[g];
-                float d2 = cumulativeDihedral[g + 1];
-
                 Vector3 ribPos;
-                float ribTwist;
-                float ribDihedral;
+                float ribTwist, ribDihedral;
 
-                // --- Selective Interpolation Logic ---
                 if (geo.interpolation == WingInterpolationType.Linear)
                 {
-                    // Simple Linear interpolation for straight-tapered sections
                     ribPos = Vector3.Lerp(p1, p2, t);
                     ribTwist = Mathf.Lerp(r1, r2, t);
                     ribDihedral = Mathf.Lerp(d1, d2, t);
                 }
                 else
                 {
-                    // Catmull-Rom for smooth, blended sections
-                    Vector3 p0 = (g == 0) ? rootGhost : joints[g - 1];
-                    Vector3 p3 = (g == geoData.Length - 1) ? tipGhost : joints[g + 2];
-
-                    float r0 = (g == 0) ? twistGhostRoot : cumulativeTwist[g - 1];
-                    float r3 = (g == geoData.Length - 1) ? twistGhostTip : cumulativeTwist[g + 2];
-
-                    float d0 = (g == 0) ? dihGhostRoot : cumulativeDihedral[g - 1];
-                    float d3 = (g == geoData.Length - 1) ? dihGhostTip : cumulativeDihedral[g + 2];
-
                     ribPos = Curves.CatmullRom(p0, p1, p2, p3, t);
                     ribTwist = Curves.CatmullRom(r0, r1, r2, r3, t);
                     ribDihedral = Curves.CatmullRom(d0, d1, d2, d3, t);
@@ -589,16 +541,13 @@ public class WingCreator : AeroObjectCreator<AirfoilBlueprints>
             }
         }
 
-        // Final tip rib
+        // Final rib
         ribs.Add(new WingRib
         {
             pose = new Pose(joints[^1], Quaternion.Euler(-cumulativeDihedral[^1], 0, -cumulativeTwist[^1])),
             localT = 1f,
             geoIndex = geoData.Length - 1
         });
-
-        Vector3[] ribPositions = ribs.Select(r => r.pose.position).ToArray();
-        AeroDebug.LogDesmosPoints(ribPositions);
 
         return ribs.ToArray();
     }
@@ -709,17 +658,11 @@ public class WingCreator : AeroObjectCreator<AirfoilBlueprints>
             {
                 // Start Cap
                 if (r == 0 && (globalRibIdx == 0 || ribs[globalRibIdx - 1].geoIndex != geoIdx))
-                {
-                    // Root cap faces "Left" (relative to the wing segment)
                     AddCapWithNormals(verts, finalNorms, triangles, rings[r], Vector3.left, true);
-                }
 
                 // End Cap
                 if (r == rings.Count - 1 && (globalRibIdx == ribs.Length - 1 || ribs[globalRibIdx + 1].geoIndex != geoIdx))
-                {
-                    // Tip cap faces "Right"
                     AddCapWithNormals(verts, finalNorms, triangles, rings[r], Vector3.right, false);
-                }
             }
         }
 
@@ -736,75 +679,16 @@ public class WingCreator : AeroObjectCreator<AirfoilBlueprints>
         {
             int currentRingOffset = skinStartOffset + (r * pointsPerRing);
             int nextRingOffset = skinStartOffset + ((r + 1) * pointsPerRing);
-
-            for (int p = 0; p < pointsPerRing; p++)
-            {
-                int pNext = (p + 1) % pointsPerRing;
-
-                int v0 = currentRingOffset + p;
-                int v1 = currentRingOffset + pNext;
-                int v2 = nextRingOffset + p;
-                int v3 = nextRingOffset + pNext;
-
-                // Clockwise winding for Unity
-                triangles.Add(v0);
-                triangles.Add(v2);
-                triangles.Add(v1);
-
-                triangles.Add(v1);
-                triangles.Add(v2);
-                triangles.Add(v3);
-            }
+            StitchRings(triangles, currentRingOffset, nextRingOffset, pointsPerRing, StitchDirection.Clockwise);
         }
 
-        mesh.vertices = verts.ToArray();
-        mesh.normals = finalNorms.ToArray(); // Now they match 1:1
-        mesh.triangles = triangles.ToArray();
+        mesh.SetVertices(verts);
+        mesh.SetNormals(finalNorms);
+        mesh.SetTriangles(triangles, 0);
 
         mesh.RecalculateBounds();
-        // Do NOT call RecalculateNormals() here, it will overwrite your work.
 
         return mesh;
-    }
-
-    private void AddCapWithNormals(List<Vector3> vertices, List<Vector3> norms, List<int> triangles, Vector3[] ring, Vector3 facingDir, bool reverse)
-    {
-        int centerIndex = vertices.Count;
-        vertices.Add(GetCenter(ring));
-        norms.Add(facingDir); // The hub faces the same way as the rim
-
-        int ringStartIndex = vertices.Count;
-        foreach (Vector3 p in ring)
-        {
-            vertices.Add(p);
-            norms.Add(facingDir); // Every vertex in the cap faces the same direction (Flat shading)
-        }
-
-        for (int i = 0; i < ring.Length; i++)
-        {
-            int current = ringStartIndex + i;
-            int next = ringStartIndex + (i + 1) % ring.Length;
-
-            if (reverse)
-            {
-                triangles.Add(centerIndex);
-                triangles.Add(next);
-                triangles.Add(current);
-            }
-            else
-            {
-                triangles.Add(centerIndex);
-                triangles.Add(current);
-                triangles.Add(next);
-            }
-        }
-    }
-
-    private Vector3 GetCenter(Vector3[] ring)
-    {
-        Vector3 sum = Vector3.zero;
-        foreach (Vector3 point in ring) sum += point;
-        return sum / ring.Length;
     }
 
     #endregion

@@ -1,10 +1,44 @@
 using UnityEngine;
 
+// TODO: Comment on new methods
 /// <summary>
 /// Contains interpolation functions used to create smooth aircraft geometry.
 /// </summary>
 public static class Curves
 {
+    public static void GetSplinePoints(Vector3[] points, int index, out Vector3 p0, out Vector3 p1, out Vector3 p2, out Vector3 p3)
+    {
+        int count = points.Length;
+        p1 = points[index];
+        p2 = points[Mathf.Min(index + 1, count - 1)];
+
+        // Project P0 backwards from P1 using the direction of P1 to P2
+        p0 = (index == 0) ? p1 - (p2 - p1) : points[index - 1];
+
+        // Project P3 forwards from P2 using the direction of P1 to P2
+        p3 = (index >= count - 2) ? p2 + (p2 - p1) : points[index + 2];
+    }
+
+    public static void GetSplinePoints(Vector2[] points, int index, out Vector2 p0, out Vector2 p1, out Vector2 p2, out Vector2 p3)
+    {
+        int count = points.Length;
+        p1 = points[index];
+        p2 = points[Mathf.Min(index + 1, count - 1)];
+
+        p0 = (index == 0) ? p1 - (p2 - p1) : points[index - 1];
+        p3 = (index >= count - 2) ? p2 + (p2 - p1) : points[index + 2];
+    }
+
+    public static void GetSplinePoints(float[] points, int index, out float p0, out float p1, out float p2, out float p3)
+    {
+        int count = points.Length;
+        p1 = points[index];
+        p2 = points[Mathf.Min(index + 1, count - 1)];
+
+        p0 = (index == 0) ? p1 - (p2 - p1) : points[index - 1];
+        p3 = (index >= count - 2) ? p2 + (p2 - p1) : points[index + 2];
+    }
+
     /// <summary>
     /// Interpolates between points using two interpolation points and a control point. Good for modeling bulges.
     /// </summary>

@@ -26,6 +26,20 @@ public enum WingInterpolationType
     CatmullRom
 }
 
+public enum SegmentType
+{
+    Root,
+    Body,
+    Tip,
+    Simple
+}
+
+public enum StitchDirection
+{
+    Clockwise,
+    CounterClockwise
+}
+
 /// <summary>
 /// Defines the cross-section of a fuselage part.
 /// </summary>
@@ -64,14 +78,6 @@ public struct FuselageCrossSection
     public float currentShapeFactor;
 }
 
-public enum SegmentType
-{
-    Root,
-    Body,
-    Tip,
-    Simple
-}
-
 [Serializable]
 public class AirfoilGeometryData
 {
@@ -79,7 +85,6 @@ public class AirfoilGeometryData
     public AirfoilProfile airfoilProfile;
     public SegmentType segmentType = SegmentType.Body;
     public WingInterpolationType interpolation = WingInterpolationType.Linear;
-    [Range(0.5f, 2f)] public float bezierControlScale = 1.1f;
 
     [Header("Positioning")]
     public float span;
@@ -100,7 +105,6 @@ public class AirfoilGeometryData
             $"AirfoilProfile: {airfoilProfile}\n" +
             $"SegmentType: {segmentType}\n" +
             $"Interpolation: {interpolation}\n" +
-            $"BezierControlScale: {bezierControlScale:F2}\n\n" +
 
             $"[Positioning]\n" +
             $"Span: {span:F2}\n" +

@@ -3,6 +3,7 @@ using UnityEngine;
 
 namespace Assets.Scripts.Data.Aircraft
 {
+    // TODO: EDRADICATE THIS CLASS I DON'T LIKE IT ANYMORE
     [CreateAssetMenu(fileName = "AirplaneProfile", menuName = "Aircraft/New Airplane Profile")]
     public class AirplaneProfile : ScriptableObject
     {
@@ -32,11 +33,6 @@ namespace Assets.Scripts.Data.Aircraft
         [Header("Vertical Stabilizer")]
         public PositionData verticalStabilizerPositionData;
         public VerticalStabilizerData verticalStabilizerData;
-
-        private void OnValidate()
-        {
-            // TODO: Check every single value and log if theres anything wrong in an organized way.
-        }
     }
 
     #region Interfaces

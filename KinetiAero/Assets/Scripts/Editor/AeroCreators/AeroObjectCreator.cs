@@ -5,13 +5,9 @@ using UnityEngine;
 
 namespace Assets.Scripts.Editor.AeroCreators
 {
-    /// <summary>
-    /// Base class for toolbar aeroobject creation (wings, fuselage, etc).
-    /// </summary>
-    /// <typeparam name="T">Type to hold this object's geometry data.</typeparam>
     public abstract class AeroObjectCreator<T> : EditorWindow where T : ScriptableObject
     {
-        #region General
+        #region Data Management
 
         protected T activeData;
         protected T ActiveData
@@ -24,8 +20,14 @@ namespace Assets.Scripts.Editor.AeroCreators
             }
         }
         protected string meshName = "NewAeroMesh";
-        public virtual bool ReadyToGenerate() { return true; }
+        protected MassFuelData massFuelData;
+
+        public virtual bool ReadyToGenerate() => true;
         protected abstract string GetDefaultFileName();
+        protected abstract T CreateInitialData();
+        public virtual void OnActiveDataChanged() { }
+        protected abstract float GetCurrentVolume();
+
         protected void CreateNewAsset()
         {
             ActiveData = CreateInitialData();
@@ -33,20 +35,14 @@ namespace Assets.Scripts.Editor.AeroCreators
             AssetDatabase.CreateAsset(ActiveData, path);
             AssetDatabase.SaveAssets();
         }
-        protected abstract T CreateInitialData();
 
         #endregion
 
-        #region UI
-
-        public virtual void OnActiveDataChanged() { }
-        protected abstract float GetCurrentVolume();
-        protected MassFuelData massFuelData;
+        #region GUI
 
         private void OnGUI()
         {
-            // Data source header
-
+            // 1. Data Source Header
             GUILayout.Label($"{typeof(T).Name} Source", EditorStyles.boldLabel);
             EditorGUI.BeginChangeCheck();
             ActiveData = (T)EditorGUILayout.ObjectField("Data Asset", ActiveData, typeof(T), false);
@@ -62,20 +58,17 @@ namespace Assets.Scripts.Editor.AeroCreators
 
             EditorGUILayout.Space(10);
 
-            // 2. The "Gap" - unique settings for Wings vs. Fuselage
+            // 2. Geometry & Generation Settings (Abstracted to sub-classes)
             DrawGeometrySettings();
-
             EditorGUILayout.Space(20);
-
             DrawGenerationSettings();
-
             EditorGUILayout.Space(20);
 
             // 3. Centralized Mass & Fuel
             DrawMassFuelSection();
-
             EditorGUILayout.Space(30);
 
+            // 4. Execution
             if (ReadyToGenerate())
             {
                 GUI.backgroundColor = Color.green;
@@ -86,6 +79,7 @@ namespace Assets.Scripts.Editor.AeroCreators
         }
 
         protected abstract void DrawGeometrySettings();
+
         public virtual void DrawGenerationSettings()
         {
             GUILayout.Label("Generation Settings", EditorStyles.boldLabel);
@@ -108,7 +102,11 @@ namespace Assets.Scripts.Editor.AeroCreators
         }
 
         #endregion
+
+        #region Generation
+
         protected abstract GameObject GenerateAeroObject(T data);
+
         protected void GenerateAndSave()
         {
             if (ActiveData == null) return;
@@ -141,6 +139,10 @@ namespace Assets.Scripts.Editor.AeroCreators
             return relPath;
         }
 
+        #endregion
+
+        #region Mesh Utilities
+
         protected void StitchRings(List<int> triangles, int currentRingOffset, int nextRingOffset, int pointsPerRing, StitchDirection dir)
         {
             for (int p = 0; p < pointsPerRing; p++)
@@ -154,24 +156,13 @@ namespace Assets.Scripts.Editor.AeroCreators
 
                 if (dir == StitchDirection.Clockwise)
                 {
-                    triangles.Add(v0);
-                    triangles.Add(v2);
-                    triangles.Add(v1);
-
-                    triangles.Add(v1);
-                    triangles.Add(v2);
-                    triangles.Add(v3);
+                    triangles.Add(v0); triangles.Add(v2); triangles.Add(v1);
+                    triangles.Add(v1); triangles.Add(v2); triangles.Add(v3);
                 }
-
                 else
                 {
-                    triangles.Add(v0);
-                    triangles.Add(v1);
-                    triangles.Add(v2);
-
-                    triangles.Add(v1);
-                    triangles.Add(v3);
-                    triangles.Add(v2);
+                    triangles.Add(v0); triangles.Add(v1); triangles.Add(v2);
+                    triangles.Add(v1); triangles.Add(v3); triangles.Add(v2);
                 }
             }
         }
@@ -180,13 +171,13 @@ namespace Assets.Scripts.Editor.AeroCreators
         {
             int centerIndex = vertices.Count;
             vertices.Add(GetCenter(ring));
-            norms.Add(facingDir); // The hub faces the same way as the rim
+            norms.Add(facingDir);
 
             int ringStartIndex = vertices.Count;
             foreach (Vector3 p in ring)
             {
                 vertices.Add(p);
-                norms.Add(facingDir); // Every vertex in the cap faces the same direction (Flat shading)
+                norms.Add(facingDir);
             }
 
             for (int i = 0; i < ring.Length; i++)
@@ -224,5 +215,7 @@ namespace Assets.Scripts.Editor.AeroCreators
             EditorUtility.DisplayDialog("Invalid Path", "The mesh must be saved inside the Assets folder.", "OK");
             return null;
         }
+
+        #endregion
     }
 }

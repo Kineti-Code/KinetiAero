@@ -5,11 +5,18 @@ using UnityEngine;
 
 namespace Assets.Scripts.Editor.AeroCreators
 {
+    /// <summary>
+    /// Base class for creating aerodynamic parts.
+    /// </summary>
+    /// <typeparam name="T">Type of data used to create this part</typeparam>
     public abstract class AeroObjectCreator<T> : EditorWindow where T : ScriptableObject
     {
         #region Data Management
 
         protected T activeData;
+        /// <summary>
+        /// Current part data.
+        /// </summary>
         protected T ActiveData
         {
             get => activeData;
@@ -22,12 +29,38 @@ namespace Assets.Scripts.Editor.AeroCreators
         protected string meshName = "NewAeroMesh";
         protected MassFuelData massFuelData;
 
+        /// <summary>
+        /// Determines whether a part creator is ready to generate the part.
+        /// </summary>
+        /// <returns>Whether a part can be created</returns>
         public virtual bool ReadyToGenerate() => true;
+
+        /// <summary>
+        /// Determines default filename of generated meshes.
+        /// </summary>
+        /// <returns>Default filename of generated meshes</returns>
         protected abstract string GetDefaultFileName();
+
+        /// <summary>
+        /// Returns an empty data object.
+        /// </summary>
+        /// <returns>Empty part data object</returns>
         protected abstract T CreateInitialData();
+
+        /// <summary>
+        /// Runs code when the active data object is changed.
+        /// </summary>
         public virtual void OnActiveDataChanged() { }
+
+        /// <summary>
+        /// Calculates current volume of the aero part.
+        /// </summary>
+        /// <returns>Current volume in m³</returns>
         protected abstract float GetCurrentVolume();
 
+        /// <summary>
+        /// Creates new data asset and saves it in the project folder.
+        /// </summary>
         protected void CreateNewAsset()
         {
             ActiveData = CreateInitialData();
@@ -58,17 +91,17 @@ namespace Assets.Scripts.Editor.AeroCreators
 
             EditorGUILayout.Space(10);
 
-            // 2. Geometry & Generation Settings (Abstracted to sub-classes)
+            // Geometry and generation settings
             DrawGeometrySettings();
             EditorGUILayout.Space(20);
             DrawGenerationSettings();
             EditorGUILayout.Space(20);
 
-            // 3. Centralized Mass & Fuel
+            // Fuel settings
             DrawMassFuelSection();
             EditorGUILayout.Space(30);
 
-            // 4. Execution
+            // Generation logic
             if (ReadyToGenerate())
             {
                 GUI.backgroundColor = Color.green;
@@ -78,14 +111,23 @@ namespace Assets.Scripts.Editor.AeroCreators
             }
         }
 
+        /// <summary>
+        /// Creates geometry generation fields in tool window
+        /// </summary>
         protected abstract void DrawGeometrySettings();
-
+        
+        /// <summary>
+        /// Draws mesh generation settings in tool window
+        /// </summary>
         public virtual void DrawGenerationSettings()
         {
             GUILayout.Label("Generation Settings", EditorStyles.boldLabel);
             meshName = EditorGUILayout.TextField("Mesh Name", meshName);
         }
 
+        /// <summary>
+        /// Draws mass and fuel information in tool window
+        /// </summary>
         private void DrawMassFuelSection()
         {
             float volume = GetCurrentVolume();
@@ -97,7 +139,7 @@ namespace Assets.Scripts.Editor.AeroCreators
             massFuelData.fuelTankVolume = Mathf.Clamp(EditorGUILayout.FloatField("Fuel Tank Volume", massFuelData.fuelTankVolume), 0, volume);
 
             float percentage = (volume > 0) ? (massFuelData.fuelTankVolume / volume * 100) : 0;
-            EditorGUILayout.HelpBox($"{percentage:F2}%", MessageType.Info);
+            EditorGUILayout.HelpBox($"{percentage:F2}%", MessageType.Info); // Make this formatted better
             EditorGUILayout.EndHorizontal();
         }
 
@@ -105,8 +147,16 @@ namespace Assets.Scripts.Editor.AeroCreators
 
         #region Generation
 
+        /// <summary>
+        /// Creates fully generated gameobject (mesh and classes)
+        /// </summary>
+        /// <param name="data">Data being used to generate the object</param>
+        /// <returns>Generated part as a gameobject</returns>
         protected abstract GameObject GenerateAeroObject(T data);
 
+        /// <summary>
+        /// Generates and saves created gameobject to user selected folder path
+        /// </summary>
         protected void GenerateAndSave()
         {
             if (ActiveData == null) return;
@@ -126,6 +176,12 @@ namespace Assets.Scripts.Editor.AeroCreators
             Debug.Log($"{meshName} {typeof(T).Name} generated successfully");
         }
 
+        /// <summary>
+        /// Helper for saving meshes.
+        /// </summary>
+        /// <param name="mesh">Mesh to be saved</param>
+        /// <param name="nameSuffix">Thing to be added to end of mesh name</param>
+        /// <returns>Filepath for the mesh</returns>
         protected string SaveMeshAsset(Mesh mesh, string nameSuffix = "")
         {
             string path = EditorUtility.SaveFilePanel("Save Aero Mesh", "Assets", meshName + nameSuffix, "asset");
@@ -143,6 +199,14 @@ namespace Assets.Scripts.Editor.AeroCreators
 
         #region Mesh Utilities
 
+        /// <summary>
+        /// Constructs triangles from quads between two rings and adds them to a list of triangles
+        /// </summary>
+        /// <param name="triangles">List of triangles to populate with new rings</param>
+        /// <param name="currentRingOffset">Index in triangles list to start adding first ring</param>
+        /// <param name="nextRingOffset">Index in triangles list to start adding next ring</param>
+        /// <param name="pointsPerRing">How many points each ring has (ensures uniform stitches between rings)</param>
+        /// <param name="dir">Direction triangles are generated in around a ring</param>
         protected void StitchRings(List<int> triangles, int currentRingOffset, int nextRingOffset, int pointsPerRing, StitchDirection dir)
         {
             for (int p = 0; p < pointsPerRing; p++)
@@ -167,6 +231,15 @@ namespace Assets.Scripts.Editor.AeroCreators
             }
         }
 
+        /// <summary>
+        /// Creates seals on edges of a mesh using a fan shape
+        /// </summary>
+        /// <param name="vertices">List of all mesh vertices to be updated</param>
+        /// <param name="norms">List of all mesh normals to be updated</param>
+        /// <param name="triangles">List of all mesh triangles to be updated</param>
+        /// <param name="ring">Ring to base cap on</param>
+        /// <param name="facingDir">Direction for cap normals to face</param>
+        /// <param name="reverse">Add cap triangles in order reverse of the ring order or not</param>
         protected void AddCapWithNormals(List<Vector3> vertices, List<Vector3> norms, List<int> triangles, Vector3[] ring, Vector3 facingDir, bool reverse)
         {
             int centerIndex = vertices.Count;
@@ -200,6 +273,11 @@ namespace Assets.Scripts.Editor.AeroCreators
             }
         }
 
+        /// <summary>
+        /// Calculates center of a ring by averaging vector positions
+        /// </summary>
+        /// <param name="ring">Array of points making up a single mesh ring</param>
+        /// <returns>Vector representing center of the ring</returns>
         protected Vector3 GetCenter(Vector3[] ring)
         {
             Vector3 sum = Vector3.zero;
@@ -207,6 +285,11 @@ namespace Assets.Scripts.Editor.AeroCreators
             return sum / ring.Length;
         }
 
+        /// <summary>
+        /// Converts a full filepath to one relative to Assets folder
+        /// </summary>
+        /// <param name="absPath">Absolute file path.</param>
+        /// <returns>Filepath relative to Assets folder</returns>
         private string ConvertToRelativePath(string absPath)
         {
             if (absPath.StartsWith(Application.dataPath))

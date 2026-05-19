@@ -1,3 +1,4 @@
+using Assets.Scripts.Data.Aircraft.GeometricData;
 using System;
 using UnityEngine;
 

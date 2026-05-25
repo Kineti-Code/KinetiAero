@@ -1,4 +1,5 @@
-using Assets.Scripts.Data.Aircraft.GeometricData;
+using Assets.Scripts.Data.Aircraft.Geometry;
+using Assets.Scripts.Data.Aircraft.Physics;
 using System;
 using UnityEngine;
 
@@ -25,14 +26,6 @@ public enum WingInterpolationType
 {
     Linear,
     CatmullRom
-}
-
-public enum SegmentType
-{
-    Root,
-    Body,
-    Tip,
-    Simple
 }
 
 public enum StitchDirection
@@ -80,11 +73,10 @@ public struct FuselageCrossSection
 }
 
 [Serializable]
-public class AirfoilGeometryData
+public class AirfoilGeometry
 {
     [Header("Profile")]
     public AirfoilProfile airfoilProfile;
-    public SegmentType segmentType = SegmentType.Body;
     public WingInterpolationType interpolation = WingInterpolationType.Linear;
 
     [Header("Positioning")]
@@ -99,12 +91,25 @@ public class AirfoilGeometryData
     public float tipChord;
     public float twist;
 
+    public AirfoilGeometry(AirfoilProfile airfoilProfile, WingInterpolationType interpolation, float span, float incidence, float dihedral, float sweep, bool closeEdges, float rootChord, float tipChord, float twist)
+    {
+        this.airfoilProfile = airfoilProfile;
+        this.interpolation = interpolation;
+        this.span = span;
+        this.incidence = incidence;
+        this.dihedral = dihedral;
+        this.sweep = sweep;
+        this.closeEdges = closeEdges;
+        this.rootChord = rootChord;
+        this.tipChord = tipChord;
+        this.twist = twist;
+    }
+
     public override string ToString()
     {
         return
             $"[Profile]\n" +
             $"AirfoilProfile: {airfoilProfile}\n" +
-            $"SegmentType: {segmentType}\n" +
             $"Interpolation: {interpolation}\n" +
 
             $"[Positioning]\n" +
@@ -122,20 +127,11 @@ public class AirfoilGeometryData
 }
 
 [Serializable]
-public class AirfoilPhysicsData
+public class AirfoilPhysics
 {
     [Range(0f, 1f)] public float parasiticDragCoefficient = 0.5f;
     [Range(0.7f, 1f)] public float oswaldEfficiency = 0.85f;
-
-    public static AirfoilPhysicsData Interpolate(AirfoilPhysicsData a, AirfoilPhysicsData b, float t)
-    {
-        return new AirfoilPhysicsData()
-        {
-            parasiticDragCoefficient = Mathf.Lerp(a.parasiticDragCoefficient, b.parasiticDragCoefficient, t),
-            oswaldEfficiency = Mathf.Lerp(a.oswaldEfficiency, b.oswaldEfficiency, t)
-        };
-    }
-
+    
     public override string ToString()
     {
         return
@@ -148,24 +144,19 @@ public class AirfoilPhysicsData
 [Serializable]
 public class AeroDefinition
 {
-    public AirfoilGeometryData[] geometryData;
-    public AirfoilPhysicsData physicsData = new();
+    public AirfoilGeometry geometry;
+    public AirfoilPhysics physics = new();
     public AnimationCurve liftCurve;
 
-    public AeroDefinition(AirfoilGeometryData[] geometryData, AirfoilPhysicsData physicsData, AnimationCurve liftCurve)
+    public AeroDefinition(AirfoilGeometry geometry, AirfoilPhysics physics, AnimationCurve liftCurve)
     {
-        this.geometryData = geometryData;
-        this.physicsData = physicsData;
+        this.geometry = geometry;
+        this.physics = physics;
         this.liftCurve = liftCurve;
     }
 
     public override string ToString()
     {
-        string geoDataStr = "";
-        foreach (AirfoilGeometryData geoData in geometryData)
-            geoDataStr += geoData.ToString() + "\n";
-
-        return
-            geoDataStr + "\n" + physicsData.ToString();
+        return geometry.ToString() + "\n" + physics.ToString();
     }
 }

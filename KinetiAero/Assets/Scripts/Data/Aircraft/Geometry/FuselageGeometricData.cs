@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Assets.Scripts.Data.Aircraft.GeometricData
+namespace Assets.Scripts.Data.Aircraft.Geometry
 {
     /// <summary>
     /// Contains data to define a fuselage.

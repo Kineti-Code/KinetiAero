@@ -1,4 +1,4 @@
-using Assets.Scripts.Data.Aircraft.GeometricData;
+using Assets.Scripts.Data.Aircraft.Physics;
 using Assets.Scripts.Types;
 using System;
 using System.Collections.Generic;

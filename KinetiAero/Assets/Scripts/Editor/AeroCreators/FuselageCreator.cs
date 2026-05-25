@@ -1,4 +1,4 @@
-using Assets.Scripts.Data.Aircraft.GeometricData;
+using Assets.Scripts.Data.Aircraft.Geometry;
 using Assets.Scripts.Editor.AeroCreators;
 using Assets.Scripts.Mathematics;
 using Assets.Scripts.Types;

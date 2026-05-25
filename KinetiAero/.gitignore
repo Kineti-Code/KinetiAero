@@ -7,7 +7,9 @@
 /Logs/
 /UserSettings/
 /UnityPackageManager/
-/Packages/
+/Packages/com.unity.*
+!/Packages/manifest.json
+!/Packages/packages-lock.json
 /AssetBundles/
 /MemoryCaptures/
 /Player/

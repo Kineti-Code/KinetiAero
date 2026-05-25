@@ -1,4 +1,5 @@
-using Assets.Scripts.Data.Aircraft.GeometricData;
+using Assets.Scripts.Data.Aircraft.Geometry;
+using Assets.Scripts.Data.Aircraft.Physics;
 using Assets.Scripts.Editor.AeroCreators;
 using Assets.Scripts.Mathematics;
 using Assets.Scripts.Types;
@@ -9,7 +10,6 @@ using UnityEngine;
 
 namespace Assets.Scripts.Editor.AeroCreators {
     // TODO
-    // Comment stuff
     // Find a better way to define physics and geometry data (rn if u want to sync them its not possible)
     // Calculate volume --> make fuel and mass stuff work
     // Let people save meshes - Should just define a folder that all meshes go into
@@ -17,9 +17,15 @@ namespace Assets.Scripts.Editor.AeroCreators {
     /// <summary>
     /// Editor tool to create wings
     /// </summary>
-    public class WingCreator : AeroObjectCreator<AirfoilBlueprints>
+    public class WingCreator : AeroObjectCreator<AirfoilGeometryData>
     {
         #region Data Structures
+
+        private struct SubdivisionSetting
+        {
+            public bool weldPhysicsToPrevious;
+            public int numPhysicsSubdivisions;
+        }
 
         /// <summary>
         /// Stores user provided data needed to create a lift curve
@@ -44,10 +50,11 @@ namespace Assets.Scripts.Editor.AeroCreators {
 
         #region Settings & State
 
-        private int numPhysicsDivisions = 5;
         private int radialSegments = 24;
         private int vertsPerMeter = 10;
+        private SubdivisionSetting[] subdivisionSettings;
         private LiftSetting[] liftSettings;
+        private AirfoilPhysicsData[] physicsData;
         private bool segmentsCreated;
         private AeroDefinition[] currentDefinition;
 
@@ -64,6 +71,7 @@ namespace Assets.Scripts.Editor.AeroCreators {
 
         public override void OnActiveDataChanged()
         {
+            subdivisionSettings = ActiveData != null ? new SubdivisionSetting[ActiveData.geometryData.Length] : new SubdivisionSetting[0];
             currentDefinition = null;
             segmentsCreated = false;
         }
@@ -73,9 +81,9 @@ namespace Assets.Scripts.Editor.AeroCreators {
             return segmentsCreated;
         }
 
-        protected override AirfoilBlueprints CreateInitialData()
+        protected override AirfoilGeometryData CreateInitialData()
         {
-            AirfoilBlueprints asset = CreateInstance<AirfoilBlueprints>();
+            AirfoilGeometryData asset = CreateInstance<AirfoilGeometryData>();
             massFuelData = new MassFuelData();
             return asset;
         }
@@ -86,16 +94,110 @@ namespace Assets.Scripts.Editor.AeroCreators {
         {
             GUILayout.Label("Subdivision Settings", EditorStyles.boldLabel);
 
-            numPhysicsDivisions = Mathf.Max(EditorGUILayout.IntField("Physics Node Count", numPhysicsDivisions), ActiveData.physicsData.Length);
+            List<int> currentWeldedChain = new();
+            int totalSegmentCount = 0;
+
+            // --- PHASE 1: SUBDIVISION DRAWING & SUMMATION ---
+            for (int i = 0; i < subdivisionSettings.Length; i++)
+            {
+                currentWeldedChain.Add(i + 1);
+                bool nextIsWelded = (i + 1 < subdivisionSettings.Length) && subdivisionSettings[i + 1].weldPhysicsToPrevious;
+
+                EditorGUILayout.BeginVertical();
+
+                GUILayout.Label($"Segment {i + 1}", EditorStyles.boldLabel);
+
+                if (i == 0)
+                    subdivisionSettings[i].weldPhysicsToPrevious = false;
+                else
+                    subdivisionSettings[i].weldPhysicsToPrevious = EditorGUILayout.Toggle("Weld Physics to Previous", subdivisionSettings[i].weldPhysicsToPrevious);
+
+                if (!nextIsWelded)
+                {
+                    subdivisionSettings[i].numPhysicsSubdivisions = Mathf.Max(EditorGUILayout.IntField("Num Physics Subdivisions", subdivisionSettings[i].numPhysicsSubdivisions), 1);
+                    EditorGUILayout.Space(10);
+                    currentWeldedChain.Clear();
+                }
+                else
+                    subdivisionSettings[i].numPhysicsSubdivisions = 0;
+
+                EditorGUILayout.EndVertical();
+            }
+
+            // Accumulate total node slots accurately
+            foreach (SubdivisionSetting setting in subdivisionSettings)
+                totalSegmentCount += setting.numPhysicsSubdivisions;
 
             GUILayout.Space(5);
 
-            if (GUILayout.Button("Create Segments"))
+            // --- PHASE 2: SAFE PHYSICS INITIALIZATION DRAG & DROP ---
+            if (totalSegmentCount > 0)
             {
-                currentDefinition = GenerateSubdivisionData(ActiveData, numPhysicsDivisions);
-                liftSettings = new LiftSetting[currentDefinition.Length];
-                for (int i = 0; i < liftSettings.Length; i++) liftSettings[i] = new LiftSetting();
-                segmentsCreated = true;
+                GUILayout.Label("Physics Initialization", EditorStyles.boldLabel);
+
+                // FIX #1 & #2: Safe Array Synchronization. 
+                // We expand/shrink the array dynamically without losing existing references!
+                if (physicsData == null)
+                {
+                    physicsData = new AirfoilPhysicsData[totalSegmentCount];
+                }
+                else if (physicsData.Length != totalSegmentCount)
+                {
+                    System.Array.Resize(ref physicsData, totalSegmentCount);
+                }
+
+                int currentSlotIndex = 0;
+                currentWeldedChain.Clear();
+
+                for (int i = 0; i < subdivisionSettings.Length; i++)
+                {
+                    currentWeldedChain.Add(i + 1);
+                    bool nextIsWelded = (i + 1 < subdivisionSettings.Length) && subdivisionSettings[i + 1].weldPhysicsToPrevious;
+
+                    if (!nextIsWelded)
+                    {
+                        string blockLabel = "Segment";
+                        if (currentWeldedChain.Count == 1) blockLabel += $" {currentWeldedChain[0]}";
+                        else blockLabel += "s " + string.Join(", ", currentWeldedChain.GetRange(0, currentWeldedChain.Count - 1)) + $" & {currentWeldedChain[^1]}";
+
+                        for (int j = 0; j < subdivisionSettings[i].numPhysicsSubdivisions; j++)
+                        {
+                            if (currentSlotIndex >= physicsData.Length) break; // Direct boundary safety guardrail
+
+                            string finalNodeName = (subdivisionSettings[i].numPhysicsSubdivisions > 1)
+                                ? $"{blockLabel} (Node {j + 1})"
+                                : blockLabel;
+
+                            // Group layout for ultra-clean UI field alignment
+                            EditorGUILayout.BeginHorizontal();
+                            GUILayout.Label(finalNodeName, EditorStyles.miniLabel, GUILayout.Width(150));
+                            physicsData[currentSlotIndex] = (AirfoilPhysicsData)EditorGUILayout.ObjectField(physicsData[currentSlotIndex], typeof(AirfoilPhysicsData), false);
+                            EditorGUILayout.EndHorizontal();
+
+                            currentSlotIndex++;
+                        }
+                        currentWeldedChain.Clear();
+                    }
+                }
+            }
+
+            EditorGUILayout.Space(15);
+
+            // --- PHASE 3: COMPONENT GENERATION ---
+            // Added a check to prevent running if data hasn't been allocated safely yet
+            if (GUILayout.Button("Create Segments") && physicsData != null && physicsData.Length > 0)
+            {
+                currentDefinition = GenerateSubdivisionData();
+
+                if (currentDefinition != null && currentDefinition.Length > 0)
+                {
+                    liftSettings = new LiftSetting[currentDefinition.Length];
+                    // Explicitly initialize each index struct inside the array to prevent NullReference exceptions later
+                    for (int i = 0; i < liftSettings.Length; i++)
+                        liftSettings[i] = new LiftSetting();
+                    
+                    segmentsCreated = true;
+                }
             }
 
             if (segmentsCreated && liftSettings != null && currentDefinition.Length > 0)
@@ -128,9 +230,9 @@ namespace Assets.Scripts.Editor.AeroCreators {
                         LiftSetting settings = liftSettings[i];
                         if (settings.curveInitializationSetting == InitializationSetting.Manual) continue;
                         node.liftCurve = GenerateSegmentedAverageLiftCurve(
-                            node.geometryData,
+                            node.geometry,
                             settings.camberEffectivenessFactor,
-                            node.physicsData.oswaldEfficiency
+                            node.physics.oswaldEfficiency
                         );
                     }
                 }
@@ -144,50 +246,61 @@ namespace Assets.Scripts.Editor.AeroCreators {
             vertsPerMeter = Mathf.Max(EditorGUILayout.IntField("Vertices Per Meter", vertsPerMeter), 1);
         }
 
-        protected override GameObject GenerateAeroObject(AirfoilBlueprints data)
+        protected override GameObject GenerateAeroObject(AirfoilGeometryData data)
         {
             GameObject wingRoot = new(meshName);
-            AirfoilGeometryData[] allGeo = data.geometryData;
-
-            WingRib[] masterRibs = GenerateWingRibs(allGeo, vertsPerMeter);
-            var (targetUpper, targetLower) = GetMinimumResolution(allGeo);
-
-            int numSegments = numPhysicsDivisions;
-            int totalRibs = masterRibs.Length;
             Transform lastParent = wingRoot.transform;
 
-            for (int s = 0; s < numSegments; s++)
-            {
-                float startRatio = (float)s / numSegments;
-                float endRatio = (float)(s + 1) / numSegments;
+            if (currentDefinition == null || currentDefinition.Length == 0) return wingRoot;
 
-                int startIdx = Mathf.RoundToInt(startRatio * (totalRibs - 1));
-                int endIdx = Mathf.RoundToInt(endRatio * (totalRibs - 1));
+            // 1. Generate the master high-res rib spline ONCE using the original master structure
+            // This perfectly preserves your Catmull-Rom interpolation and joint linkages!
+            WingRib[] masterRibs = GenerateWingRibs(data.geometryData, vertsPerMeter);
+            var (targetUpper, targetLower) = GetMinimumResolution(data.geometryData);
+
+            int ribIndexPointer = 0;
+
+            // 2. March through your 1:1 physics definitions
+            for (int s = 0; s < currentDefinition.Length; s++)
+            {
+                AeroDefinition def = currentDefinition[s];
+
+                // Find exactly how many ribs belong to this specific subdivision block
+                int ribsInThisSubdivision = Mathf.Max(1, Mathf.CeilToInt(def.geometry.span * vertsPerMeter));
+                int endRibIndex = Mathf.Min(ribIndexPointer + ribsInThisSubdivision, masterRibs.Length - 1);
 
                 GameObject segmentGO = new($"{meshName}_Segment_{s}");
                 segmentGO.transform.SetParent(lastParent, false);
 
-                Vector3 worldStartPos = masterRibs[startIdx].pose.position;
-                Quaternion worldStartRot = masterRibs[startIdx].pose.rotation;
+                // Frame the segment local transform system relative to the previous node anchor
+                Vector3 worldStartPos = masterRibs[ribIndexPointer].pose.position;
+                Quaternion worldStartRot = masterRibs[ribIndexPointer].pose.rotation;
 
                 Vector3 localPos = (s == 0) ? worldStartPos : lastParent.InverseTransformPoint(worldStartPos);
                 Quaternion localRot = (s == 0) ? worldStartRot : Quaternion.Inverse(lastParent.rotation) * worldStartRot;
-
                 segmentGO.transform.SetLocalPositionAndRotation(localPos, localRot);
 
                 List<Vector3[]> localRings = new();
                 List<Vector3[]> localNormals = new();
 
-                for (int i = startIdx; i <= endIdx; i++)
+                // 3. Extract the high-res ring data slices belonging to this panel block
+                for (int i = ribIndexPointer; i <= endRibIndex; i++)
                 {
+                    // FIX: Find exactly which original structural block this specific rib belongs to
+                    int originalGeoIndex = masterRibs[i].geoIndex;
+                    AirfoilGeometry originalMasterGeo = data.geometryData[originalGeoIndex];
+
+                    // Use the original master geometry block and the original master rib's continuous localT.
+                    // This ensures the thickness scaling and chord taper follow the smooth, unbroken global curve.
                     var (ring, norms) = GenerateRingFromPose(
-                        allGeo[masterRibs[i].geoIndex],
+                        originalMasterGeo,
                         masterRibs[i].pose,
-                        masterRibs[i].localT,
+                        masterRibs[i].localT, // Keeps the smooth continuous progress variable
                         targetUpper,
                         targetLower
                     );
 
+                    // Localize into the current segment's coordinate tracking system
                     for (int p = 0; p < ring.Length; p++)
                     {
                         ring[p] = segmentGO.transform.InverseTransformPoint(ring[p]);
@@ -198,11 +311,26 @@ namespace Assets.Scripts.Editor.AeroCreators {
                     localNormals.Add(norms);
                 }
 
-                Mesh segmentMesh = BuildMeshFromRings(localRings, localNormals, allGeo, masterRibs, startIdx);
+                // Determine if this structural block boundary needs outer caps
+                int currentMasterGeoIdx = masterRibs[ribIndexPointer].geoIndex;
+                bool masterWantsCaps = data.geometryData[currentMasterGeoIdx].closeEdges;
+
+                bool shouldCloseStart = masterWantsCaps && (s == 0);
+                bool shouldCloseEnd = masterWantsCaps && (s == currentDefinition.Length - 1);
+
+                // 4. Construct the clean localized sub-mesh segment
+                Mesh segmentMesh = BuildMeshFromRings(localRings, localNormals, shouldCloseStart, shouldCloseEnd);
                 segmentMesh.name = $"{meshName}_Mesh_{s}";
 
                 segmentGO.AddAeroMesh(segmentMesh);
+
+                // --- THE PHYSICS ENGINE LINK ---
+                // Your simulation node still gets its isolated 1:1 data passport properties!
+                // var physicsComponent = segmentGO.AddComponent<AirfoilPhysicsNode>();
+                // physicsComponent.Initialize(def.physics, def.geometry);
+
                 lastParent = segmentGO.transform;
+                ribIndexPointer = endRibIndex;
             }
 
             return wingRoot;
@@ -212,84 +340,120 @@ namespace Assets.Scripts.Editor.AeroCreators {
 
         #region Subdivision Generation
 
-        private AeroDefinition[] GenerateSubdivisionData(AirfoilBlueprints blueprints, int numPhysicsNodes)
+        private AeroDefinition[] GenerateSubdivisionData()
         {
-            if (numPhysicsNodes <= 0 || blueprints.geometryData.Length == 0) return null;
+            List<AeroDefinition> definitions = new();
+            int physicsDataIndex = 0;
 
-            AeroDefinition[] results = new AeroDefinition[numPhysicsNodes];
-
-            float totalWingSpan = 0f;
-            foreach (AirfoilGeometryData geo in blueprints.geometryData) totalWingSpan += geo.span;
-
-            float physicsStepSpan = totalWingSpan / numPhysicsNodes;
-            float currentSpanProgress = 0f;
-
-            for (int n = 0; n < numPhysicsNodes; n++)
+            int i = 0;
+            while (i < ActiveData.geometryData.Length)
             {
-                float nodeStart = currentSpanProgress;
-                float nodeEnd = currentSpanProgress + physicsStepSpan;
-                float nodeMid = (nodeStart + nodeEnd) / 2f;
+                // 1. Gather all segments belonging to this welded cluster group
+                List<int> clusterIndices = new() { i };
+                float totalClusterSpan = ActiveData.geometryData[i].span;
 
-                float physicsT = (blueprints.physicsData.Length > 1)
-                    ? nodeMid / totalWingSpan * (blueprints.physicsData.Length - 1)
-                    : 0f;
-
-                int indexA = Mathf.FloorToInt(physicsT);
-                int indexB = Mathf.Min(indexA + 1, blueprints.physicsData.Length - 1);
-                float lerpFactor = physicsT - indexA;
-
-                AirfoilPhysicsData nodePhysics = AirfoilPhysicsData.Interpolate(
-                    blueprints.physicsData[indexA],
-                    blueprints.physicsData[indexB],
-                    lerpFactor
-                );
-
-                List<AirfoilGeometryData> overlappingGeometry = new(); // All geometry falling in the range of this physics node
-                float searchSpan = 0f;
-
-                for (int i = 0; i < blueprints.geometryData.Length; i++)
+                // Peak ahead and look for consecutive welded segments
+                int nextIdx = i + 1;
+                while (nextIdx < ActiveData.geometryData.Length && subdivisionSettings[nextIdx].weldPhysicsToPrevious)
                 {
-                    var geo = blueprints.geometryData[i];
-                    float geoStart = searchSpan;
-                    float geoEnd = searchSpan + geo.span;
-
-                    if (nodeEnd > geoStart && nodeStart < geoEnd)
-                        overlappingGeometry.Add(ClipGeometryToNode(geo, nodeStart, nodeEnd, geoStart, geoEnd));
-
-                    searchSpan += geo.span;
+                    clusterIndices.Add(nextIdx);
+                    totalClusterSpan += ActiveData.geometryData[nextIdx].span;
+                    nextIdx++;
                 }
 
-                // Geo data still needed to create lift curves
-                results[n] = new AeroDefinition(overlappingGeometry.ToArray(), nodePhysics, new AnimationCurve()); // Empty animation curve since the geometry has changed
-                currentSpanProgress = nodeEnd;
+                // The "Master" segment index of this cluster holds the user's subdivision counts
+                int divisions = subdivisionSettings[i].numPhysicsSubdivisions;
+                divisions = Mathf.Max(1, divisions); // Guard rail fallback
+
+                // Calculate the physical span width of one subdivision across this entire combined cluster
+                float subSpan = totalClusterSpan / divisions;
+
+                // 2. Divide this cluster group into panels
+                for (int d = 0; d < divisions; d++)
+                {
+                    // Find exactly where this physics panel starts and ends relative to the cluster's global span distance
+                    float panelStartDistance = d * subSpan;
+                    float panelEndDistance = (d + 1) * subSpan;
+
+                    // Figure out which structural segment the start and end of this physics panel lands in
+                    int startSegmentGeoIdx = GetSegmentIndexAtDistance(clusterIndices, panelStartDistance, out float localStartDist);
+                    int endSegmentGeoIdx = GetSegmentIndexAtDistance(clusterIndices, panelEndDistance, out float localEndDist);
+
+                    AirfoilGeometry startGeo = ActiveData.geometryData[startSegmentGeoIdx];
+                    AirfoilGeometry endGeo = ActiveData.geometryData[endSegmentGeoIdx];
+
+                    // Safely map standard structural linear progress variables (0 to 1) inside those hit targets
+                    float tStart = localStartDist / startGeo.span;
+                    float tEnd = localEndDist / endGeo.span;
+
+                    // Sample chords precisely across the cluster boundaries
+                    float subRootChord = Mathf.Lerp(startGeo.rootChord, startGeo.tipChord, tStart);
+                    float subTipChord = Mathf.Lerp(endGeo.rootChord, endGeo.tipChord, tEnd);
+
+                    // Inherit angles from the structural mid-point or master segment context
+                    float subTwist = Mathf.Lerp(startGeo.twist, endGeo.twist, (tStart + tEnd) * 0.5f) / divisions;
+                    float subSweep = Mathf.Lerp(startGeo.sweep, endGeo.sweep, (tStart + tEnd) * 0.5f) / divisions;
+
+                    bool closeEdges = ActiveData.geometryData[clusterIndices[0]].closeEdges && (d == 0);
+                    bool closeEnd = ActiveData.geometryData[clusterIndices[^1]].closeEdges && (d == divisions - 1);
+
+                    // Construct our beautifully isolated 1:1 data passport geometry piece
+                    AirfoilGeometry panelGeo = new(
+                        startGeo.airfoilProfile,
+                        startGeo.interpolation,
+                        subSpan,
+                        startGeo.incidence,
+                        startGeo.dihedral,
+                        subSweep,
+                        closeEdges || closeEnd,
+                        subRootChord,
+                        subTipChord,
+                        subTwist
+                    );
+
+                    // Safely assign the pre-mapped drag-and-drop user asset configuration
+                    AirfoilPhysics panelPhysics = (physicsDataIndex < physicsData.Length && physicsData[physicsDataIndex] != null)
+                        ? physicsData[physicsDataIndex].physics
+                        : null;
+
+                    definitions.Add(new AeroDefinition(panelGeo, panelPhysics, new AnimationCurve()));
+                    physicsDataIndex++;
+                }
+
+                // Advance our master loop index past the entire processed cluster block
+                i = nextIdx;
             }
 
-            return results;
+            return definitions.ToArray();
         }
 
-        private AirfoilGeometryData ClipGeometryToNode(AirfoilGeometryData original, float nStart, float nEnd, float gStart, float gEnd)
+        /// <summary>
+        /// Helper method to find exactly where an absolute distance measurement falls inside a cluster chain
+        /// </summary>
+        /// <param name="clusterIndices"></param>
+        /// <param name="distance"></param>
+        /// <param name="localDistance"></param>
+        /// <returns></returns>
+        private int GetSegmentIndexAtDistance(List<int> clusterIndices, float distance, out float localDistance)
         {
-            float clipStart = Mathf.Max(nStart, gStart);
-            float clipEnd = Mathf.Min(nEnd, gEnd);
-            float clippedSpan = clipEnd - clipStart;
+            float accumulatedDistance = 0f;
 
-            float tStart = (clipStart - gStart) / original.span;
-            float tEnd = (clipEnd - gStart) / original.span;
-
-            return new AirfoilGeometryData
+            for (int c = 0; c < clusterIndices.Count; c++)
             {
-                airfoilProfile = original.airfoilProfile,
-                segmentType = original.segmentType,
-                interpolation = original.interpolation,
-                span = clippedSpan,
-                incidence = original.incidence,
-                dihedral = original.dihedral,
-                sweep = original.sweep,
-                closeEdges = original.closeEdges,
-                rootChord = Mathf.Lerp(original.rootChord, original.tipChord, tStart),
-                tipChord = Mathf.Lerp(original.rootChord, original.tipChord, tEnd),
-                twist = original.twist,
-            };
+                int geoIndex = clusterIndices[c];
+                float segSpan = ActiveData.geometryData[geoIndex].span;
+
+                if (distance <= accumulatedDistance + segSpan || c == clusterIndices.Count - 1)
+                {
+                    localDistance = Mathf.Clamp(distance - accumulatedDistance, 0f, segSpan);
+                    return geoIndex;
+                }
+
+                accumulatedDistance += segSpan;
+            }
+
+            localDistance = 0f;
+            return clusterIndices[0];
         }
 
         #endregion
@@ -303,27 +467,16 @@ namespace Assets.Scripts.Editor.AeroCreators {
         /// <param name="camberEffectivenessFactor">Camber effectiveness factor of this segment (between 1 and 1.1).</param>
         /// <param name="oswaldEfficiency">Oswald efficiency of the segment.</param>
         /// <returns>Lift curve using weighted averages for each geometry section of the wing.</returns>
-        private AnimationCurve GenerateSegmentedAverageLiftCurve(AirfoilGeometryData[] geometryData, float camberEffectivenessFactor, float oswaldEfficiency)
+        private AnimationCurve GenerateSegmentedAverageLiftCurve(AirfoilGeometry geometryData, float camberEffectivenessFactor, float oswaldEfficiency)
         {
-            float totalNodeSpan = 0f;
-            foreach (AirfoilGeometryData geo in geometryData) totalNodeSpan += geo.span;
-
-            float weightedCamber = 0f;
-            float weightedThickness = 0f;
-
-            foreach (AirfoilGeometryData geo in geometryData)
-            {
-                float weight = geo.span / totalNodeSpan; // How much impact this segment has on aerodynamics
-                weightedCamber += geo.airfoilProfile.MaxCamberRatio * weight;
-                weightedThickness += geo.airfoilProfile.MaxThicknessRatio * weight;
-            }
+            float mac = AeroMath.Area(geometryData.span, (geometryData.rootChord + geometryData.tipChord) / 2) / geometryData.span;
 
             return GenerateLiftCurve(
-                weightedCamber,
+                geometryData.airfoilProfile.MaxCamberRatio,
                 camberEffectivenessFactor,
-                weightedThickness,
-                totalNodeSpan,
-                CalculateAverageChord(geometryData),
+                geometryData.airfoilProfile.MaxThicknessRatio,
+                geometryData.span,
+                mac,
                 oswaldEfficiency
             );
         }
@@ -390,21 +543,6 @@ namespace Assets.Scripts.Editor.AeroCreators {
             }
 
             return curve;
-        }
-
-        private float CalculateAverageChord(AirfoilGeometryData[] geoData)
-        {
-            float totalArea = 0f;
-            float totalSpan = 0f;
-
-            foreach (AirfoilGeometryData geo in geoData)
-            {
-                float avgChord = (geo.rootChord + geo.tipChord) / 2f;
-                totalArea += AeroMath.Area(geo.span, avgChord);
-                totalSpan += geo.span;
-            }
-
-            return totalArea / totalSpan;
         }
 
         /// <summary>
@@ -483,12 +621,12 @@ namespace Assets.Scripts.Editor.AeroCreators {
 
         #region Mesh Generation
 
-        private (int upper, int lower) GetMinimumResolution(AirfoilGeometryData[] geoData)
+        private (int upper, int lower) GetMinimumResolution(AirfoilGeometry[] geoData)
         {
             int minUpper = int.MaxValue;
             int minLower = int.MaxValue;
 
-            foreach (AirfoilGeometryData geo in geoData)
+            foreach (AirfoilGeometry geo in geoData)
             {
                 if (geo.airfoilProfile == null || geo.airfoilProfile.upperSurface.Length == 0 || geo.airfoilProfile.lowerSurface.Length == 0) continue;
 
@@ -499,7 +637,7 @@ namespace Assets.Scripts.Editor.AeroCreators {
             return (minUpper, minLower);
         }
 
-        private WingRib[] GenerateWingRibs(AirfoilGeometryData[] geoData, int vertsPerMeter)
+        private WingRib[] GenerateWingRibs(AirfoilGeometry[] geoData, int vertsPerMeter)
         {
             List<WingRib> ribs = new();
 
@@ -525,7 +663,7 @@ namespace Assets.Scripts.Editor.AeroCreators {
 
             for (int g = 0; g < geoData.Length; g++)
             {
-                AirfoilGeometryData geo = geoData[g];
+                AirfoilGeometry geo = geoData[g];
                 int steps = Mathf.Max(1, Mathf.CeilToInt(geo.span * vertsPerMeter));
 
                 Curves.GetSplinePoints(joints, g, out var p0, out var p1, out var p2, out var p3);
@@ -571,7 +709,7 @@ namespace Assets.Scripts.Editor.AeroCreators {
             return ribs.ToArray();
         }
 
-        private (Vector3[] ring, Vector3[] normals) GenerateRingFromPose(AirfoilGeometryData geo, Pose pose, float segmentT, int targetUpper, int targetLower)
+        private (Vector3[] ring, Vector3[] normals) GenerateRingFromPose(AirfoilGeometry geo, Pose pose, float segmentT, int targetUpper, int targetLower)
         {
             Vector2[] upper = ResampleSurface(geo.airfoilProfile.upperSurface, targetUpper);
             Vector2[] lower = ResampleSurface(geo.airfoilProfile.lowerSurface, targetLower);
@@ -640,7 +778,7 @@ namespace Assets.Scripts.Editor.AeroCreators {
             return normal;
         }
 
-        private Mesh BuildMeshFromRings(List<Vector3[]> rings, List<Vector3[]> normals, AirfoilGeometryData[] geoData, WingRib[] ribs, int startIndex)
+        private Mesh BuildMeshFromRings(List<Vector3[]> rings, List<Vector3[]> normals, bool closeStart, bool closeEnd)
         {
             if (rings == null || rings.Count < 2) return null;
 
@@ -652,35 +790,40 @@ namespace Assets.Scripts.Editor.AeroCreators {
 
             int pointsPerRing = rings[0].Length;
 
-            for (int r = 0; r < rings.Count; r++)
+            // 1. Process Root Cap if explicitly requested
+            if (closeStart)
             {
-                int globalRibIdx = startIndex + r;
-                int geoIdx = ribs[globalRibIdx].geoIndex;
+                AddCapWithNormals(verts, norms, triangles, rings[0], Vector3.left, true);
+            }
 
-                if (geoData[geoIdx].closeEdges)
-                {
-                    if (r == 0 && (globalRibIdx == 0 || ribs[globalRibIdx - 1].geoIndex != geoIdx))
-                        AddCapWithNormals(verts, norms, triangles, rings[r], Vector3.left, true);
-
-                    if (r == rings.Count - 1 && (globalRibIdx == ribs.Length - 1 || ribs[globalRibIdx + 1].geoIndex != geoIdx))
-                        AddCapWithNormals(verts, norms, triangles, rings[r], Vector3.right, false);
-                }
+            // 2. Process Tip Cap if explicitly requested
+            if (closeEnd)
+            {
+                AddCapWithNormals(verts, norms, triangles, rings[^1], Vector3.right, false);
             }
 
             int skinStartOffset = verts.Count;
 
+            // 3. Add all vertex and normal data sets smoothly
             for (int r = 0; r < rings.Count; r++)
             {
                 verts.AddRange(rings[r]);
                 norms.AddRange(normals[r]);
             }
 
-            if (verts.Count > 65535) // Make sure people aren't making meshes too large (unsigned 16-bit int limit)
+            if (verts.Count > int.MaxValue)
             {
-                Debug.LogError("Mesh exceeds maximum vertex count (65535)! Reduce resolution or create more subdivisions.");
+                Debug.LogError("Attempting to generate a mesh with too many vertices. Reduce resolution or add more subdivisions.");
                 return mesh;
             }
 
+            else if (verts.Count > ushort.MaxValue)
+            {
+                Debug.LogWarning("Switched to 32 bit vertex index format! Consider reducing resolution or adding more subdivisions.");
+                mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            }
+
+            // 4. Stitch the side skin together
             for (int r = 0; r < rings.Count - 1; r++)
             {
                 int currentRingOffset = skinStartOffset + (r * pointsPerRing);
@@ -691,7 +834,6 @@ namespace Assets.Scripts.Editor.AeroCreators {
             mesh.SetVertices(verts);
             mesh.SetNormals(norms);
             mesh.SetTriangles(triangles, 0);
-
             mesh.RecalculateBounds();
 
             return mesh;

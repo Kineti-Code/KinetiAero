@@ -1,7 +1,7 @@
 using Assets.Scripts.Types;
 using UnityEngine;
 
-namespace Assets.Scripts.Data.Aircraft.GeometricData
+namespace Assets.Scripts.Data.Aircraft.Physics
 {
     /// <summary>
     /// Stores technical details of an airfoil needed for geometry generation.

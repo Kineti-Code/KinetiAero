@@ -95,7 +95,7 @@ namespace Assets.Scripts.Physical.Aircraft
 
         private AirfoilFlowData GetAirfoilData()
         {
-            float planformArea = AeroMath.Area(airfoilData.dimensions.span, airfoilData.dimensions.mac);
+            float planformArea = AeroMath.PlanformArea(airfoilData.dimensions.span, airfoilData.dimensions.mac);
             float aspectRatio = AeroMath.AspectRatio(airfoilData.dimensions.span, planformArea);
 
             return new AirfoilFlowData(planformArea, aspectRatio);

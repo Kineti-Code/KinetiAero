@@ -1,5 +1,7 @@
+using Assets.Scripts.Data.Aircraft.Geometry;
 using System.Security.Cryptography;
 using UnityEngine;
+using static UnityEngine.Rendering.DebugUI;
 
 namespace Assets.Scripts.Mathematics
 {
@@ -191,33 +193,45 @@ namespace Assets.Scripts.Mathematics
         #endregion
 
         #region Geometry & Planes
-        
-        public static float MAC(float rootChord, float tipChord)
+
+        public static float MeanAerodynamicChord(float rootChord, float tipChord)
         {
-            return (2f / 3f) * (rootChord + tipChord - (rootChord * tipChord) / (rootChord + tipChord));
+            return (2f / 3f) * (rootChord + tipChord - (rootChord * tipChord / (rootChord + tipChord)));
         }
 
         /// <summary>
-        /// Calculates the area of a wing using its span and chord length.
+        /// Calculates the Planform Area of an aerodynamic surface using its span and average aerodynamic chord length.
         /// </summary>
-        /// <param name="wingSpan">The distance from one wingtip to the other in meters. Must be greater than zero.</param>
-        /// <param name="meanAerodynamicChord">The MAC of the wing in meters. Must be greater than zero.</param>
-        /// <returns>Wing area in meters^2.</returns>
-        public static float Area(float wingSpan, float meanAerodynamicChord)
+        /// <param name="span">The distance from one tip to the other in meters. Must be greater than zero.</param>
+        /// <param name="rootChord">The length of the wing at the root in meters. Must be greater than zero.</param>
+        /// <param name="tipChord">The length of the wing at the tip in meters.</param>
+        /// <returns>Wing Planform Area in meters^2.</returns>
+        public static float PlanformArea(float span, float rootChord, float tipChord)
         {
-            return wingSpan * meanAerodynamicChord;
+            return PlanformArea(span, (rootChord + tipChord) * 0.5f);
         }
 
         /// <summary>
-        /// Gets wing aspect ratio based on wingspan and area.
-        /// Calculated with wingspan^2 / area.
+        /// Calculates the Planform Area of an aerodynamic surface using its span and average aerodynamic chord length.
+        /// </summary>
+        /// <param name="span">The distance from one tip to the other in meters. Must be greater than zero.</param>
+        /// <param name="MAC">The mean aerodynamic chord of the wing in meters. Must be greater than zero.</param>
+        /// <returns>Wing Planform Area in meters^2.</returns>
+        public static float PlanformArea(float span, float MAC)
+        {
+            return span * MAC;
+        }
+
+        /// <summary>
+        /// Gets wing aspect ratio based on wingspan and planformArea.
+        /// Calculated with wingspan^2 / planformArea.
         /// </summary>
         /// <param name="wingSpan">Wingspan in meters.</param>
-        /// <param name="area">Area in meters squared.</param>
+        /// <param name="planformArea">Planform area (2D area of top of the wing) in meters squared.</param>
         /// <returns>Wing aspect ratio.</returns>
-        public static float AspectRatio(float wingSpan, float area)
+        public static float AspectRatio(float wingSpan, float planformArea)
         {
-            return (wingSpan * wingSpan) / area;
+            return (wingSpan * wingSpan) / planformArea;
         }
 
         public static float FinenessRatio(float length, float diameter)
@@ -277,6 +291,53 @@ namespace Assets.Scripts.Mathematics
             return Mathf.Atan2(localAirspeed.x, localAirspeed.z) * Mathf.Rad2Deg;
         }
 
+        /// <summary>
+        /// Calculates slope of lift curve in linear region.
+        /// </summary>
+        /// <param name="aspectRatio">Aspect ratio of the surface.</param>
+        /// <param name="oswaldEfficiency">Oswald efficiency factor.</param>
+        /// <returns>Slope of lift curve in linear region.</returns>
+        public static float LiftSlope(float aspectRatio, float oswaldEfficiency)
+        {
+            float twoPiPerRad = 2 * Mathf.PI / 57.3f;
+            float denominator = 1 + twoPiPerRad / (aspectRatio * oswaldEfficiency * Mathf.PI);
+            return twoPiPerRad / denominator;
+        }
+
+        /// <summary>
+        /// Calculates zero lift angle (lift coefficient of zero).
+        /// </summary>
+        /// <param name="maxCamberRatio">Maximum camber to chord ratio.</param>
+        /// <param name="camberEffectivenessFactor">Camber effectiveness factor. Often notated as k_1.</param>
+        /// <returns>Zero lift angle in degrees.</returns>
+        public static float ZeroLiftAngle(float maxCamberRatio, float camberEffectivenessFactor)
+        {
+            return -Mathf.Clamp(camberEffectivenessFactor, 1f, 1.1f) * maxCamberRatio * 100f;
+        }
+
+        /// <summary>
+        /// Calculates 3D stall angle of a wing/wing-segment.
+        /// </summary>
+        /// <param name="maxThicknessRatio">Maximum thickness to chord ratio.</param>
+        /// <param name="maxCamberRatio">Maximum camber to chord ratio.</param>
+        /// <param name="maxLiftCoefficient">Maximum lift coefficient.</param>
+        /// <param name="segmentAspectRatio">Segment aspect ratio.</param>
+        /// <param name="oswaldEfficiency">Oswald efficiency factor.</param>
+        /// <returns>Stall angle in degrees.</returns>
+        public static float StallAngle(float maxThicknessRatio, float maxCamberRatio, float maxLiftCoefficient, float segmentAspectRatio, float oswaldEfficiency)
+        {
+            float t = maxThicknessRatio > 1.0f ? maxThicknessRatio : maxThicknessRatio * 100f;
+            float c = maxCamberRatio > 1.0f ? maxCamberRatio : maxCamberRatio * 100f;
+
+            float stallAngle2D = 15f + ((t - 12f) / 2f) - ((c - 2f) / 4f);
+
+            // Clamp the AR so it isn't too large for small subdivisions
+            float effectiveAR = Mathf.Max(segmentAspectRatio, 5.0f);
+            float inducedAoA = maxLiftCoefficient / (effectiveAR * oswaldEfficiency * Mathf.PI) * Mathf.Rad2Deg;
+
+            return stallAngle2D + inducedAoA;
+        }
+
         #endregion
 
         #region Aerodynamic Coefficients
@@ -306,6 +367,53 @@ namespace Assets.Scripts.Mathematics
 
             float mDiff = machNumber - criticalMach;
             return 20f * Mathf.Pow(mDiff, 4);
+        }
+
+        /// <summary>
+        /// Calculates maximum lift coefficient.
+        /// </summary>
+        /// <remarks>
+        /// Uses a semi-empirical formula based on a value of 1.6 for NACA 2412.
+        /// </remarks>
+        /// <param name="maxCamberRatio">Maximum camber to chord ratio.</param>
+        /// <param name="maxThicknessRatio">Maximum thickness to chord ratio.</param>
+        /// <returns>Maximum lift coefficient.</returns>
+        public static float MaxLiftCoefficient(float maxCamberRatio, float maxThicknessRatio)
+        {
+            return 1.6f + ((maxCamberRatio - 2) / 10) + ((maxThicknessRatio - 12) / 50);
+        }
+
+        /// <summary>
+        /// Calculates lift coefficient ~8 degrees after stall angle.
+        /// </summary>
+        /// <param name="maxLiftCoeffient">Maximum lift coefficient.</param>
+        /// <param name="maxThicknessRatio">Maximum thickness to chord ratio.</param>
+        /// <returns>Lift coefficient after initial stall.</returns>
+        public static float PostStallLiftCoefficient(float maxLiftCoeffient, float maxThicknessRatio)
+        {
+            return maxLiftCoeffient * (0.5f + maxThicknessRatio);
+        }
+
+        public static float AileronControlEffectivenessDerivative(float oswaldEfficiency, WingGeometryData wing)
+        {
+            float wingAspectRatio = wing.AspectRatio;
+            float wingPlanformArea = wing.PlanformArea;
+            float wingSpan = wing.WingSpan;
+
+            float liftCurveSlope = LiftSlope(wingAspectRatio, oswaldEfficiency);
+            float normalizationFactor = (2 * liftCurveSlope) / (wingPlanformArea * wingSpan);
+
+            float controlEffectivenessMoment = 0f;
+
+            foreach (AileronGeometryData aileron in wing.controlGeometryData.aileronData)
+            {
+                float aileronEffectivenessFactor = Mathf.Min(1.2f * Mathf.Sqrt(aileron.chord / wing.GetChordAtSpanPosition(aileron.Centroid)), 0.6f);
+                controlEffectivenessMoment += aileronEffectivenessFactor * aileron.Centroid * aileron.PlanformArea;
+            }
+
+            Debug.Log(normalizationFactor);
+            Debug.Log(controlEffectivenessMoment);
+            return 2f * normalizationFactor * controlEffectivenessMoment;
         }
 
         #endregion
@@ -347,11 +455,11 @@ namespace Assets.Scripts.Mathematics
         }
 
         /// <summary>
-        /// Gets lift force (N) based on dynamic pressure, surface area, & lift coefficient using
+        /// Gets lift force (N) based on dynamic pressure, surface planformArea, & lift coefficient using
         /// the standard formula L = Pd * A * Cl * .
         /// </summary>
         /// <param name="dynamicPressure">Dynamic pressure on the object in Pa (use dynamic pressure method).</param>
-        /// <param name="surfaceArea">Surface area of the object in m^2.</param>
+        /// <param name="surfaceArea">Surface planformArea of the object in m^2.</param>
         /// <param name="liftCoefficient">Lift coefficient of the object</param>
         /// <returns>Lift force produced by the object in Newtons.</returns>
         public static float Lift(float dynamicPressure, float surfaceArea, float liftCoefficient)
@@ -360,11 +468,11 @@ namespace Assets.Scripts.Mathematics
         }
 
         /// <summary>
-        /// Gets parasitic drag force (N) based on dynamic pressure, surface area, and parasitic drag coefficient using
+        /// Gets parasitic drag force (N) based on dynamic pressure, surface planformArea, and parasitic drag coefficient using
         /// the standard formula L = 0.5 * ρ * v^2 * A * Cd.
         /// </summary>
         /// <param name="dynamicPressure">Dynamic pressure on the object in Pa (use dynamic pressure method).</param>
-        /// <param name="surfaceArea">Surface area of the object.</param>
+        /// <param name="surfaceArea">Surface planformArea of the object.</param>
         /// <param name="parasiticDragCoefficient">Parasitic drag coefficient of the object</param>
         /// <returns>Parasitic drag force on the object in Newtons.</returns>
         public static float ParasiticDrag(float dynamicPressure, float surfaceArea, float parasiticDragCoefficient)
@@ -373,9 +481,9 @@ namespace Assets.Scripts.Mathematics
         }
 
         /// <summary>
-        /// Gets parasitic drag force (N) of a fuselage based on dynamic pressure, frontal area, side area,
+        /// Gets parasitic drag force (N) of a fuselage based on dynamic pressure, frontal planformArea, side planformArea,
         /// parasitic drag coefficient, sideslip drag coefficient, and sideslip angle.
-        /// This is calculated by finding the effective area and effective drag coefficient
+        /// This is calculated by finding the effective planformArea and effective drag coefficient
         /// of the fuselage at a given sideslip angle and then using the standard drag formula.
         /// </summary>
         /// <param name="dynamicPressure">Dynamic pressure on the fuselage in Pa (use dynamic pressure method).</param>
@@ -399,7 +507,7 @@ namespace Assets.Scripts.Mathematics
 
         /// <summary>
         /// Calculates induced drag of a wing (N). This is the drag created as a result of lift produced by the wing.
-        /// Calculated with 0.5 * air density * velocity^2 * wing area * induced drag coefficient.
+        /// Calculated with 0.5 * air density * velocity^2 * wing planformArea * induced drag coefficient.
         /// </summary>
         /// <param name="dynamicPressure">Dynamic pressure on the object in Pa (use dynamic pressure method).</param>
         /// <param name="surfaceArea">Area of the wing in m^2.</param>
@@ -411,10 +519,10 @@ namespace Assets.Scripts.Mathematics
         }
 
         /// <summary>
-        /// Calculates wave drag (N) produced as air over a wing approaches the speed of sound. Calculated by 0.5 * air density * velocity^2 * wing area * waveDragCoefficient.
+        /// Calculates wave drag (N) produced as air over a wing approaches the speed of sound. Calculated by 0.5 * air density * velocity^2 * wing planformArea * waveDragCoefficient.
         /// </summary>
         /// <param name="dynamicPressure">Dynamic pressure on the object in Pa.</param>
-        /// <param name="surfaceArea">Planform area in m^2.</param>
+        /// <param name="surfaceArea">Planform planformArea in m^2.</param>
         /// <param name="waveDragCoefficient">Wave drag coefficient of the wing (use wave drag coefficient method).</param>
         /// <returns></returns>
         public static float WaveDrag(float dynamicPressure, float surfaceArea, float waveDragCoefficient)
@@ -423,10 +531,10 @@ namespace Assets.Scripts.Mathematics
         }
 
         /// <summary>
-        /// Helper to get drag force based on dynamic pressure, surface area, and a coefficient.
+        /// Helper to get drag force based on dynamic pressure, surface planformArea, and a coefficient.
         /// </summary>
         /// <param name="dynamicPressure">Dynamic pressure on the object in Pa (use dynamic pressure method).</param>
-        /// <param name="surfaceArea">Surface area of the object.</param>
+        /// <param name="surfaceArea">Surface planformArea of the object.</param>
         /// <param name="coefficient">Drag coefficient being used (parasitic or induced).</param>
         /// <returns>Coefficient of drag.</returns>
         private static float ForceFromCoefficient(float dynamicPressure, float surfaceArea, float coefficient)

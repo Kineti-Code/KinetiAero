@@ -29,6 +29,8 @@ namespace Assets.Scripts.Editor.AeroCreators
         protected string meshName = "NewAeroMesh";
         protected MassFuelData massFuelData;
 
+        public virtual bool ReadyToEdit() => ActiveData != null;
+
         /// <summary>
         /// Determines whether a part creator is ready to generate the part.
         /// </summary>
@@ -75,33 +77,23 @@ namespace Assets.Scripts.Editor.AeroCreators
 
         private void OnGUI()
         {
-            // 1. Data Source Header
-            GUILayout.Label($"{typeof(T).Name} Source", EditorStyles.boldLabel);
+            DrawDataAssets();
             EditorGUI.BeginChangeCheck();
             ActiveData = (T)EditorGUILayout.ObjectField("Data Asset", ActiveData, typeof(T), false);
             if (EditorGUI.EndChangeCheck())
                 OnActiveDataChanged();
 
-            if (ActiveData == null)
+            if (!ReadyToEdit())
             {
-                EditorGUILayout.HelpBox($"Select a {typeof(T).Name} asset to begin.", MessageType.Info);
+                EditorGUILayout.HelpBox($"Select required assets to begin", MessageType.Info);
                 if (GUILayout.Button("Create New Asset")) CreateNewAsset();
                 return;
             }
 
             EditorGUILayout.Space(10);
 
-            // Geometry and generation settings
-            DrawGeometrySettings();
-            EditorGUILayout.Space(20);
-            DrawGenerationSettings();
-            EditorGUILayout.Space(20);
+            DrawSettings();
 
-            // Fuel settings
-            DrawMassFuelSection();
-            EditorGUILayout.Space(30);
-
-            // Generation logic
             if (ReadyToGenerate())
             {
                 GUI.backgroundColor = Color.green;
@@ -109,6 +101,23 @@ namespace Assets.Scripts.Editor.AeroCreators
                     GenerateAndSave();
                 GUI.backgroundColor = Color.white;
             }
+        }
+
+        protected virtual void DrawDataAssets()
+        {
+            GUILayout.Label($"{typeof(T).Name} Source", EditorStyles.boldLabel);
+        }
+
+        protected virtual void DrawSettings()
+        {
+            DrawGeometrySettings();
+            EditorGUILayout.Space(20);
+
+            DrawGenerationSettings();
+            EditorGUILayout.Space(20);
+
+            DrawMassFuelSection();
+            EditorGUILayout.Space(30);
         }
 
         /// <summary>
@@ -128,7 +137,7 @@ namespace Assets.Scripts.Editor.AeroCreators
         /// <summary>
         /// Draws mass and fuel information in tool window
         /// </summary>
-        private void DrawMassFuelSection()
+        protected virtual void DrawMassFuelSection()
         {
             float volume = GetCurrentVolume();
 

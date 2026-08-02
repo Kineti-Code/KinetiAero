@@ -9,15 +9,10 @@ using UnityEngine;
 //using karkrefrigerator;
 
 namespace Assets.Scripts.Editor.AeroCreators {
-    // TODO
-    // Find a better way to define physics and geometry data (rn if u want to sync them its not possible)
-    // Calculate volume --> make fuel and mass stuff work
-    // Let people save meshes - Should just define a folder that all meshes go into
-    // Figure out how physics stuff should work
     /// <summary>
     /// Editor tool to create wings
     /// </summary>
-    public class WingCreator : AeroObjectCreator<AirfoilGeometryData>
+    public class WingCreator : AeroObjectCreator<WingGeometryData>
     {
         #region Data Structures
 
@@ -50,15 +45,21 @@ namespace Assets.Scripts.Editor.AeroCreators {
 
         #region Settings & State
 
-        private int radialSegments = 24;
-        private int vertsPerMeter = 10;
+        private AirfoilPhysicsData[] physicsData;
         private SubdivisionSetting[] subdivisionSettings;
         private LiftSetting[] liftSettings;
-        private AirfoilPhysicsData[] physicsData;
-        private bool segmentsCreated;
         private AeroDefinition[] currentDefinition;
 
+        private float estimatedFuselageRadius = 4.5f;
+
+        private int radialSegments = 24;
+        private int vertsPerMeter = 10;
+
         private Vector2 liftSettingsScrollPos;
+        private Vector2 infoScrollPos;
+
+        private bool segmentsCreated;
+        private bool subdivisionsInitialized;
 
         [MenuItem("Tools/Aircraft Creator/Wing Creator")]
         private static void ShowWindow() => GetWindow<WingCreator>("Wing Creator");
@@ -67,6 +68,24 @@ namespace Assets.Scripts.Editor.AeroCreators {
 
         #region Base Class Overrides
 
+        protected override void DrawSettings()
+        {
+            DrawGeometrySettings();
+            EditorGUILayout.Space(20);
+
+            if (segmentsCreated && subdivisionSettings != null && subdivisionsInitialized)
+            {
+                DisplayInfo();
+                EditorGUILayout.Space(20);
+
+                DrawGenerationSettings();
+                EditorGUILayout.Space(20);
+
+                DrawMassFuelSection();
+                EditorGUILayout.Space(30);
+            }
+        }
+
         protected override string GetDefaultFileName() => "NewWing";
 
         public override void OnActiveDataChanged()
@@ -74,16 +93,17 @@ namespace Assets.Scripts.Editor.AeroCreators {
             subdivisionSettings = ActiveData != null ? new SubdivisionSetting[ActiveData.geometryData.Length] : new SubdivisionSetting[0];
             currentDefinition = null;
             segmentsCreated = false;
+            subdivisionsInitialized = false;
         }
 
         public override bool ReadyToGenerate()
         {
-            return segmentsCreated;
+            return segmentsCreated && subdivisionsInitialized;
         }
 
-        protected override AirfoilGeometryData CreateInitialData()
+        protected override WingGeometryData CreateInitialData()
         {
-            AirfoilGeometryData asset = CreateInstance<AirfoilGeometryData>();
+            WingGeometryData asset = CreateInstance<WingGeometryData>();
             massFuelData = new MassFuelData();
             return asset;
         }
@@ -92,151 +112,15 @@ namespace Assets.Scripts.Editor.AeroCreators {
 
         protected override void DrawGeometrySettings()
         {
-            GUILayout.Label("Subdivision Settings", EditorStyles.boldLabel);
+            if (subdivisionSettings == null) return;
 
-            List<int> currentWeldedChain = new();
-            int totalSegmentCount = 0;
+            DrawSubdivisionSettings(out int totalSegmentCount, out List<int> currentWeldedChain);
 
-            // --- PHASE 1: SUBDIVISION DRAWING & SUMMATION ---
-            for (int i = 0; i < subdivisionSettings.Length; i++)
-            {
-                currentWeldedChain.Add(i + 1);
-                bool nextIsWelded = (i + 1 < subdivisionSettings.Length) && subdivisionSettings[i + 1].weldPhysicsToPrevious;
-
-                EditorGUILayout.BeginVertical();
-
-                GUILayout.Label($"Segment {i + 1}", EditorStyles.boldLabel);
-
-                if (i == 0)
-                    subdivisionSettings[i].weldPhysicsToPrevious = false;
-                else
-                    subdivisionSettings[i].weldPhysicsToPrevious = EditorGUILayout.Toggle("Weld Physics to Previous", subdivisionSettings[i].weldPhysicsToPrevious);
-
-                if (!nextIsWelded)
-                {
-                    subdivisionSettings[i].numPhysicsSubdivisions = Mathf.Max(EditorGUILayout.IntField("Num Physics Subdivisions", subdivisionSettings[i].numPhysicsSubdivisions), 1);
-                    EditorGUILayout.Space(10);
-                    currentWeldedChain.Clear();
-                }
-                else
-                    subdivisionSettings[i].numPhysicsSubdivisions = 0;
-
-                EditorGUILayout.EndVertical();
-            }
-
-            // Accumulate total node slots accurately
-            foreach (SubdivisionSetting setting in subdivisionSettings)
-                totalSegmentCount += setting.numPhysicsSubdivisions;
-
-            GUILayout.Space(5);
-
-            // --- PHASE 2: SAFE PHYSICS INITIALIZATION DRAG & DROP ---
-            if (totalSegmentCount > 0)
-            {
-                GUILayout.Label("Physics Initialization", EditorStyles.boldLabel);
-
-                // FIX #1 & #2: Safe Array Synchronization. 
-                // We expand/shrink the array dynamically without losing existing references!
-                if (physicsData == null)
-                {
-                    physicsData = new AirfoilPhysicsData[totalSegmentCount];
-                }
-                else if (physicsData.Length != totalSegmentCount)
-                {
-                    System.Array.Resize(ref physicsData, totalSegmentCount);
-                }
-
-                int currentSlotIndex = 0;
-                currentWeldedChain.Clear();
-
-                for (int i = 0; i < subdivisionSettings.Length; i++)
-                {
-                    currentWeldedChain.Add(i + 1);
-                    bool nextIsWelded = (i + 1 < subdivisionSettings.Length) && subdivisionSettings[i + 1].weldPhysicsToPrevious;
-
-                    if (!nextIsWelded)
-                    {
-                        string blockLabel = "Segment";
-                        if (currentWeldedChain.Count == 1) blockLabel += $" {currentWeldedChain[0]}";
-                        else blockLabel += "s " + string.Join(", ", currentWeldedChain.GetRange(0, currentWeldedChain.Count - 1)) + $" & {currentWeldedChain[^1]}";
-
-                        for (int j = 0; j < subdivisionSettings[i].numPhysicsSubdivisions; j++)
-                        {
-                            if (currentSlotIndex >= physicsData.Length) break; // Direct boundary safety guardrail
-
-                            string finalNodeName = (subdivisionSettings[i].numPhysicsSubdivisions > 1)
-                                ? $"{blockLabel} (Node {j + 1})"
-                                : blockLabel;
-
-                            // Group layout for ultra-clean UI field alignment
-                            EditorGUILayout.BeginHorizontal();
-                            GUILayout.Label(finalNodeName, EditorStyles.miniLabel, GUILayout.Width(150));
-                            physicsData[currentSlotIndex] = (AirfoilPhysicsData)EditorGUILayout.ObjectField(physicsData[currentSlotIndex], typeof(AirfoilPhysicsData), false);
-                            EditorGUILayout.EndHorizontal();
-
-                            currentSlotIndex++;
-                        }
-                        currentWeldedChain.Clear();
-                    }
-                }
-            }
-
+            EditorGUILayout.Space(5);
+            DrawPhysicsSettings(totalSegmentCount, currentWeldedChain);
+            
             EditorGUILayout.Space(15);
-
-            // --- PHASE 3: COMPONENT GENERATION ---
-            // Added a check to prevent running if data hasn't been allocated safely yet
-            if (GUILayout.Button("Create Segments") && physicsData != null && physicsData.Length > 0)
-            {
-                currentDefinition = GenerateSubdivisionData();
-
-                if (currentDefinition != null && currentDefinition.Length > 0)
-                {
-                    liftSettings = new LiftSetting[currentDefinition.Length];
-                    // Explicitly initialize each index struct inside the array to prevent NullReference exceptions later
-                    for (int i = 0; i < liftSettings.Length; i++)
-                        liftSettings[i] = new LiftSetting();
-                    
-                    segmentsCreated = true;
-                }
-            }
-
-            if (segmentsCreated && liftSettings != null && currentDefinition.Length > 0)
-            {
-                GUILayout.Space(5);
-                GUILayout.Label("Lift Curve Settings", EditorStyles.boldLabel);
-
-                liftSettingsScrollPos = EditorGUILayout.BeginScrollView(liftSettingsScrollPos);
-
-                int count = Mathf.Min(liftSettings.Length, currentDefinition.Length);
-
-                for (int i = 0; i < count; i++)
-                {
-                    GUILayout.Label($"Segment {i + 1}", EditorStyles.boldLabel);
-                    EditorGUILayout.BeginHorizontal();
-                    liftSettings[i].curveInitializationSetting = (InitializationSetting)EditorGUILayout.EnumPopup("Initialization", liftSettings[i].curveInitializationSetting);
-                    EditorGUILayout.EndHorizontal();
-                    if (liftSettings[i].curveInitializationSetting == InitializationSetting.Automatic) liftSettings[i].camberEffectivenessFactor = EditorGUILayout.Slider("Camber Effectiveness", liftSettings[i].camberEffectivenessFactor, 1f, 1.1f);
-                    currentDefinition[i].liftCurve = EditorGUILayout.CurveField("Lift Curve", currentDefinition[i].liftCurve);
-                    GUILayout.Space(5);
-                }
-
-                EditorGUILayout.EndScrollView();
-
-                if (GUILayout.Button("Generate Lift Curves"))
-                {
-                    for (int i = 0; i < currentDefinition.Length; i++)
-                    {
-                        AeroDefinition node = currentDefinition[i];
-                        LiftSetting settings = liftSettings[i];
-                        if (settings.curveInitializationSetting == InitializationSetting.Manual) continue;
-                        node.liftCurve = GenerateSegmentedAverageLiftCurve(
-                            node.geometry,
-                            settings.camberEffectivenessFactor,
-                            node.physics.oswaldEfficiency
-                        );
-                    }
-                }
-            }
+            DrawSegmentCreation();
         }
 
         public override void DrawGenerationSettings()
@@ -246,7 +130,7 @@ namespace Assets.Scripts.Editor.AeroCreators {
             vertsPerMeter = Mathf.Max(EditorGUILayout.IntField("Vertices Per Meter", vertsPerMeter), 1);
         }
 
-        protected override GameObject GenerateAeroObject(AirfoilGeometryData data)
+        protected override GameObject GenerateAeroObject(WingGeometryData data)
         {
             GameObject wingRoot = new(meshName);
             Transform lastParent = wingRoot.transform;
@@ -334,6 +218,174 @@ namespace Assets.Scripts.Editor.AeroCreators {
             }
 
             return wingRoot;
+        }
+
+        #endregion
+
+        #region Subdivision GUI
+
+        private void DrawSubdivisionSettings(out int totalSegmentCount, out List<int> currentWeldedChain)
+        {
+            GUILayout.Label("Subdivision Settings", EditorStyles.boldLabel);
+
+            currentWeldedChain = new();
+            totalSegmentCount = 0;
+
+            // --- PHASE 1: SUBDIVISION DRAWING & SUMMATION ---
+            for (int i = 0; i < subdivisionSettings.Length; i++)
+            {
+                currentWeldedChain.Add(i + 1);
+                bool nextIsWelded = (i + 1 < subdivisionSettings.Length) && subdivisionSettings[i + 1].weldPhysicsToPrevious;
+
+                EditorGUILayout.BeginVertical();
+
+                GUILayout.Label($"Segment {i + 1}", EditorStyles.boldLabel);
+
+                if (i == 0)
+                    subdivisionSettings[i].weldPhysicsToPrevious = false;
+                else
+                    subdivisionSettings[i].weldPhysicsToPrevious = EditorGUILayout.Toggle("Weld Physics to Previous", subdivisionSettings[i].weldPhysicsToPrevious);
+
+                if (!nextIsWelded)
+                {
+                    subdivisionSettings[i].numPhysicsSubdivisions = Mathf.Max(EditorGUILayout.IntField("Num Physics Subdivisions", subdivisionSettings[i].numPhysicsSubdivisions), 1);
+                    EditorGUILayout.Space(10);
+                    currentWeldedChain.Clear();
+                }
+                else
+                    subdivisionSettings[i].numPhysicsSubdivisions = 0;
+
+                EditorGUILayout.EndVertical();
+            }
+
+            // Accumulate total node slots accurately
+            foreach (SubdivisionSetting setting in subdivisionSettings)
+                totalSegmentCount += setting.numPhysicsSubdivisions;
+        }
+
+        private void DrawPhysicsSettings(int totalSegmentCount, List<int> currentWeldedChain)
+        {
+            if (totalSegmentCount > 0)
+            {
+                GUILayout.Label("Physics Initialization", EditorStyles.boldLabel);
+
+                // FIX #1 & #2: Safe Array Synchronization. 
+                // We expand/shrink the array dynamically without losing existing references!
+                if (physicsData == null)
+                {
+                    physicsData = new AirfoilPhysicsData[totalSegmentCount];
+                }
+                else if (physicsData.Length != totalSegmentCount)
+                {
+                    System.Array.Resize(ref physicsData, totalSegmentCount);
+                }
+
+                int currentSlotIndex = 0;
+                currentWeldedChain.Clear();
+
+                for (int i = 0; i < subdivisionSettings.Length; i++)
+                {
+                    currentWeldedChain.Add(i + 1);
+                    bool nextIsWelded = (i + 1 < subdivisionSettings.Length) && subdivisionSettings[i + 1].weldPhysicsToPrevious;
+
+                    if (!nextIsWelded)
+                    {
+                        string blockLabel = "Segment";
+                        if (currentWeldedChain.Count == 1) blockLabel += $" {currentWeldedChain[0]}";
+                        else blockLabel += "s " + string.Join(", ", currentWeldedChain.GetRange(0, currentWeldedChain.Count - 1)) + $" & {currentWeldedChain[^1]}";
+
+                        for (int j = 0; j < subdivisionSettings[i].numPhysicsSubdivisions; j++)
+                        {
+                            if (currentSlotIndex >= physicsData.Length) break; // Direct boundary safety guardrail
+
+                            string finalNodeName = (subdivisionSettings[i].numPhysicsSubdivisions > 1)
+                                ? $"{blockLabel} (Node {j + 1})"
+                                : blockLabel;
+
+                            // Group layout for ultra-clean UI field alignment
+                            EditorGUILayout.BeginHorizontal();
+                            GUILayout.Label(finalNodeName, EditorStyles.miniLabel, GUILayout.Width(150));
+                            physicsData[currentSlotIndex] = (AirfoilPhysicsData)EditorGUILayout.ObjectField(physicsData[currentSlotIndex], typeof(AirfoilPhysicsData), false);
+                            EditorGUILayout.EndHorizontal();
+
+                            currentSlotIndex++;
+                        }
+                        currentWeldedChain.Clear();
+                    }
+                }
+            }
+        }
+
+        private void DrawSegmentCreation()
+        {
+            if (GUILayout.Button("Create Segments") && physicsData != null && physicsData.Length > 0)
+            {
+                currentDefinition = GenerateSubdivisionData();
+
+                if (currentDefinition != null && currentDefinition.Length > 0)
+                {
+                    liftSettings = new LiftSetting[currentDefinition.Length];
+                    // Explicitly initialize each index struct inside the array to prevent NullReference exceptions later
+                    for (int i = 0; i < liftSettings.Length; i++)
+                        liftSettings[i] = new LiftSetting();
+
+                    segmentsCreated = true;
+                }
+            }
+
+            if (segmentsCreated && liftSettings != null && currentDefinition.Length > 0)
+            {
+                GUILayout.Space(5);
+                GUILayout.Label("Lift Curve Settings", EditorStyles.boldLabel);
+
+                liftSettingsScrollPos = EditorGUILayout.BeginScrollView(liftSettingsScrollPos);
+
+                int count = Mathf.Min(liftSettings.Length, currentDefinition.Length);
+
+                for (int i = 0; i < count; i++)
+                {
+                    GUILayout.Label($"Segment {i + 1}", EditorStyles.boldLabel);
+                    EditorGUILayout.BeginHorizontal();
+                    liftSettings[i].curveInitializationSetting = (InitializationSetting)EditorGUILayout.EnumPopup("Initialization", liftSettings[i].curveInitializationSetting);
+                    EditorGUILayout.EndHorizontal();
+                    if (liftSettings[i].curveInitializationSetting == InitializationSetting.Automatic) liftSettings[i].camberEffectivenessFactor = EditorGUILayout.Slider("Camber Effectiveness", liftSettings[i].camberEffectivenessFactor, 1f, 1.1f);
+                    currentDefinition[i].liftCurve = EditorGUILayout.CurveField("Lift Curve", currentDefinition[i].liftCurve);
+                    GUILayout.Space(5);
+                }
+
+                EditorGUILayout.EndScrollView();
+
+                if (GUILayout.Button("Generate Lift Curves"))
+                {
+                    for (int i = 0; i < currentDefinition.Length; i++)
+                    {
+                        AeroDefinition node = currentDefinition[i];
+                        LiftSetting settings = liftSettings[i];
+                        if (settings.curveInitializationSetting == InitializationSetting.Manual) continue;
+                        node.liftCurve = GenerateSegmentedAverageLiftCurve(
+                            node.geometry,
+                            settings.camberEffectivenessFactor,
+                            node.physics.oswaldEfficiency
+                        );
+                    }
+                }
+
+                CheckSubdivisionInitialization();
+            }
+        }
+
+        private void CheckSubdivisionInitialization()
+        {
+            foreach (AeroDefinition definition in currentDefinition)
+            {
+                if (definition.liftCurve.keys.Length == 0)
+                {
+                    subdivisionsInitialized = false;
+                    return;
+                }
+            }
+
+            subdivisionsInitialized = true;
         }
 
         #endregion
@@ -458,6 +510,129 @@ namespace Assets.Scripts.Editor.AeroCreators {
 
         #endregion
 
+        #region Wing Information
+
+        public void DisplayInfo()
+        {
+            GUILayout.Label("Wing Information", EditorStyles.boldLabel);
+            estimatedFuselageRadius = EditorGUILayout.FloatField("Estimated Fuselage Radius", estimatedFuselageRadius);
+            infoScrollPos = EditorGUILayout.BeginScrollView(infoScrollPos);
+
+            DisplayMainWingInfo();
+            DisplayAileronInfo();
+
+            EditorGUILayout.EndScrollView();
+        }
+
+        private void DisplayMainWingInfo()
+        {
+            DisplayCombinedWingInfo();
+        }
+
+        private void DisplayCombinedWingInfo()
+        {
+            GUILayout.Label("Main Wing", EditorStyles.boldLabel);
+
+            EditorGUILayout.HelpBox($"Wing Span: {ActiveData.WingSpan:F2} m\n" +
+                $"Wing Planform Area: {ActiveData.PlanformArea:F2} m²\n" +
+                $"Mean Geometric Chord: {ActiveData.MeanGeometricChord:F2} m\n" +
+                $"Mean Aerodynamic Chord: {ActiveData.MeanAerodynamicChord:F2} m\n" +
+                $"Aspect Ratio: {ActiveData.AspectRatio:F2}\n" +
+                $"Taper Ratio: {ActiveData.TaperRatio:F2}\n" +
+                $"Average Sweep: {ActiveData.AverageSweep:F2}°", MessageType.Info);
+        }
+
+        private void DisplayAileronInfo()
+        {
+            DisplayCombinedAileronInfo();
+
+            GUILayout.Space(10);
+
+            for (int i = 0; i < ActiveData.controlGeometryData.aileronData.Length; i++)
+                DisplayIndividualAileronInfo(i);
+        }
+
+        private void DisplayCombinedAileronInfo()
+        {
+            GUILayout.Label("Ailerons", EditorStyles.boldLabel);
+
+            // area ratio
+            // roll moment arm
+            // spanwise coverage percentage
+            // average chord ratio
+            // roll power index
+
+            GUILayout.Label("Combined Geometry");
+
+            float totalSpan = ActiveData.controlGeometryData.AileronSpan;
+            float totalPlanformArea = ActiveData.controlGeometryData.AileronPlanformArea;
+
+            EditorGUILayout.HelpBox($"Span: {totalSpan:F2} m\n" +
+                $"Planform Area: {totalPlanformArea:F2} m²\n", MessageType.Info);
+
+            GUILayout.Label("Combined Wing Relations");
+
+            float totalSpanPercentage = totalSpan / ActiveData.WingSpan * 100f;
+            float totalAreaPercentage = totalPlanformArea / (ActiveData.PlanformArea + totalPlanformArea) * 100f;
+            float totalRollMomentArm = ActiveData.controlGeometryData.GetRollMomentArm(estimatedFuselageRadius);
+
+            float weightedAverageChordPercentage = 0f;
+
+            foreach (AileronGeometryData aileron in ActiveData.controlGeometryData.aileronData)
+                weightedAverageChordPercentage += (aileron.PlanformArea * ActiveData.GetChordAtSpanPosition(aileron.Centroid));
+
+            float averageChordRatio = weightedAverageChordPercentage / ActiveData.controlGeometryData.AileronPlanformArea;
+            float weightedOswaldEfficiency = 0f;
+
+            foreach (AeroDefinition definition in currentDefinition)
+                weightedOswaldEfficiency += definition.physics.oswaldEfficiency * definition.geometry.PlanformArea;
+
+            weightedOswaldEfficiency /= ActiveData.PlanformArea;
+
+            float aileronControlEffectivenessDerivative = AeroMath.AileronControlEffectivenessDerivative(weightedOswaldEfficiency, ActiveData);
+
+            EditorGUILayout.HelpBox($"Span Coverage: {totalSpanPercentage:F2}%\n" +
+                $"Area Coverage: {totalAreaPercentage:F2}%\n" +
+                $"Roll Moment Arm: {totalRollMomentArm:F2} m\n" +
+                $"Average Chord Ratio: {averageChordRatio:F2}%\n" +
+                $"Aileron Control Effectiveness Derivative: {aileronControlEffectivenessDerivative:F2}", MessageType.Info);
+        }
+
+        private void DisplayIndividualAileronInfo(int index)
+        {
+            AileronGeometryData aileron = ActiveData.controlGeometryData.aileronData[index];
+
+            GUILayout.Label($"Aileron {index} Geometry");
+
+            float planformArea = aileron.PlanformArea;
+            float aspectRatio = AeroMath.AspectRatio(aileron.span, planformArea);
+            float rollArm = estimatedFuselageRadius + aileron.Centroid;
+
+            EditorGUILayout.HelpBox($"Planform Area: {planformArea:F2} m²\n" +
+                $"Aspect Ratio: {aspectRatio:F2}\n" +
+                $"Roll Arm: {rollArm:F2} m", MessageType.Info);
+
+            GUILayout.Label($"Aileron {index} Wing Relations");
+
+            float areaPercentage = planformArea / ActiveData.PlanformArea * 100f;
+            float spanPercentage = aileron.span / ActiveData.WingSpan * 100f;
+            float localStartChordPercentage = aileron.chord / (ActiveData.GetChordAtSpanPosition(aileron.startPos) + aileron.chord) * 100f;
+            float localEndChordPercentage = aileron.chord / (ActiveData.GetChordAtSpanPosition(aileron.startPos + aileron.span) + aileron.chord) * 100f;
+            float startPercentage = aileron.startPos / ActiveData.WingSpan * 100f;
+            float endPercentage = (aileron.startPos + aileron.span) / ActiveData.WingSpan * 100f;
+
+            EditorGUILayout.HelpBox($"Aileron/Wing Area: {areaPercentage:F2}%\n" +
+                $"Aileron/Wing Span: {spanPercentage:F2}%\n" +
+                $"Aileron Span Range: {startPercentage:F2}% - {endPercentage:F2}%\n" +
+                $"Local Start Chord Ratio: {localStartChordPercentage:F2}%\n" +
+                $"Local End Chord Ratio: {localEndChordPercentage:F2}%\n", MessageType.Info);
+
+            if (index < ActiveData.controlGeometryData.aileronData.Length - 1)
+                GUILayout.Space(10);
+        }
+
+        #endregion
+
         #region Lift Curve Generation
 
         /// <summary>
@@ -469,7 +644,7 @@ namespace Assets.Scripts.Editor.AeroCreators {
         /// <returns>Lift curve using weighted averages for each geometry section of the wing.</returns>
         private AnimationCurve GenerateSegmentedAverageLiftCurve(AirfoilGeometry geometryData, float camberEffectivenessFactor, float oswaldEfficiency)
         {
-            float mac = AeroMath.Area(geometryData.span, (geometryData.rootChord + geometryData.tipChord) / 2) / geometryData.span;
+            float mac = AeroMath.PlanformArea(geometryData.span, (geometryData.rootChord + geometryData.tipChord) / 2) / geometryData.span;
 
             return GenerateLiftCurve(
                 geometryData.airfoilProfile.MaxCamberRatio,
@@ -495,18 +670,18 @@ namespace Assets.Scripts.Editor.AeroCreators {
         {
             AnimationCurve curve = new();
 
-            float aspectRatio = AeroMath.AspectRatio(segmentSpan, AeroMath.Area(segmentSpan, MAC));
-            float curveSlope = LiftSlope(aspectRatio, oswaldEfficiency);
-            float maxLiftCoefficient = MaxLiftCoefficient(maxCamberRatio, maxThicknessRatio);
-            float zeroLiftAngle = ZeroLiftAngle(maxCamberRatio, camberEffectivenessFactor);
-            float stallAngle = StallAngle(maxThicknessRatio, maxCamberRatio, maxLiftCoefficient, aspectRatio, oswaldEfficiency);
+            float aspectRatio = AeroMath.AspectRatio(segmentSpan, AeroMath.PlanformArea(segmentSpan, MAC));
+            float curveSlope = AeroMath.LiftSlope(aspectRatio, oswaldEfficiency);
+            float maxLiftCoefficient = AeroMath.MaxLiftCoefficient(maxCamberRatio, maxThicknessRatio);
+            float zeroLiftAngle = AeroMath.ZeroLiftAngle(maxCamberRatio, camberEffectivenessFactor);
+            float stallAngle = AeroMath.StallAngle(maxThicknessRatio, maxCamberRatio, maxLiftCoefficient, aspectRatio, oswaldEfficiency);
 
-            // Safety check: Ensure stall is actually ahead of zero lift
+            // Ensure stall is actually ahead of zero lift
             if (stallAngle <= zeroLiftAngle) stallAngle = zeroLiftAngle + 15f;
 
             float linearLimitAngle = stallAngle - 5f;
             float postStallAngle = stallAngle + 8f;
-            float postStallLiftCoefficient = PostStallLiftCoefficient(maxLiftCoefficient, maxThicknessRatio);
+            float postStallLiftCoefficient = AeroMath.PostStallLiftCoefficient(maxLiftCoefficient, maxThicknessRatio);
 
             curve.AddKey(new Keyframe(zeroLiftAngle, 0));
             curve.AddKey(new Keyframe(linearLimitAngle, curveSlope * (linearLimitAngle - zeroLiftAngle)));
@@ -543,78 +718,6 @@ namespace Assets.Scripts.Editor.AeroCreators {
             }
 
             return curve;
-        }
-
-        /// <summary>
-        /// Calculates slope of lift curve in linear region.
-        /// </summary>
-        /// <param name="aspectRatio">Aspect ratio of the surface.</param>
-        /// <param name="oswaldEfficiency">Oswald efficiency factor.</param>
-        /// <returns>Slope of lift curve in linear region.</returns>
-        private float LiftSlope(float aspectRatio, float oswaldEfficiency)
-        {
-            float twoPiPerRad = 2 * Mathf.PI / 57.3f;
-            float denominator = 1 + twoPiPerRad / (aspectRatio * oswaldEfficiency * Mathf.PI);
-            return twoPiPerRad / denominator;
-        }
-
-        /// <summary>
-        /// Calculates maximum lift coefficient.
-        /// </summary>
-        /// <remarks>
-        /// Uses a semi-empirical formula based on a value of 1.6 for NACA 2412.
-        /// </remarks>
-        /// <param name="maxCamberRatio">Maximum camber to chord ratio.</param>
-        /// <param name="maxThicknessRatio">Maximum thickness to chord ratio.</param>
-        /// <returns>Maximum lift coefficient.</returns>
-        private float MaxLiftCoefficient(float maxCamberRatio, float maxThicknessRatio)
-        {
-            return 1.6f + ((maxCamberRatio - 2) / 10) + ((maxThicknessRatio - 12) / 50);
-        }
-
-        /// <summary>
-        /// Calculates zero lift angle (lift coefficient of zero).
-        /// </summary>
-        /// <param name="maxCamberRatio">Maximum camber to chord ratio.</param>
-        /// <param name="camberEffectivenessFactor">Camber effectiveness factor. Often notated as k_1.</param>
-        /// <returns>Zero lift angle in degrees.</returns>
-        private float ZeroLiftAngle(float maxCamberRatio, float camberEffectivenessFactor)
-        {
-            return -Mathf.Clamp(camberEffectivenessFactor, 1f, 1.1f) * maxCamberRatio * 100f;
-        }
-
-        /// <summary>
-        /// Calculates 3D stall angle of a wing/wing-segment.
-        /// </summary>
-        /// <param name="maxThicknessRatio">Maximum thickness to chord ratio.</param>
-        /// <param name="maxCamberRatio">Maximum camber to chord ratio.</param>
-        /// <param name="maxLiftCoefficient">Maximum lift coefficient.</param>
-        /// <param name="segmentAspectRatio">Segment aspect ratio.</param>
-        /// <param name="oswaldEfficiency">Oswald efficiency factor.</param>
-        /// <returns>Stall angle in degrees.</returns>
-        private float StallAngle(float maxThicknessRatio, float maxCamberRatio, float maxLiftCoefficient, float segmentAspectRatio, float oswaldEfficiency)
-        {
-            float t = maxThicknessRatio > 1.0f ? maxThicknessRatio : maxThicknessRatio * 100f;
-            float c = maxCamberRatio > 1.0f ? maxCamberRatio : maxCamberRatio * 100f;
-
-            float stallAngle2D = 15f + ((t - 12f) / 2f) - ((c - 2f) / 4f);
-
-            // Clamp the AR so it isn't too large for small subdivisions
-            float effectiveAR = Mathf.Max(segmentAspectRatio, 5.0f);
-            float inducedAoA = maxLiftCoefficient / (effectiveAR * oswaldEfficiency * Mathf.PI) * Mathf.Rad2Deg;
-
-            return stallAngle2D + inducedAoA;
-        }
-
-        /// <summary>
-        /// Calculates lift coefficient ~8 degrees after stall angle.
-        /// </summary>
-        /// <param name="maxLiftCoeffient">Maximum lift coefficient.</param>
-        /// <param name="maxThicknessRatio">Maximum thickness to chord ratio.</param>
-        /// <returns>Lift coefficient after initial stall.</returns>
-        private float PostStallLiftCoefficient(float maxLiftCoeffient, float maxThicknessRatio)
-        {
-            return maxLiftCoeffient * (0.5f + maxThicknessRatio);
         }
 
         #endregion

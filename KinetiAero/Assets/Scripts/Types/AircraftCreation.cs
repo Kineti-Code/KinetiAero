@@ -1,6 +1,8 @@
 using Assets.Scripts.Data.Aircraft.Geometry;
 using Assets.Scripts.Data.Aircraft.Physics;
+using Assets.Scripts.Mathematics;
 using System;
+using UnityEditor.ShaderGraph.Internal;
 using UnityEngine;
 
 /// <summary>
@@ -91,6 +93,11 @@ public class AirfoilGeometry
     public float tipChord;
     public float twist;
 
+    public float PlanformArea
+    {
+        get { return AeroMath.PlanformArea(span, rootChord, tipChord); }
+    }
+
     public AirfoilGeometry(AirfoilProfile airfoilProfile, WingInterpolationType interpolation, float span, float incidence, float dihedral, float sweep, bool closeEdges, float rootChord, float tipChord, float twist)
     {
         this.airfoilProfile = airfoilProfile;
@@ -123,6 +130,69 @@ public class AirfoilGeometry
             $"RootChord: {rootChord:F2}\n" +
             $"TipChord: {tipChord:F2}\n" +
             $"Twist: {twist:F2}";
+    }
+}
+
+[Serializable]
+public class WingControlGeometryData
+{
+    public AileronGeometryData[] aileronData;
+
+    public float GetRollMomentArm(float fuselageWidth)
+    {
+        float sum = 0;
+
+        foreach (AileronGeometryData aileron in aileronData)
+            sum += (aileron.Centroid + fuselageWidth) * aileron.PlanformArea;
+
+        return sum / AileronPlanformArea;
+    }
+
+    public float AileronSpan
+    {
+        get
+        {
+            float totalSpan = 0f;
+
+            foreach (AileronGeometryData aileron in aileronData)
+                totalSpan += aileron.span;
+
+            return totalSpan;
+        }
+    }
+
+    public float AileronPlanformArea
+    {
+        get
+        {
+            float totalArea = 0f;
+
+            foreach (AileronGeometryData aileron in aileronData)
+                totalArea += aileron.PlanformArea;
+
+            return totalArea;
+        }
+    }
+}
+
+[Serializable]
+public class AileronGeometryData
+{
+    public float startPos;
+    public float span;
+    public float chord;
+
+    public float PlanformArea
+    {
+        get { return AeroMath.PlanformArea(span, chord); }
+    }
+
+    public float Centroid
+    {
+        get
+        {
+            return startPos + (span * 0.5f);
+        }
     }
 }
 

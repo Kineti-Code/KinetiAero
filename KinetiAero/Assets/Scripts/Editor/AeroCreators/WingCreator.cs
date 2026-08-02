@@ -98,7 +98,7 @@ namespace Assets.Scripts.Editor.AeroCreators {
 
         public override bool ReadyToGenerate()
         {
-            return segmentsCreated && subdivisionsInitialized;
+            return segmentsCreated && subdivisionsInitialized && subdivisionSettings != null;
         }
 
         protected override WingGeometryData CreateInitialData()
@@ -526,12 +526,18 @@ namespace Assets.Scripts.Editor.AeroCreators {
 
         private void DisplayMainWingInfo()
         {
+            GUILayout.Label("Main Wing", EditorStyles.boldLabel);
+
             DisplayCombinedWingInfo();
+
+            GUILayout.Space(10);
+
+            DisplayWingPanelInfo();
         }
 
         private void DisplayCombinedWingInfo()
         {
-            GUILayout.Label("Main Wing", EditorStyles.boldLabel);
+            GUILayout.Label("Combined Geometry");
 
             EditorGUILayout.HelpBox($"Wing Span: {ActiveData.WingSpan:F2} m\n" +
                 $"Wing Planform Area: {ActiveData.PlanformArea:F2} m²\n" +
@@ -540,10 +546,26 @@ namespace Assets.Scripts.Editor.AeroCreators {
                 $"Aspect Ratio: {ActiveData.AspectRatio:F2}\n" +
                 $"Taper Ratio: {ActiveData.TaperRatio:F2}\n" +
                 $"Average Sweep: {ActiveData.AverageSweep:F2}°", MessageType.Info);
+
+            GUILayout.Label("Combined Physics");
+
+            
+        }
+
+        private void DisplayWingPanelInfo()
+        {
+            GUILayout.Label("Wing Panel Info");
+
+            // planform area
+            // 
+
+            EditorGUILayout.HelpBox($"", MessageType.Info);
         }
 
         private void DisplayAileronInfo()
         {
+            GUILayout.Label("Ailerons", EditorStyles.boldLabel);
+
             DisplayCombinedAileronInfo();
 
             GUILayout.Space(10);
@@ -554,14 +576,6 @@ namespace Assets.Scripts.Editor.AeroCreators {
 
         private void DisplayCombinedAileronInfo()
         {
-            GUILayout.Label("Ailerons", EditorStyles.boldLabel);
-
-            // area ratio
-            // roll moment arm
-            // spanwise coverage percentage
-            // average chord ratio
-            // roll power index
-
             GUILayout.Label("Combined Geometry");
 
             float totalSpan = ActiveData.controlGeometryData.AileronSpan;
@@ -572,29 +586,35 @@ namespace Assets.Scripts.Editor.AeroCreators {
 
             GUILayout.Label("Combined Wing Relations");
 
-            float totalSpanPercentage = totalSpan / ActiveData.WingSpan * 100f;
-            float totalAreaPercentage = totalPlanformArea / (ActiveData.PlanformArea + totalPlanformArea) * 100f;
+            float totalSpanPercentage = ActiveData.WingSpan > 0 ? totalSpan / ActiveData.WingSpan * 100f : 0f;
+            float totalAreaPercentage = ActiveData.PlanformArea > 0 ? totalPlanformArea / ActiveData.PlanformArea * 100f : 0f;
             float totalRollMomentArm = ActiveData.controlGeometryData.GetRollMomentArm(estimatedFuselageRadius);
 
-            float weightedAverageChordPercentage = 0f;
+            float weightedChordRatioSum = 0f;
+            float singleSideAileronArea = totalPlanformArea * 0.5f;
 
-            foreach (AileronGeometryData aileron in ActiveData.controlGeometryData.aileronData)
-                weightedAverageChordPercentage += (aileron.PlanformArea * ActiveData.GetChordAtSpanPosition(aileron.Centroid));
+            if (singleSideAileronArea > 0f && ActiveData.controlGeometryData.aileronData != null)
+            {
+                foreach (AileronGeometryData aileron in ActiveData.controlGeometryData.aileronData)
+                {
+                    float localWingChord = ActiveData.GetChordAtSpanPosition(aileron.Centroid);
+                    if (localWingChord > 0f)
+                    {
+                        float localChordRatio = aileron.chord / localWingChord;
+                        weightedChordRatioSum += localChordRatio * aileron.PlanformArea;
+                    }
+                }
+            }
 
-            float averageChordRatio = weightedAverageChordPercentage / ActiveData.controlGeometryData.AileronPlanformArea;
-            float weightedOswaldEfficiency = 0f;
+            float averageChordRatioFraction = singleSideAileronArea > 0f ? (weightedChordRatioSum / singleSideAileronArea) : 0f;
+            float averageChordRatioPercentage = averageChordRatioFraction * 100f;
 
-            foreach (AeroDefinition definition in currentDefinition)
-                weightedOswaldEfficiency += definition.physics.oswaldEfficiency * definition.geometry.PlanformArea;
-
-            weightedOswaldEfficiency /= ActiveData.PlanformArea;
-
-            float aileronControlEffectivenessDerivative = AeroMath.AileronControlEffectivenessDerivative(weightedOswaldEfficiency, ActiveData);
+            float aileronControlEffectivenessDerivative = AeroMath.AileronControlEffectivenessDerivative(GetWeightedOswaldEfficiency(), ActiveData);
 
             EditorGUILayout.HelpBox($"Span Coverage: {totalSpanPercentage:F2}%\n" +
                 $"Area Coverage: {totalAreaPercentage:F2}%\n" +
                 $"Roll Moment Arm: {totalRollMomentArm:F2} m\n" +
-                $"Average Chord Ratio: {averageChordRatio:F2}%\n" +
+                $"Average Chord Ratio: {averageChordRatioPercentage:F2}%\n" +
                 $"Aileron Control Effectiveness Derivative: {aileronControlEffectivenessDerivative:F2}", MessageType.Info);
         }
 
@@ -671,7 +691,7 @@ namespace Assets.Scripts.Editor.AeroCreators {
             AnimationCurve curve = new();
 
             float aspectRatio = AeroMath.AspectRatio(segmentSpan, AeroMath.PlanformArea(segmentSpan, MAC));
-            float curveSlope = AeroMath.LiftSlope(aspectRatio, oswaldEfficiency);
+            float curveSlope = AeroMath.LiftSlope(aspectRatio, oswaldEfficiency, AngleUnit.Degrees);
             float maxLiftCoefficient = AeroMath.MaxLiftCoefficient(maxCamberRatio, maxThicknessRatio);
             float zeroLiftAngle = AeroMath.ZeroLiftAngle(maxCamberRatio, camberEffectivenessFactor);
             float stallAngle = AeroMath.StallAngle(maxThicknessRatio, maxCamberRatio, maxLiftCoefficient, aspectRatio, oswaldEfficiency);
@@ -716,6 +736,13 @@ namespace Assets.Scripts.Editor.AeroCreators {
                 for (int k = 0; k < curve.length; k++)
                     AnimationUtility.SetKeyBroken(curve, k, true);
             }
+
+            Debug.Log($"Aspect Ratio: {aspectRatio}\n" +
+                $"Curve Slope: {curveSlope}\n" +
+                $"Max lift coefficient: {maxLiftCoefficient}\n" +
+                $"Zero lift angle: {zeroLiftAngle}\n" +
+                $"Stall Angle: {stallAngle}\n" +
+                $"Post stall coefficient: {postStallLiftCoefficient}");
 
             return curve;
         }
@@ -940,6 +967,22 @@ namespace Assets.Scripts.Editor.AeroCreators {
             mesh.RecalculateBounds();
 
             return mesh;
+        }
+
+        #endregion
+
+        #region Math
+
+        // TODO: Docment ts
+        private float GetWeightedOswaldEfficiency()
+        {
+            float weightedOswaldEfficiency = 0f;
+
+            foreach (AeroDefinition definition in currentDefinition)
+                weightedOswaldEfficiency += definition.physics.oswaldEfficiency * definition.geometry.PlanformArea;
+
+            weightedOswaldEfficiency /= (ActiveData.PlanformArea * 0.5f);
+            return weightedOswaldEfficiency;
         }
 
         #endregion

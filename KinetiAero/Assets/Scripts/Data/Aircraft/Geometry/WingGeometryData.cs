@@ -14,14 +14,16 @@ namespace Assets.Scripts.Data.Aircraft.Geometry
 
         public float GetChordAtSpanPosition(float spanPosition)
         {
-            float totalSpan = WingSpan;
+            float totalSemiSpan = WingSpan * 0.5f;
+            float clampedSpanPosition = Mathf.Clamp(spanPosition, 0f, totalSemiSpan);
             float accumulatedSpan = 0f;
+
             foreach (AirfoilGeometry panel in geometryData)
             {
                 if (spanPosition <= accumulatedSpan + panel.span)
                 {
                     float localSpanPosition = spanPosition - accumulatedSpan;
-                    return Mathf.Lerp(panel.rootChord, panel.tipChord, localSpanPosition / panel.span);
+                    return Mathf.Lerp(panel.rootChord, panel.tipChord, panel.span > 0f ? localSpanPosition / panel.span : 0f);
                 }
                 accumulatedSpan += panel.span;
             }
@@ -40,7 +42,7 @@ namespace Assets.Scripts.Data.Aircraft.Geometry
                 foreach (AirfoilGeometry geometry in geometryData)
                     planformArea += geometry.PlanformArea;
 
-                return planformArea;
+                return 2f * planformArea;
             }
         }
 
@@ -49,14 +51,16 @@ namespace Assets.Scripts.Data.Aircraft.Geometry
             get
             {
                 float weightedChordSum = 0f;
+                float singleSideArea = 0f;
 
                 foreach (AirfoilGeometry panel in geometryData)
                 {
                     float panelAvgChord = (panel.rootChord + panel.tipChord) * 0.5f;
                     weightedChordSum += panelAvgChord * panel.PlanformArea;
+                    singleSideArea += panel.PlanformArea;
                 }
 
-                return PlanformArea > 0f ? (weightedChordSum / PlanformArea) : 0f;
+                return singleSideArea > 0f ? (weightedChordSum / singleSideArea) : 0f;
             }
         }
 
@@ -65,18 +69,16 @@ namespace Assets.Scripts.Data.Aircraft.Geometry
             get
             {
                 float weightedMACSum = 0f;
+                float singleSideArea = 0f;
 
                 foreach (AirfoilGeometry panel in geometryData)
                 {
-                    float panelAvgChord = (panel.rootChord + panel.tipChord) * 0.5f;
-                    float panelArea = panelAvgChord * panel.span;
-
                     float panelMac = AeroMath.MeanAerodynamicChord(panel.rootChord, panel.tipChord);
-
                     weightedMACSum += panelMac * panel.PlanformArea;
+                    singleSideArea += panel.PlanformArea;
                 }
 
-                return PlanformArea > 0f ? (weightedMACSum / PlanformArea) : 0f;
+                return singleSideArea > 0f ? (weightedMACSum / singleSideArea) : 0f;
             }
         }
 
@@ -89,7 +91,7 @@ namespace Assets.Scripts.Data.Aircraft.Geometry
                 foreach (AirfoilGeometry geometry in geometryData)
                     wingSpan += geometry.span;
 
-                return wingSpan;
+                return 2f * wingSpan;
             }
         }
 
@@ -108,11 +110,15 @@ namespace Assets.Scripts.Data.Aircraft.Geometry
             get
             {
                 float weightedSweepSum = 0f;
+                float singleSideArea = 0f;
 
                 foreach (AirfoilGeometry panel in geometryData)
+                {
                     weightedSweepSum += panel.sweep * panel.PlanformArea;
+                    singleSideArea += panel.PlanformArea;
+                }
 
-                return PlanformArea > 0f ? weightedSweepSum / PlanformArea : 0f;
+                return singleSideArea > 0f ? weightedSweepSum / singleSideArea : 0f;
             }
         }
     }

@@ -1,6 +1,7 @@
 using Assets.Scripts.Data.Aircraft.Geometry;
 using System.Security.Cryptography;
 using UnityEngine;
+using UnityEngine.UIElements;
 using static UnityEngine.Rendering.DebugUI;
 
 namespace Assets.Scripts.Mathematics
@@ -296,12 +297,16 @@ namespace Assets.Scripts.Mathematics
         /// </summary>
         /// <param name="aspectRatio">Aspect ratio of the surface.</param>
         /// <param name="oswaldEfficiency">Oswald efficiency factor.</param>
+        /// <param name="unit">Unit for the output angle (radians or degrees).</param>
         /// <returns>Slope of lift curve in linear region.</returns>
-        public static float LiftSlope(float aspectRatio, float oswaldEfficiency)
+        public static float LiftSlope(float aspectRatio, float oswaldEfficiency, AngleUnit unit)
         {
-            float twoPiPerRad = 2 * Mathf.PI / 57.3f;
-            float denominator = 1 + twoPiPerRad / (aspectRatio * oswaldEfficiency * Mathf.PI);
-            return twoPiPerRad / denominator;
+            float C_l_alpha_2D = 2f * Mathf.PI;
+
+            float denominator = 1f + C_l_alpha_2D / (aspectRatio * oswaldEfficiency * Mathf.PI);
+            float liftSlopeRad = C_l_alpha_2D / denominator;
+
+            return unit == AngleUnit.Radians ? liftSlopeRad : liftSlopeRad * Mathf.Rad2Deg;
         }
 
         /// <summary>
@@ -394,25 +399,29 @@ namespace Assets.Scripts.Mathematics
             return maxLiftCoeffient * (0.5f + maxThicknessRatio);
         }
 
+        // TODO: document ts
         public static float AileronControlEffectivenessDerivative(float oswaldEfficiency, WingGeometryData wing)
         {
             float wingAspectRatio = wing.AspectRatio;
             float wingPlanformArea = wing.PlanformArea;
             float wingSpan = wing.WingSpan;
 
-            float liftCurveSlope = LiftSlope(wingAspectRatio, oswaldEfficiency);
-            float normalizationFactor = (2 * liftCurveSlope) / (wingPlanformArea * wingSpan);
+            float liftCurveSlope = LiftSlope(wingAspectRatio, oswaldEfficiency, AngleUnit.Radians);
+            float normalizationFactor = (2f * liftCurveSlope) / (wingPlanformArea * wingSpan);
 
             float controlEffectivenessMoment = 0f;
 
             foreach (AileronGeometryData aileron in wing.controlGeometryData.aileronData)
             {
-                float aileronEffectivenessFactor = Mathf.Min(1.2f * Mathf.Sqrt(aileron.chord / wing.GetChordAtSpanPosition(aileron.Centroid)), 0.6f);
+                float localWingChord = wing.GetChordAtSpanPosition(aileron.Centroid);
+                if (localWingChord <= 0f) continue;
+
+                float chordRatio = aileron.chord / localWingChord;
+                float aileronEffectivenessFactor = Mathf.Min(1.2f * Mathf.Sqrt(chordRatio), 0.6f);
+
                 controlEffectivenessMoment += aileronEffectivenessFactor * aileron.Centroid * aileron.PlanformArea;
             }
 
-            Debug.Log(normalizationFactor);
-            Debug.Log(controlEffectivenessMoment);
             return 2f * normalizationFactor * controlEffectivenessMoment;
         }
 

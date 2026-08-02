@@ -138,12 +138,12 @@ public class WingControlGeometryData
 {
     public AileronGeometryData[] aileronData;
 
-    public float GetRollMomentArm(float fuselageWidth)
+    public float GetRollMomentArm(float fuselageRadius)
     {
         float sum = 0;
 
         foreach (AileronGeometryData aileron in aileronData)
-            sum += (aileron.Centroid + fuselageWidth) * aileron.PlanformArea;
+            sum += (aileron.Centroid + fuselageRadius) * aileron.PlanformArea;
 
         return sum / AileronPlanformArea;
     }
@@ -157,7 +157,7 @@ public class WingControlGeometryData
             foreach (AileronGeometryData aileron in aileronData)
                 totalSpan += aileron.span;
 
-            return totalSpan;
+            return 2f * totalSpan;
         }
     }
 
@@ -170,7 +170,7 @@ public class WingControlGeometryData
             foreach (AileronGeometryData aileron in aileronData)
                 totalArea += aileron.PlanformArea;
 
-            return totalArea;
+            return 2f * totalArea;
         }
     }
 }

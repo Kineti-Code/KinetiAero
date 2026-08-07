@@ -7,7 +7,7 @@ using static UnityEngine.Rendering.DebugUI;
 namespace Assets.Scripts.Mathematics
 {
     /// <summary>
-    /// Static class containing aerospace constants and calculations for use in the simulator.
+    /// Static class containing aerospace constants, formulas, and helpers for use in the simulator.
     /// </summary>
     public static class AeroMath
     {
@@ -293,31 +293,30 @@ namespace Assets.Scripts.Mathematics
         }
 
         /// <summary>
-        /// Calculates slope of lift curve in linear region.
+        /// Calculates slope of lift curve in linear region (Helmbolds universal formula).
         /// </summary>
         /// <param name="aspectRatio">Aspect ratio of the surface.</param>
-        /// <param name="oswaldEfficiency">Oswald efficiency factor.</param>
         /// <param name="unit">Unit for the output angle (radians or degrees).</param>
         /// <returns>Slope of lift curve in linear region.</returns>
-        public static float LiftSlope(float aspectRatio, float oswaldEfficiency, AngleUnit unit)
+        public static float LiftSlope(float aspectRatio, AngleUnit unit)
         {
-            float C_l_alpha_2D = 2f * Mathf.PI;
+            float numerator = Mathf.PI * aspectRatio;
+            float denominator = 1f + Mathf.Sqrt(1f + ((aspectRatio * aspectRatio) / 4f)); 
+            float liftSlopeRad = numerator / denominator;
 
-            float denominator = 1f + C_l_alpha_2D / (aspectRatio * oswaldEfficiency * Mathf.PI);
-            float liftSlopeRad = C_l_alpha_2D / denominator;
-
-            return unit == AngleUnit.Radians ? liftSlopeRad : liftSlopeRad * Mathf.Rad2Deg;
+            return unit == AngleUnit.Radians ? liftSlopeRad : liftSlopeRad / Mathf.Rad2Deg;
         }
 
         /// <summary>
         /// Calculates zero lift angle (lift coefficient of zero).
         /// </summary>
-        /// <param name="maxCamberRatio">Maximum camber to chord ratio.</param>
+        /// <param name="maxCamberRatio">Maximum camber to chord ratio (decimal).</param>
         /// <param name="camberEffectivenessFactor">Camber effectiveness factor. Often notated as k_1.</param>
         /// <returns>Zero lift angle in degrees.</returns>
         public static float ZeroLiftAngle(float maxCamberRatio, float camberEffectivenessFactor)
         {
-            return -Mathf.Clamp(camberEffectivenessFactor, 1f, 1.1f) * maxCamberRatio * 100f;
+            float clampedCamberEffectiveness = Mathf.Clamp(camberEffectivenessFactor, 1f, 1.1f);
+            return -clampedCamberEffectiveness * maxCamberRatio * 100f;
         }
 
         /// <summary>
@@ -329,12 +328,9 @@ namespace Assets.Scripts.Mathematics
         /// <param name="segmentAspectRatio">Segment aspect ratio.</param>
         /// <param name="oswaldEfficiency">Oswald efficiency factor.</param>
         /// <returns>Stall angle in degrees.</returns>
-        public static float StallAngle(float maxThicknessRatio, float maxCamberRatio, float maxLiftCoefficient, float segmentAspectRatio, float oswaldEfficiency)
+        public static float StallAngle(int maxThicknessRatio, int maxCamberRatio, float maxLiftCoefficient, float segmentAspectRatio, float oswaldEfficiency)
         {
-            float t = maxThicknessRatio > 1.0f ? maxThicknessRatio : maxThicknessRatio * 100f;
-            float c = maxCamberRatio > 1.0f ? maxCamberRatio : maxCamberRatio * 100f;
-
-            float stallAngle2D = 15f + ((t - 12f) / 2f) - ((c - 2f) / 4f);
+            float stallAngle2D = 15f + ((maxThicknessRatio - 12f) / 2f) - ((maxCamberRatio - 2f) / 4f);
 
             // Clamp the AR so it isn't too large for small subdivisions
             float effectiveAR = Mathf.Max(segmentAspectRatio, 5.0f);
@@ -380,10 +376,10 @@ namespace Assets.Scripts.Mathematics
         /// <remarks>
         /// Uses a semi-empirical formula based on a value of 1.6 for NACA 2412.
         /// </remarks>
-        /// <param name="maxCamberRatio">Maximum camber to chord ratio.</param>
-        /// <param name="maxThicknessRatio">Maximum thickness to chord ratio.</param>
+        /// <param name="maxCamberRatio">Maximum camber to chord ratio (whole number).</param>
+        /// <param name="maxThicknessRatio">Maximum thickness to chord ratio (whole number).</param>
         /// <returns>Maximum lift coefficient.</returns>
-        public static float MaxLiftCoefficient(float maxCamberRatio, float maxThicknessRatio)
+        public static float MaxLiftCoefficient(int maxCamberRatio, int maxThicknessRatio)
         {
             return 1.6f + ((maxCamberRatio - 2) / 10) + ((maxThicknessRatio - 12) / 50);
         }
@@ -392,7 +388,7 @@ namespace Assets.Scripts.Mathematics
         /// Calculates lift coefficient ~8 degrees after stall angle.
         /// </summary>
         /// <param name="maxLiftCoeffient">Maximum lift coefficient.</param>
-        /// <param name="maxThicknessRatio">Maximum thickness to chord ratio.</param>
+        /// <param name="maxThicknessRatio">Maximum thickness to chord ratio (decimal).</param>
         /// <returns>Lift coefficient after initial stall.</returns>
         public static float PostStallLiftCoefficient(float maxLiftCoeffient, float maxThicknessRatio)
         {
@@ -400,13 +396,13 @@ namespace Assets.Scripts.Mathematics
         }
 
         // TODO: document ts
-        public static float AileronControlEffectivenessDerivative(float oswaldEfficiency, WingGeometryData wing)
+        public static float AileronControlEffectivenessDerivative(WingGeometryData wing)
         {
             float wingAspectRatio = wing.AspectRatio;
             float wingPlanformArea = wing.PlanformArea;
             float wingSpan = wing.WingSpan;
 
-            float liftCurveSlope = LiftSlope(wingAspectRatio, oswaldEfficiency, AngleUnit.Radians);
+            float liftCurveSlope = LiftSlope(wingAspectRatio, AngleUnit.Radians);
             float normalizationFactor = (2f * liftCurveSlope) / (wingPlanformArea * wingSpan);
 
             float controlEffectivenessMoment = 0f;

@@ -609,7 +609,7 @@ namespace Assets.Scripts.Editor.AeroCreators {
             float averageChordRatioFraction = singleSideAileronArea > 0f ? (weightedChordRatioSum / singleSideAileronArea) : 0f;
             float averageChordRatioPercentage = averageChordRatioFraction * 100f;
 
-            float aileronControlEffectivenessDerivative = AeroMath.AileronControlEffectivenessDerivative(GetWeightedOswaldEfficiency(), ActiveData);
+            float aileronControlEffectivenessDerivative = AeroMath.AileronControlEffectivenessDerivative(ActiveData);
 
             EditorGUILayout.HelpBox($"Span Coverage: {totalSpanPercentage:F2}%\n" +
                 $"Area Coverage: {totalAreaPercentage:F2}%\n" +
@@ -688,13 +688,15 @@ namespace Assets.Scripts.Editor.AeroCreators {
         /// <returns>Lift curve for 3D wing segment.</returns>
         private AnimationCurve GenerateLiftCurve(float maxCamberRatio, float camberEffectivenessFactor, float maxThicknessRatio, float segmentSpan, float MAC, float oswaldEfficiency)
         {
+            int maxCamberRatioWhole = (int)Units.ConvertNumber(maxCamberRatio, NumberType.Whole);
+            int maxThicknessRatioWhole = (int)Units.ConvertNumber(maxThicknessRatio, NumberType.Whole);
+
             AnimationCurve curve = new();
 
-            float aspectRatio = AeroMath.AspectRatio(segmentSpan, AeroMath.PlanformArea(segmentSpan, MAC));
-            float curveSlope = AeroMath.LiftSlope(aspectRatio, oswaldEfficiency, AngleUnit.Degrees);
-            float maxLiftCoefficient = AeroMath.MaxLiftCoefficient(maxCamberRatio, maxThicknessRatio);
+            float curveSlope = AeroMath.LiftSlope(ActiveData.AspectRatio, AngleUnit.Degrees);
+            float maxLiftCoefficient = AeroMath.MaxLiftCoefficient(maxCamberRatioWhole, maxThicknessRatioWhole);
             float zeroLiftAngle = AeroMath.ZeroLiftAngle(maxCamberRatio, camberEffectivenessFactor);
-            float stallAngle = AeroMath.StallAngle(maxThicknessRatio, maxCamberRatio, maxLiftCoefficient, aspectRatio, oswaldEfficiency);
+            float stallAngle = AeroMath.StallAngle(maxThicknessRatioWhole, maxCamberRatioWhole, maxLiftCoefficient, ActiveData.AspectRatio, oswaldEfficiency);
 
             // Ensure stall is actually ahead of zero lift
             if (stallAngle <= zeroLiftAngle) stallAngle = zeroLiftAngle + 15f;
@@ -737,7 +739,7 @@ namespace Assets.Scripts.Editor.AeroCreators {
                     AnimationUtility.SetKeyBroken(curve, k, true);
             }
 
-            Debug.Log($"Aspect Ratio: {aspectRatio}\n" +
+            Debug.Log($"Aspect Ratio: {ActiveData.AspectRatio}\n" +
                 $"Curve Slope: {curveSlope}\n" +
                 $"Max lift coefficient: {maxLiftCoefficient}\n" +
                 $"Zero lift angle: {zeroLiftAngle}\n" +

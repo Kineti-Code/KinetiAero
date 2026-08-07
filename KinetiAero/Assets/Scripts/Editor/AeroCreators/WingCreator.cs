@@ -530,9 +530,10 @@ namespace Assets.Scripts.Editor.AeroCreators {
 
             DisplayCombinedWingInfo();
 
-            GUILayout.Space(10);
+            // TODO: do ts later
+            //GUILayout.Space(10);
 
-            DisplayWingPanelInfo();
+            //DisplayWingPanelInfo();
         }
 
         private void DisplayCombinedWingInfo()
@@ -549,6 +550,11 @@ namespace Assets.Scripts.Editor.AeroCreators {
 
             GUILayout.Label("Combined Physics");
 
+            float averageOswaldEfficiency = GetAverageOswaldEfficiency();
+            float averageParasiticDrag = GetAverageParasiticDrag();
+
+            EditorGUILayout.HelpBox($"Average Oswald Efficiency: {averageOswaldEfficiency:F2}\n" +
+                $"Average Parasitic Drag: {averageParasiticDrag:F2}", MessageType.Info);
             
         }
 
@@ -976,7 +982,7 @@ namespace Assets.Scripts.Editor.AeroCreators {
         #region Math
 
         // TODO: Docment ts
-        private float GetWeightedOswaldEfficiency()
+        private float GetAverageOswaldEfficiency()
         {
             float weightedOswaldEfficiency = 0f;
 
@@ -985,6 +991,17 @@ namespace Assets.Scripts.Editor.AeroCreators {
 
             weightedOswaldEfficiency /= (ActiveData.PlanformArea * 0.5f);
             return weightedOswaldEfficiency;
+        }
+
+        private float GetAverageParasiticDrag()
+        {
+            float weightedParasiticDrag = 0f;
+
+            foreach (AeroDefinition definition in currentDefinition)
+                weightedParasiticDrag += definition.physics.parasiticDragCoefficient * definition.geometry.PlanformArea;
+            
+            weightedParasiticDrag /= (ActiveData.PlanformArea * 0.5f);
+            return weightedParasiticDrag;
         }
 
         #endregion

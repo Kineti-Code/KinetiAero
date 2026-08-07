@@ -36,9 +36,20 @@ namespace Assets.Scripts.Editor.AeroCreators {
         /// </summary>
         private struct WingRib
         {
+            /// <summary>
+            /// Position and rotation of the rib (based on dihedral and twist)
+            /// </summary>
             public Pose pose;
-            public float localT;
-            public int geoIndex;
+
+            /// <summary>
+            /// What percentage of the local wing segment span this rib is located at (0 = root, 1 = tip)
+            /// </summary>
+            public float localSegmentPosition;
+
+            /// <summary>
+            /// Which rib this is in the array of wing ribs
+            /// </summary>
+            public int globalRibIndex;
         }
 
         #endregion
@@ -137,19 +148,18 @@ namespace Assets.Scripts.Editor.AeroCreators {
 
             if (currentDefinition == null || currentDefinition.Length == 0) return wingRoot;
 
-            // 1. Generate the master high-res rib spline ONCE using the original master structure
-            // This perfectly preserves your Catmull-Rom interpolation and joint linkages!
             WingRib[] masterRibs = GenerateWingRibs(data.geometryData, vertsPerMeter);
             var (targetUpper, targetLower) = GetMinimumResolution(data.geometryData);
 
+            // Last rib accessed in the for loop. Used to track starting position and rotation for next segment of ribs.
             int ribIndexPointer = 0;
 
-            // 2. March through your 1:1 physics definitions
+            // Iterate through parts of wing definition
             for (int s = 0; s < currentDefinition.Length; s++)
             {
                 AeroDefinition def = currentDefinition[s];
 
-                // Find exactly how many ribs belong to this specific subdivision block
+                // Find how many ribs are in this part of the definition
                 int ribsInThisSubdivision = Mathf.Max(1, Mathf.CeilToInt(def.geometry.span * vertsPerMeter));
                 int endRibIndex = Mathf.Min(ribIndexPointer + ribsInThisSubdivision, masterRibs.Length - 1);
 
@@ -171,7 +181,7 @@ namespace Assets.Scripts.Editor.AeroCreators {
                 for (int i = ribIndexPointer; i <= endRibIndex; i++)
                 {
                     // FIX: Find exactly which original structural block this specific rib belongs to
-                    int originalGeoIndex = masterRibs[i].geoIndex;
+                    int originalGeoIndex = masterRibs[i].globalRibIndex;
                     AirfoilGeometry originalMasterGeo = data.geometryData[originalGeoIndex];
 
                     // Use the original master geometry block and the original master rib's continuous localT.
@@ -179,7 +189,7 @@ namespace Assets.Scripts.Editor.AeroCreators {
                     var (ring, norms) = GenerateRingFromPose(
                         originalMasterGeo,
                         masterRibs[i].pose,
-                        masterRibs[i].localT, // Keeps the smooth continuous progress variable
+                        masterRibs[i].localSegmentPosition, // Keeps the smooth continuous progress variable
                         targetUpper,
                         targetLower
                     );
@@ -196,7 +206,7 @@ namespace Assets.Scripts.Editor.AeroCreators {
                 }
 
                 // Determine if this structural block boundary needs outer caps
-                int currentMasterGeoIdx = masterRibs[ribIndexPointer].geoIndex;
+                int currentMasterGeoIdx = masterRibs[ribIndexPointer].globalRibIndex;
                 bool masterWantsCaps = data.geometryData[currentMasterGeoIdx].closeEdges;
 
                 bool shouldCloseStart = masterWantsCaps && (s == 0);
@@ -775,6 +785,12 @@ namespace Assets.Scripts.Editor.AeroCreators {
             return (minUpper, minLower);
         }
 
+        /// <summary>
+        /// Creates wing ribs along wing span based on geometry segments and vertices per meter. Ribs contain position, rotation, and index information.
+        /// </summary>
+        /// <param name="geoData">Geometry data for the whole wing</param>
+        /// <param name="vertsPerMeter">Vertices to include per meter (determines how many ribs are generated)</param>
+        /// <returns>Array of ribs to construct wing.</returns>
         private WingRib[] GenerateWingRibs(AirfoilGeometry[] geoData, int vertsPerMeter)
         {
             List<WingRib> ribs = new();
@@ -830,8 +846,8 @@ namespace Assets.Scripts.Editor.AeroCreators {
                     ribs.Add(new WingRib
                     {
                         pose = new Pose(ribPos, Quaternion.Euler(-ribDihedral, 0, -ribTwist)),
-                        localT = t,
-                        geoIndex = g
+                        localSegmentPosition = t,
+                        globalRibIndex = g
                     });
                 }
             }
@@ -840,8 +856,8 @@ namespace Assets.Scripts.Editor.AeroCreators {
             ribs.Add(new WingRib
             {
                 pose = new Pose(joints[^1], Quaternion.Euler(-cumulativeDihedral[^1], 0, -cumulativeTwist[^1])),
-                localT = 1f,
-                geoIndex = geoData.Length - 1
+                localSegmentPosition = 1f,
+                globalRibIndex = geoData.Length - 1
             });
 
             return ribs.ToArray();

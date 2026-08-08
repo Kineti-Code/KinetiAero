@@ -172,20 +172,17 @@ namespace Assets.Scripts.Editor.AeroCreators {
 
                 Vector3 localPos = (s == 0) ? worldStartPos : lastParent.InverseTransformPoint(worldStartPos);
                 Quaternion localRot = (s == 0) ? worldStartRot : Quaternion.Inverse(lastParent.rotation) * worldStartRot;
-                segmentGO.transform.SetLocalPositionAndRotation(localPos, localRot);
+                segmentGO.transform.SetLocalPositionAndRotation(localPos, localRot); // Position this segment at the end position of the last segment
 
                 List<Vector3[]> localRings = new();
                 List<Vector3[]> localNormals = new();
 
-                // 3. Extract the high-res ring data slices belonging to this panel block
+                // Iterate through ribs in the current aerodefinition
                 for (int i = ribIndexPointer; i <= endRibIndex; i++)
                 {
-                    // FIX: Find exactly which original structural block this specific rib belongs to
                     int originalGeoIndex = masterRibs[i].globalRibIndex;
                     AirfoilGeometry originalMasterGeo = data.geometryData[originalGeoIndex];
 
-                    // Use the original master geometry block and the original master rib's continuous localT.
-                    // This ensures the thickness scaling and chord taper follow the smooth, unbroken global curve.
                     var (ring, norms) = GenerateRingFromPose(
                         originalMasterGeo,
                         masterRibs[i].pose,
@@ -863,6 +860,15 @@ namespace Assets.Scripts.Editor.AeroCreators {
             return ribs.ToArray();
         }
 
+        /// <summary>
+        /// Generates a ring of vertices and normals for a given airfoil geometry with specific orientation.
+        /// </summary>
+        /// <param name="geo">Aircraft geometry data</param>
+        /// <param name="pose">Ring pose (position & rotation)</param>
+        /// <param name="segmentT">Ring position along wing segment</param>
+        /// <param name="targetUpper">Target number of points for the upper surface</param>
+        /// <param name="targetLower">Target number of points for the lower surface</param>
+        /// <returns>Array of rings and normals (vector3).</returns>
         private (Vector3[] ring, Vector3[] normals) GenerateRingFromPose(AirfoilGeometry geo, Pose pose, float segmentT, int targetUpper, int targetLower)
         {
             Vector2[] upper = ResampleSurface(geo.airfoilProfile.upperSurface, targetUpper);
@@ -872,12 +878,12 @@ namespace Assets.Scripts.Editor.AeroCreators {
             Vector3[] ring = new Vector3[totalPoints];
             Vector3[] ringNormals = new Vector3[totalPoints];
 
-            Matrix4x4 m = Matrix4x4.TRS(pose.position, pose.rotation, Vector3.one);
+            Matrix4x4 transformationMatrix = Matrix4x4.TRS(pose.position, pose.rotation, Vector3.one);
             float chord = Mathf.Lerp(geo.rootChord, geo.tipChord, segmentT);
             int nextIndex = 0;
 
-            ProcessSurface(upper, ring, ringNormals, ref nextIndex, m, chord, pose.rotation, false);
-            ProcessSurface(lower, ring, ringNormals, ref nextIndex, m, chord, pose.rotation, true);
+            ProcessSurface(upper, ring, ringNormals, ref nextIndex, transformationMatrix, chord, pose.rotation, false);
+            ProcessSurface(lower, ring, ringNormals, ref nextIndex, transformationMatrix, chord, pose.rotation, true);
 
             return (ring, ringNormals);
         }

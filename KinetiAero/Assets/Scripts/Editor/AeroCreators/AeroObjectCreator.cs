@@ -209,23 +209,23 @@ namespace Assets.Scripts.Editor.AeroCreators
         #region Mesh Utilities
 
         /// <summary>
-        /// Constructs triangles from quads between two rings and adds them to a list of triangles
+        /// Forms quads between two parallel pairs of vertices in two adjacent rings. Constructs two triangles from the quad.
         /// </summary>
-        /// <param name="triangles">List of triangles to populate with new rings</param>
-        /// <param name="currentRingOffset">Index in triangles list to start adding first ring</param>
-        /// <param name="nextRingOffset">Index in triangles list to start adding next ring</param>
-        /// <param name="pointsPerRing">How many points each ring has (ensures uniform stitches between rings)</param>
-        /// <param name="dir">Direction triangles are generated in around a ring</param>
+        /// <param name="triangles">List of triangles to be populated.</param>
+        /// <param name="currentRingOffset">Index in triangles list to start current ring at.</param>
+        /// <param name="nextRingOffset">Index in triangles list to start next ring at.</param>
+        /// <param name="pointsPerRing">How many points each ring has (ensures uniform stitches between rings).</param>
+        /// <param name="dir">Direction triangles are generated in around a ring.</param>
         protected void StitchRings(List<int> triangles, int currentRingOffset, int nextRingOffset, int pointsPerRing, StitchDirection dir)
         {
-            for (int p = 0; p < pointsPerRing; p++)
+            for (int pCurrent = 0; pCurrent < pointsPerRing; pCurrent++)
             {
-                int pNext = (p + 1) % pointsPerRing;
+                int pNext = (pCurrent + 1) % pointsPerRing; // If pCurrent is last point in ring, connect it to the first point in ring to complete the loop
 
-                int v0 = currentRingOffset + p;
-                int v1 = currentRingOffset + pNext;
-                int v2 = nextRingOffset + p;
-                int v3 = nextRingOffset + pNext;
+                int v0 = currentRingOffset + pCurrent; // Bottom-left (BL) point
+                int v1 = currentRingOffset + pNext; // Top-left
+                int v2 = nextRingOffset + pCurrent; // Bottom-right
+                int v3 = nextRingOffset + pNext; // Top-right
 
                 if (dir == StitchDirection.Clockwise)
                 {

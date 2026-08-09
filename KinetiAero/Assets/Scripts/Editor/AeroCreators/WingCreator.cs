@@ -186,12 +186,12 @@ namespace Assets.Scripts.Editor.AeroCreators {
                     var (ring, norms) = GenerateRingFromPose(
                         originalMasterGeo,
                         masterRibs[i].pose,
-                        masterRibs[i].localSegmentPosition, // Keeps the smooth continuous progress variable
+                        masterRibs[i].localSegmentPosition,
                         targetUpper,
                         targetLower
                     );
 
-                    // Localize into the current segment's coordinate tracking system
+                    // Convert world position ring points to be local to wing segment game object
                     for (int p = 0; p < ring.Length; p++)
                     {
                         ring[p] = segmentGO.transform.InverseTransformPoint(ring[p]);
@@ -202,23 +202,21 @@ namespace Assets.Scripts.Editor.AeroCreators {
                     localNormals.Add(norms);
                 }
 
-                // Determine if this structural block boundary needs outer caps
-                int currentMasterGeoIdx = masterRibs[ribIndexPointer].globalRibIndex;
-                bool masterWantsCaps = data.geometryData[currentMasterGeoIdx].closeEdges;
+                // Determine if wing segment needs a cap
+                int masterGeoIdx = masterRibs[ribIndexPointer].globalRibIndex;
+                bool capEdge = data.geometryData[masterGeoIdx].closeEdges;
 
-                bool shouldCloseStart = masterWantsCaps && (s == 0);
-                bool shouldCloseEnd = masterWantsCaps && (s == currentDefinition.Length - 1);
+                // Decide which side of wing segment needs cap
+                bool shouldCloseStart = capEdge && (s == 0);
+                bool shouldCloseEnd = capEdge && (s == currentDefinition.Length - 1);
 
-                // 4. Construct the clean localized sub-mesh segment
+                // Create full wing segment mesh (connecting all the ribs together yoiy)
                 Mesh segmentMesh = BuildMeshFromRings(localRings, localNormals, shouldCloseStart, shouldCloseEnd);
                 segmentMesh.name = $"{meshName}_Mesh_{s}";
 
                 segmentGO.AddAeroMesh(segmentMesh);
 
-                // --- THE PHYSICS ENGINE LINK ---
-                // Your simulation node still gets its isolated 1:1 data passport properties!
-                // var physicsComponent = segmentGO.AddComponent<AirfoilPhysicsNode>();
-                // physicsComponent.Initialize(def.physics, def.geometry);
+                // TODO: add physics stuff later using def.physics
 
                 lastParent = segmentGO.transform;
                 ribIndexPointer = endRibIndex;
@@ -823,7 +821,7 @@ namespace Assets.Scripts.Editor.AeroCreators {
 
                 for (int i = 0; i < steps; i++)
                 {
-                    float t = i / (float)steps;
+                    float t = i / (float)steps; // TODO: Evaluate effects of using non-linear spacing on fidelity of final 3D model
                     Vector3 ribPos;
                     float ribTwist, ribDihedral;
 
@@ -878,25 +876,40 @@ namespace Assets.Scripts.Editor.AeroCreators {
             Vector3[] ring = new Vector3[totalPoints];
             Vector3[] ringNormals = new Vector3[totalPoints];
 
+            // Easy way to make 2d airfoil points account for 3d transformation effects of dihedral and twist
             Matrix4x4 transformationMatrix = Matrix4x4.TRS(pose.position, pose.rotation, Vector3.one);
             float chord = Mathf.Lerp(geo.rootChord, geo.tipChord, segmentT);
             int nextIndex = 0;
 
+            // Airfoil point * chord * transformationMatrix -> ring point
             ProcessSurface(upper, ring, ringNormals, ref nextIndex, transformationMatrix, chord, pose.rotation, false);
             ProcessSurface(lower, ring, ringNormals, ref nextIndex, transformationMatrix, chord, pose.rotation, true);
 
             return (ring, ringNormals);
         }
 
+        /// <summary>
+        /// Adjusts each point in ring array using wing chord and rib transformation matrix.
+        /// </summary>
+        /// <param name="surfaceCoords">Coordinates from airfoil profile.</param>
+        /// <param name="ring">Ring (position) array to be populated.</param>
+        /// <param name="normals">Normals array for the ring to be populated.</param>
+        /// <param name="index">Tracks current progress along complete wing cross-section.</param>
+        /// <param name="matrix">Transformation matrix created using the wing rib.</param>
+        /// <param name="chord">Chord of the wing at current span.</param>
+        /// <param name="rotation">Rib rotation (already in matrix but needed again to find normals).</param>
+        /// <param name="skipFirst">Skips the first point in surface coords if true (to prevent repeating leading edge point).</param>
         private void ProcessSurface(Vector2[] surfaceCoords, Vector3[] ring, Vector3[] normals, ref int index, Matrix4x4 matrix, float chord, Quaternion rotation, bool skipFirst)
         {
             int loopStart = skipFirst ? 1 : 0;
 
             for (int i = loopStart; i < surfaceCoords.Length; i++)
             {
+                // Scale up airfoil point by wing chord
+                // -1f for only x to make sure x=0 is the leading edge of wing
                 Vector3 localPt = new((surfaceCoords[i].x - 1f) * chord, surfaceCoords[i].y * chord, 0f);
-                ring[index] = matrix.MultiplyPoint3x4(localPt);
-                normals[index] = GetNormalFromSurface(i, surfaceCoords, rotation);
+                ring[index] = matrix.MultiplyPoint3x4(localPt); // Make each point account for wing twist and dihedral
+                normals[index] = GetNormalFromSurface(i, surfaceCoords, rotation); // Calculate normals for each point
                 index++;
             }
         }
@@ -929,10 +942,11 @@ namespace Assets.Scripts.Editor.AeroCreators {
             int next = Mathf.Min(index + 1, surface.Length - 1);
             int prev = Mathf.Max(index - 1, 0);
 
-            // Get the 2D tangent on the airfoil plane
+            // Get the slope between previous and next point as a vector
             Vector2 tangent2D = (surface[next] - surface[prev]).normalized;
-            Vector3 tangent3D = ribRotation * new Vector2(tangent2D.x, tangent2D.y);
+            Vector3 tangent3D = ribRotation * new Vector2(tangent2D.x, tangent2D.y); // Multiply by rib rotation to account for dihedral and twist
 
+            // Line perpendicular to 3D slope line pointing towards the current point (between prev and next) AKA normal
             Vector3 normal = Vector3.Cross(tangent3D, ribRotation * Vector3.forward).normalized;
 
             return normal;
@@ -950,21 +964,17 @@ namespace Assets.Scripts.Editor.AeroCreators {
 
             int pointsPerRing = rings[0].Length;
 
-            // 1. Process Root Cap if explicitly requested
+            // Add root and tip caps if requested
+
             if (closeStart)
-            {
                 AddCapWithNormals(verts, norms, triangles, rings[0], Vector3.left, true);
-            }
 
-            // 2. Process Tip Cap if explicitly requested
             if (closeEnd)
-            {
                 AddCapWithNormals(verts, norms, triangles, rings[^1], Vector3.right, false);
-            }
 
+            // Prevents skin generation from overriding the caps later
             int skinStartOffset = verts.Count;
 
-            // 3. Add all vertex and normal data sets smoothly
             for (int r = 0; r < rings.Count; r++)
             {
                 verts.AddRange(rings[r]);
@@ -973,17 +983,17 @@ namespace Assets.Scripts.Editor.AeroCreators {
 
             if (verts.Count > int.MaxValue)
             {
-                Debug.LogError("Attempting to generate a mesh with too many vertices. Reduce resolution or add more subdivisions.");
+                Debug.LogError("Attempting to generate a mesh with too many vertices! Reduce resolution or add more subdivisions (how did we get here?).");
                 return mesh;
             }
 
             else if (verts.Count > ushort.MaxValue)
             {
-                Debug.LogWarning("Switched to 32 bit vertex index format! Consider reducing resolution or adding more subdivisions.");
+                Debug.LogWarning("Switched to 32 bit vertex index format! Consider reducing resolution or adding more subdivisions for better performance & stability.");
                 mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
             }
 
-            // 4. Stitch the side skin together
+            // Create triangles connecting rings
             for (int r = 0; r < rings.Count - 1; r++)
             {
                 int currentRingOffset = skinStartOffset + (r * pointsPerRing);

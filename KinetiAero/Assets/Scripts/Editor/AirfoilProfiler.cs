@@ -332,25 +332,25 @@ public class AirfoilProfiler : EditorWindow
             float beta = Mathf.PI * i / stepSize;
             float x = 0.5f * (1f - Mathf.Cos(beta));
 
-            float yt = ThicknessDistribution(maxThicknessRatio, x);
-            float yc = MeanCamber(maxCamberRatio, maxCamberLocation, x);
+            float thicknessDistribution = ThicknessDistribution(maxThicknessRatio, x);
+            float meanCamber = MeanCamber(maxCamberRatio, maxCamberLocation, x);
 
-            float dyc_dx = CamberGradient(maxCamberRatio, maxCamberLocation, x);
-            float theta = Mathf.Atan(dyc_dx);
+            float camberGradient = CamberGradient(maxCamberRatio, maxCamberLocation, x);
+            float theta = Mathf.Atan(camberGradient);
 
             float sinTheta = Mathf.Sin(theta);
             float cosTheta = Mathf.Cos(theta);
 
             // Upper surface coords
-            float xu = x - yt * sinTheta;
-            float yu = yc + yt * cosTheta;
+            float xUpper = x - thicknessDistribution * sinTheta;
+            float yUpper = meanCamber + thicknessDistribution * cosTheta;
 
             // Lower surface coords
-            float xl = x + yt * sinTheta;
-            float yl = yc - yt * cosTheta;
+            float xLower = x + thicknessDistribution * sinTheta;
+            float yLower = meanCamber - thicknessDistribution * cosTheta;
 
-            upper[i] = new Vector2(xu, yu);
-            lower[stepSize - i] = new Vector2(xl, yl);
+            upper[i] = new Vector2(xUpper, yUpper);
+            lower[stepSize - i] = new Vector2(xLower, yLower);
         }
 
         return NormalizeAirfoilCoords(upper.ToList(), lower.ToList());

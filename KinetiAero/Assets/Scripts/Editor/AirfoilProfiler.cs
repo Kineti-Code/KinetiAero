@@ -54,7 +54,7 @@ public class AirfoilProfiler : EditorWindow
     [Header("Inputs")]
     private AirfoilProfileType profileType;
     private string nacaDigits = "2412";
-    private int stepSize = 50;
+    private int totalPoints = 50;
     private string datFilePath;
 
     [Header("Outputs")]
@@ -90,9 +90,9 @@ public class AirfoilProfiler : EditorWindow
         if (profileType == AirfoilProfileType.NACA)
         {
             nacaDigits = EditorGUILayout.TextField("NACA 4-Digit", nacaDigits);
-            stepSize = Mathf.Max(EditorGUILayout.IntField("Step Size", stepSize), 1);
+            totalPoints = Mathf.Max(EditorGUILayout.IntField("Total Points", totalPoints), 1);
             if (GUILayout.Button("Parse NACA"))
-                ParseNACAProfile(nacaDigits, stepSize);
+                ParseNACAProfile(nacaDigits, totalPoints);
         }
 
         else
@@ -162,7 +162,7 @@ public class AirfoilProfiler : EditorWindow
 
     #region Parsing
 
-    private void ParseNACAProfile(string code, int stepSize)
+    private void ParseNACAProfile(string code, int totalPoints)
     {
         if (code.Length != 4 || !int.TryParse(code, out _))
         {
@@ -173,7 +173,7 @@ public class AirfoilProfiler : EditorWindow
         float maxCamberRatio = (code[0] - '0') / 100f; // 2 -> 0.02
         float maxCamberLocation = (code[1] - '0') / 10f;  // 4 -> 0.4
         float maxThicknessRatio = int.Parse(code[2..]) / 100f; // 12 -> 0.12
-        var (upper, lower) = GetNacaGeometry(maxCamberRatio, maxCamberLocation, maxThicknessRatio, stepSize);
+        var (upper, lower) = GetNacaGeometry(maxCamberRatio, maxCamberLocation, maxThicknessRatio, totalPoints);
 
         if (DEBUG_AIRFOIL_COORDINATES) DebugCoordinates(upper, lower);
 
@@ -321,15 +321,17 @@ public class AirfoilProfiler : EditorWindow
 
     #region Mathematics
 
-    private (Vector2[] upper, Vector2[] lower) GetNacaGeometry(float maxCamberRatio, float maxCamberLocation, float maxThicknessRatio, int stepSize)
+    private (Vector2[] upper, Vector2[] lower) GetNacaGeometry(float maxCamberRatio, float maxCamberLocation, float maxThicknessRatio, int totalPoints)
     {
-        Vector2[] upper = new Vector2[stepSize + 1];
-        Vector2[] lower = new Vector2[stepSize + 1];
+        int sideSteps = totalPoints / 2;
 
-        for (int i = 0; i <= stepSize; i++)
+        Vector2[] upper = new Vector2[sideSteps + 1];
+        Vector2[] lower = new Vector2[sideSteps + 1];
+
+        for (int i = 0; i <= sideSteps; i++)
         {
             // Using cosine to determine x distributes more steps along airfoil edges for better accuracy
-            float beta = Mathf.PI * i / stepSize;
+            float beta = Mathf.PI * i / sideSteps;
             float x = 0.5f * (1f - Mathf.Cos(beta));
 
             float thicknessDistribution = ThicknessDistribution(maxThicknessRatio, x);
@@ -350,7 +352,7 @@ public class AirfoilProfiler : EditorWindow
             float yLower = meanCamber - thicknessDistribution * cosTheta;
 
             upper[i] = new Vector2(xUpper, yUpper);
-            lower[stepSize - i] = new Vector2(xLower, yLower);
+            lower[sideSteps - i] = new Vector2(xLower, yLower);
         }
 
         return NormalizeAirfoilCoords(upper.ToList(), lower.ToList());

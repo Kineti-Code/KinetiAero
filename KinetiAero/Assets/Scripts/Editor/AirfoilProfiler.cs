@@ -162,6 +162,16 @@ public class AirfoilProfiler : EditorWindow
 
     #region Parsing
 
+    /// <summary>
+    /// Converts NACA code into array of upper and lower airfoil points. Stores in AirfoilData object.
+    /// </summary>
+    /// <remarks>
+    /// NACA code first is parsed as three floats (max camber ratio, max camber location, max thickness ratio).
+    /// Then the floats (0-1) are passed into GetNACAGeometry with totalPoints.
+    /// This returns upper and lower airfoil coords, which are optionally debugged in console and stored in AirfoilData object.
+    /// </remarks>
+    /// <param name="code">4-digit NACA code (ex: 2412).</param>
+    /// <param name="totalPoints">Total number of points to be generated across upper and lower airfoil surface.</param>
     private void ParseNACAProfile(string code, int totalPoints)
     {
         if (code.Length != 4 || !int.TryParse(code, out _))
@@ -173,7 +183,7 @@ public class AirfoilProfiler : EditorWindow
         float maxCamberRatio = (code[0] - '0') / 100f; // 2 -> 0.02
         float maxCamberLocation = (code[1] - '0') / 10f;  // 4 -> 0.4
         float maxThicknessRatio = int.Parse(code[2..]) / 100f; // 12 -> 0.12
-        var (upper, lower) = GetNacaGeometry(maxCamberRatio, maxCamberLocation, maxThicknessRatio, totalPoints);
+        var (upper, lower) = GetNACAGeometry(maxCamberRatio, maxCamberLocation, maxThicknessRatio, totalPoints);
 
         if (DEBUG_AIRFOIL_COORDINATES) DebugCoordinates(upper, lower);
 
@@ -307,7 +317,8 @@ public class AirfoilProfiler : EditorWindow
 
     private void DebugCoordinates(Vector2[] upper, Vector2[] lower)
     {
-        string output = "Upper: \n";
+        string output = $"Total: {upper.Length + lower.Length} points\n";
+        output += "Upper: \n";
         foreach (Vector2 upperCoord in upper)
             output += $"({upperCoord.x}, {upperCoord.y})\n";
         output += "Lower: \n";
@@ -321,21 +332,35 @@ public class AirfoilProfiler : EditorWindow
 
     #region Mathematics
 
-    private (Vector2[] upper, Vector2[] lower) GetNacaGeometry(float maxCamberRatio, float maxCamberLocation, float maxThicknessRatio, int totalPoints)
+    /// <summary>
+    /// 
+    /// </summary>
+    /// <param name="maxCamberRatio"></param>
+    /// <param name="maxCamberLocation"></param>
+    /// <param name="maxThicknessRatio"></param>
+    /// <param name="totalPoints"></param>
+    /// <returns></returns>
+    private (Vector2[] upper, Vector2[] lower) GetNACAGeometry(float maxCamberRatio, float maxCamberLocation, float maxThicknessRatio, int totalPoints)
     {
+        // For-loop iteration variable since loop generates one upper and one lower coordinate for each i value
         int sideSteps = totalPoints / 2;
 
-        Vector2[] upper = new Vector2[sideSteps + 1];
-        Vector2[] lower = new Vector2[sideSteps + 1];
+        // Used inside for loop to prevent index out of bounds errors
+        int sideStepsMinus1 = sideSteps - 1; // Subtracting by one ensures that last point generated will be at trailing edge (i / sideStepsLoop) will be 1 at last i-value
 
-        for (int i = 0; i <= sideSteps; i++)
+        Vector2[] upper = new Vector2[sideSteps];
+        Vector2[] lower = new Vector2[sideSteps];
+
+        for (int i = 0; i < sideSteps; i++)
         {
-            // Using cosine to determine x distributes more steps along airfoil edges for better accuracy
-            float beta = Mathf.PI * i / sideSteps;
+            // Cosine spacing - turns i which increases linearly into x which increases non-linearly
+            // Angle goes between 0 and pi (3.14)
+            float beta = Mathf.PI * i / sideStepsMinus1;
+            // Chord increases slowly near 0 and 1 (property of cosien)
             float x = 0.5f * (1f - Mathf.Cos(beta));
 
-            float thicknessDistribution = ThicknessDistribution(maxThicknessRatio, x);
-            float meanCamber = MeanCamber(maxCamberRatio, maxCamberLocation, x);
+            float thicknessDistribution = AirfoilThickness(maxThicknessRatio, x);
+            float meanCamber = MeanCamberLine(maxCamberRatio, maxCamberLocation, x);
 
             float camberGradient = CamberGradient(maxCamberRatio, maxCamberLocation, x);
             float theta = Mathf.Atan(camberGradient);
@@ -352,19 +377,22 @@ public class AirfoilProfiler : EditorWindow
             float yLower = meanCamber - thicknessDistribution * cosTheta;
 
             upper[i] = new Vector2(xUpper, yUpper);
-            lower[sideSteps - i] = new Vector2(xLower, yLower);
+            lower[sideStepsMinus1 - i] = new Vector2(xLower, yLower);
         }
 
         return NormalizeAirfoilCoords(upper.ToList(), lower.ToList());
     }
 
     /// <summary>
-    /// Calculates thickness distribution for NACA 4-digit profile at any point along airfoil chord.
+    /// Calculates thickness of an airfoil at any point along the chord.
     /// </summary>
+    /// <remarks>
+    /// This is an approximation for NACA 4-digit profiles reported in NACA Report 460 (https://ntrs.nasa.gov/citations/19930091108)
+    /// </remarks>
     /// <param name="maxThicknessRatio">Maximum thickness to chord ratio (last 2 digits of NACA profile).</param>
     /// <param name="x">Distance along chord (0-1).</param>
     /// <returns>Thickness of the wing at given point.</returns>
-    private float ThicknessDistribution(float maxThicknessRatio, float x)
+    private float AirfoilThickness(float maxThicknessRatio, float x)
     {
         const float A = 1.4845f;
         const float B = -0.630f;
@@ -384,11 +412,15 @@ public class AirfoilProfiler : EditorWindow
     /// <summary>
     /// Calculates mean camber of NACA 4-digit profile at any point along airfoil chord.
     /// </summary>
+    /// <remarks>
+    /// Basically this gives the y-position of mean camber line at any x-value. Formula is from NAS   a.
+    /// Normally this formula has x divided by c (chord length) but chord length is normalized to 1 so it is not needed.
+    /// </remarks>
     /// <param name="maxCamberRatio">Maximum camber to thickness ratio (1st digit of NACA profile).</param>
     /// <param name="maxCamberLocation">Location of maximum camber relative to chord (2nd digit of NACA profile).</param>
     /// <param name="x">Distance along chord (0-1).</param>
     /// <returns>Mean camber at given point.</returns>
-    private float MeanCamber(float maxCamberRatio, float maxCamberLocation, float x)
+    private float MeanCamberLine(float maxCamberRatio, float maxCamberLocation, float x)
     {
         if (maxCamberLocation == 0) return 0;
 

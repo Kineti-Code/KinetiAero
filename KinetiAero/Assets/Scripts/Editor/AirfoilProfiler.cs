@@ -280,9 +280,11 @@ public class AirfoilProfiler : EditorWindow
 
     private (Vector2[] upperCoords, Vector2[] lowerCoords) NormalizeAirfoilCoords(List<Vector2> upper, List<Vector2> lower)
     {
+        // Upper should go from trailing edge (x=1) to leading edge (x=0)
         if (upper.Count > 0 && upper[0].x < upper[^1].x)
             upper.Reverse();
 
+        // Lower should go from leading edge (x=0) to trailing edge (x=1)
         if (lower.Count > 0 && lower[0].x > lower[^1].x)
             lower.Reverse();
 
@@ -333,13 +335,13 @@ public class AirfoilProfiler : EditorWindow
     #region Mathematics
 
     /// <summary>
-    /// 
+    /// Generates 2D points that can be plotted to generate an airfoil and returns them. Uses NACA 4-digit profile specific equations.
     /// </summary>
     /// <param name="maxCamberRatio"></param>
     /// <param name="maxCamberLocation"></param>
     /// <param name="maxThicknessRatio"></param>
     /// <param name="totalPoints"></param>
-    /// <returns></returns>
+    /// <returns>Upper and lower arrays of coordinate pairs for specified airfoil.</returns>
     private (Vector2[] upper, Vector2[] lower) GetNACAGeometry(float maxCamberRatio, float maxCamberLocation, float maxThicknessRatio, int totalPoints)
     {
         // For-loop iteration variable since loop generates one upper and one lower coordinate for each i value
@@ -444,7 +446,7 @@ public class AirfoilProfiler : EditorWindow
     {
         if (maxCamberLocation == 0) return 0;
 
-        if (x < maxCamberLocation)
+        if (x <= maxCamberLocation)
             return 2 * maxCamberRatio / (maxCamberLocation * maxCamberLocation) * (maxCamberLocation - x);
         else
             return 2 * maxCamberRatio / Mathf.Pow(1 - maxCamberLocation, 2) * (maxCamberLocation - x);

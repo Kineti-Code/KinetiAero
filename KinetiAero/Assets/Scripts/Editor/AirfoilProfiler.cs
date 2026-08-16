@@ -427,9 +427,11 @@ public class AirfoilProfiler : EditorWindow
         if (maxCamberLocation == 0) return 0;
 
         if (x <= maxCamberLocation)
-            return maxCamberRatio / (maxCamberLocation * maxCamberLocation) * ((2 * maxCamberLocation * x) - (x * x));
+            return maxCamberRatio / (maxCamberLocation * maxCamberLocation) *
+                ((2 * maxCamberLocation * x) - (x * x));
         else
-            return maxCamberRatio / Mathf.Pow(1 - maxCamberLocation, 2) * ((1 - 2 * maxCamberLocation) + (2 * maxCamberLocation * x) - (x * x));
+            return maxCamberRatio / Mathf.Pow(1 - maxCamberLocation, 2) * 
+                ((1 - 2 * maxCamberLocation) + (2 * maxCamberLocation * x) - (x * x));
     }
 
     /// <summary>

@@ -68,7 +68,15 @@ def batch_normalize_parallel(root_directory, target_lufs=-14.0, max_workers=None
 
 # --- Run the Script ---
 if __name__ == "__main__":
-    target_root_folder = r"C:\Users\sreek\Videos\Kineti-Aero\NACA Airfoils\Audio\Voice"
-    
-    # max_workers=2 runs 2 video encodes at a time. Leave as None to maximize all CPU cores.
-    batch_normalize_parallel(target_root_folder, target_lufs=-14.0, max_workers=4)
+
+    settings = {
+        "target": r"C:\Users\sreek\Videos\Kineti-Aero\NACA Airfoils\Audio\Voice\Code\camber-gradient-addition.mp4",
+        "target_lufs": -14.0,
+        "max_workers": 4
+    }
+
+    if os.path.isfile(settings["target"]):
+        normalize_single_file(settings["target"], settings["target_lufs"])
+    else:
+        # max_workers=2 runs 2 video encodes at a time. Leave as None to maximize all CPU cores.
+        batch_normalize_parallel(settings["target"], settings["target_lufs"], settings["max_workers"])

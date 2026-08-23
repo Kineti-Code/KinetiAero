@@ -78,20 +78,44 @@ public struct FuselageCrossSection
 public class AirfoilGeometry
 {
     [Header("Profile")]
+
+    [Tooltip("Defines the basic cross-section of this wing segment.")]
     public AirfoilProfile airfoilProfile;
+
+    [Tooltip("How continuously changing angles & lengths change over the segment span.")]
     public WingInterpolationType interpolation = WingInterpolationType.Linear;
 
     [Header("Positioning")]
-    public float span;
-    public float incidence;
-    public float dihedral;
-    public float sweep;
+
+    [Tooltip("Span (side-to-side length) of this wing segment.")]
+    [Min(0.001f)] public float span;
+
+    [Tooltip("Angle of attack for root of this wing segment. " +
+        "Interpolated with the incidence of next wing segment.")]
+    [Range(-90f, 90f)] public float incidence;
+
+    [Tooltip("How much the wing segment tilts up from the root to the tip. " +
+        "Interpolated from tip angle of previous segment.")]
+    [Range(-90f, 90f)] public float dihedral;
+
+    [Tooltip("Angle between the back of the root and tip of this segment. " +
+        "Interpolated from tip of previous segment.")]
+    [Range(-90f, 90f)] public float sweep;
 
     [Header("Shape")]
+
+    [Tooltip("Whether to cap the edges of this wing segment. " +
+        "Will only cap an edge if does not have a neighbor.")]
     public bool closeEdges = true;
-    public float rootChord;
-    public float tipChord;
-    public float twist;
+
+    [Tooltip("Chord length at the root of this wing segment.")]
+    [Min(0.001f)] public float rootChord;
+
+    [Tooltip("Chord length at the tip of this wing segment.")]
+    [Min(0.001f)] public float tipChord;
+
+    [Tooltip("Change in angle of incidence from root to tip of this wing segment.")]
+    [Range(-90f, 90f)] public float twist;
 
     public float PlanformArea
     {
@@ -128,8 +152,7 @@ public class AirfoilGeometry
             $"[Shape]\n" +
             $"CloseEdges: {closeEdges}\n" +
             $"RootChord: {rootChord:F2}\n" +
-            $"TipChord: {tipChord:F2}\n" +
-            $"Twist: {twist:F2}";
+            $"TipChord: {tipChord:F2}\n";
     }
 }
 

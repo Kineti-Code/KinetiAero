@@ -20,9 +20,9 @@ namespace Assets.Scripts.Data.Aircraft.Geometry
 
             foreach (AirfoilGeometry panel in geometryData)
             {
-                if (spanPosition <= accumulatedSpan + panel.span)
+                if (clampedSpanPosition <= accumulatedSpan + panel.span)
                 {
-                    float localSpanPosition = spanPosition - accumulatedSpan;
+                    float localSpanPosition = clampedSpanPosition - accumulatedSpan;
                     return Mathf.Lerp(panel.rootChord, panel.tipChord, panel.span > 0f ? localSpanPosition / panel.span : 0f);
                 }
                 accumulatedSpan += panel.span;
@@ -120,6 +120,12 @@ namespace Assets.Scripts.Data.Aircraft.Geometry
 
                 return singleSideArea > 0f ? weightedSweepSum / singleSideArea : 0f;
             }
+        }
+
+        public void OnValidate()
+        {
+            // previous segment tip chord = next segment root chord
+            // previous segment incidence + twist = next segment incidence
         }
     }
 }

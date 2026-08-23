@@ -124,8 +124,30 @@ namespace Assets.Scripts.Data.Aircraft.Geometry
 
         public void OnValidate()
         {
-            // previous segment tip chord = next segment root chord
-            // previous segment incidence + twist = next segment incidence
+            for (int i = 0; i < geometryData.Length; i++)
+            {
+                if (i == geometryData.Length - 1) break;
+
+                AirfoilGeometry currentGeo = geometryData[i];
+                AirfoilGeometry nextGeo = geometryData[i + 1];
+
+                // current segment incidence + twist >= -90 and <= 90
+
+                if (currentGeo.incidence + currentGeo.twist < -90f)
+                {
+                    currentGeo.twist = -90f - currentGeo.incidence;
+                }
+                else if (currentGeo.incidence + currentGeo.twist > 90f)
+                {
+                    currentGeo.twist = 90f - currentGeo.incidence;
+                }
+
+                // previous segment tip chord = next segment root chord
+                nextGeo.rootChord = currentGeo.tipChord;
+
+                // previous segment incidence + twist = next segment incidence
+                nextGeo.incidence = currentGeo.incidence + currentGeo.twist;
+            }
         }
     }
 }

@@ -449,7 +449,7 @@ namespace Assets.Scripts.Editor.AeroCreators {
 
                     // Inherit angles from the structural mid-point or master segment context
                     float subTwist = Mathf.Lerp(startGeo.twist, endGeo.twist, (tStart + tEnd) * 0.5f) / divisions;
-                    float subSweep = Mathf.Lerp(startGeo.sweep, endGeo.sweep, (tStart + tEnd) * 0.5f) / divisions;
+                    float subSweep = Mathf.Lerp(startGeo.sweep, endGeo.sweep, (tStart + tEnd) * 0.5f);
 
                     bool closeEdges = ActiveData.geometryData[clusterIndices[0]].closeEdges && (d == 0);
                     bool closeEnd = ActiveData.geometryData[clusterIndices[^1]].closeEdges && (d == divisions - 1);

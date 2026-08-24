@@ -589,8 +589,8 @@ namespace Assets.Scripts.Editor.AeroCreators {
         {
             GUILayout.Label("Combined Geometry");
 
-            float totalSpan = ActiveData.controlGeometryData.AileronSpan;
-            float totalPlanformArea = ActiveData.controlGeometryData.AileronPlanformArea;
+            float totalSpan = ActiveData.controlGeometryData.AileronSpan(ActiveData.WingSpan);
+            float totalPlanformArea = ActiveData.controlGeometryData.AileronPlanformArea(ActiveData.WingSpan, ActiveData.GetChordAtSpanPosition());
 
             EditorGUILayout.HelpBox($"Span: {totalSpan:F2} m\n" +
                 $"Planform Area: {totalPlanformArea:F2} m²\n", MessageType.Info);

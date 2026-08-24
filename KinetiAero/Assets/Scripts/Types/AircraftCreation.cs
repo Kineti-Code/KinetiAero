@@ -161,61 +161,119 @@ public class WingControlGeometryData
 {
     public AileronGeometryData[] aileronData;
 
-    public float GetRollMomentArm(float fuselageRadius)
+    public float RollMomentArm(float fuselageRadius, float wingSemiSpan, float wingChord)
     {
         float sum = 0;
 
         foreach (AileronGeometryData aileron in aileronData)
-            sum += (aileron.Centroid + fuselageRadius) * aileron.PlanformArea;
+            sum += (aileron.GetCentroid(wingSemiSpan) + fuselageRadius) * aileron.GetPlanformArea(wingSemiSpan, wingChord);
 
-        return sum / AileronPlanformArea;
+        return sum / AileronPlanformArea(wingSemiSpan, wingChord);
     }
 
-    public float AileronSpan
+    public float AileronSpan(float wingSemiSpan)
     {
-        get
-        {
-            float totalSpan = 0f;
+        float totalSpan = 0f;
 
-            foreach (AileronGeometryData aileron in aileronData)
-                totalSpan += aileron.span;
+        foreach (AileronGeometryData aileron in aileronData)
+            totalSpan += aileron.GetSpan(wingSemiSpan);
 
-            return 2f * totalSpan;
-        }
+        return 2f * totalSpan;
     }
 
-    public float AileronPlanformArea
+    public float AileronPlanformArea(float wingSemiSpan, float wingChord)
     {
-        get
-        {
-            float totalArea = 0f;
+        float totalArea = 0f;
 
-            foreach (AileronGeometryData aileron in aileronData)
-                totalArea += aileron.PlanformArea;
+        foreach (AileronGeometryData aileron in aileronData)
+            totalArea += aileron.GetPlanformArea(wingSemiSpan, wingChord);
 
-            return 2f * totalArea;
-        }
+        return 2f * totalArea;
     }
 }
 
 [Serializable]
 public class AileronGeometryData
 {
-    public float startPos;
-    public float span;
-    public float chord;
-
-    public float PlanformArea
+    private enum PositionType
     {
-        get { return AeroMath.PlanformArea(span, chord); }
+        Relative,
+        Absolute
     }
 
-    public float Centroid
+    [Header("Settings")]
+    [SerializeField] private PositionType positioningType;
+
+    [Header("Relative Positioning")]
+    [SerializeField, Range(0f, 1f)] private float inboardPercentage;
+    [SerializeField, Range(0f, 1f)] private float outboardPercentage;
+    [SerializeField, Range(0f, 1f)] private float chordPercentage;
+
+    [Header("Absolute Positioning")]
+    [SerializeField, Min(0f)] private float startPos;
+    [SerializeField, Min(0f)] private float span;
+    [SerializeField, Min(0f)] private float chord;
+
+    /// <summary>
+    /// Calculates spanwise position of the start of this control surface relative to the span.
+    /// </summary>
+    /// <param name="wingSemiSpan">Span of a single wing (meters).</param>
+    /// <returns>Spanwise position of inboard position of this surface (meters) from the wing root.</returns>
+    public float GetStartPos(float wingSemiSpan)
     {
-        get
-        {
-            return startPos + (span * 0.5f);
-        }
+        return positioningType == PositionType.Relative
+            ? inboardPercentage * wingSemiSpan 
+            : startPos;
+    }
+
+    /// <summary>
+    /// Calculates span of this control surface.
+    /// </summary>
+    /// <param name="wingSemiSpan">Span of a single wing (meters).</param>
+    /// <returns>Span of this control surface (meters).</returns>
+    public float GetSpan(float wingSemiSpan)
+    {
+        return positioningType == PositionType.Relative
+            ? outboardPercentage - inboardPercentage * wingSemiSpan 
+            : span;
+    }
+
+    /// <summary>
+    /// Calculates chord length of this control surface.
+    /// </summary>
+    /// <param name="wingChord">Average chord length of the wing at the position of this control surface (meters).</param>
+    /// <returns>Chord length of the control surface (meters).</returns>
+    public float GetChord(float wingChord)
+    {
+        return positioningType == PositionType.Relative 
+            ? chordPercentage * wingChord
+            : chord;
+    }
+
+    /// <summary>
+    /// Calculates planform area of this control surface.
+    /// </summary>
+    /// <param name="wingSemiSpan">Span of a single wing (meters).</param>
+    /// <param name="wingChord">Average wing chord at this control surface (meters).</param>
+    /// <returns>Planform area of the control surface (meters^2).</returns>
+    public float GetPlanformArea(float wingSemiSpan, float wingChord)
+    {
+        return positioningType == PositionType.Relative
+            ? AeroMath.PlanformArea(GetSpan(wingSemiSpan), GetChord(wingChord))
+            : AeroMath.PlanformArea(span, chord);
+    }
+
+    /// <summary>
+    /// Finds center of this control surface in relation to wing span.
+    /// </summary>
+    /// <param name="wingSemiSpan">Span of a single wing (meters).</param>
+    /// <returns>Span position of the center of this control surface (meters).</returns>
+    public float GetCentroid(float wingSemiSpan)
+    {
+        float startPos = GetStartPos(wingSemiSpan);
+        float span = GetSpan(wingSemiSpan);
+
+        return startPos + (span * 0.5f);
     }
 }
 

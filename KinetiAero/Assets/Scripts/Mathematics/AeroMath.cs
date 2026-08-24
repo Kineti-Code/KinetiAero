@@ -213,7 +213,8 @@ namespace Assets.Scripts.Mathematics
         }
 
         /// <summary>
-        /// Calculates the Planform Area of an aerodynamic surface using its span and average aerodynamic chord length.
+        /// Calculates the area of an aerodynamic surface when looking frmo above
+        /// using its span and average aerodynamic chord length.
         /// </summary>
         /// <param name="span">The distance from one tip to the other in meters. Must be greater than zero.</param>
         /// <param name="MAC">The mean aerodynamic chord of the wing in meters. Must be greater than zero.</param>

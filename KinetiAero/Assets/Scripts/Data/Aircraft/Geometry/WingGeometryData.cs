@@ -1,4 +1,5 @@
 using Assets.Scripts.Mathematics;
+using System.Net.NetworkInformation;
 using UnityEngine;
 
 namespace Assets.Scripts.Data.Aircraft.Geometry
@@ -12,10 +13,14 @@ namespace Assets.Scripts.Data.Aircraft.Geometry
         public AirfoilGeometry[] geometryData;
         public WingControlGeometryData controlGeometryData;
 
-        public float GetChordAtSpanPosition(float spanPosition)
+        // TODO: Document stuff here
+        #region Main Wing
+
+        // TODO: rename to semispan position
+        public float GetChordAtSpanPosition(float semiSpanPosition)
         {
             float totalSemiSpan = WingSpan * 0.5f;
-            float clampedSpanPosition = Mathf.Clamp(spanPosition, 0f, totalSemiSpan);
+            float clampedSpanPosition = Mathf.Clamp(semiSpanPosition, 0f, totalSemiSpan);
             float accumulatedSpan = 0f;
 
             foreach (AirfoilGeometry panel in geometryData)
@@ -122,6 +127,121 @@ namespace Assets.Scripts.Data.Aircraft.Geometry
             }
         }
 
+        #endregion
+
+        public float RollMomentArm(float fuselageRadius)
+        {
+            float sum = 0;
+
+            foreach (AileronGeometryData aileron in controlGeometryData.aileronData)
+            {
+                float aileronCentroid = AileronCentroid(aileron);
+                float aileronPlanformArea = AileronPlanformArea(aileron);
+
+                sum += (aileronCentroid + fuselageRadius) * aileronPlanformArea;
+            }
+                
+            return sum / AileronsPlanformArea;
+        }
+
+        public float WingChordAtAileron(AileronGeometryData aileron)
+        {
+            if (!controlGeometryData.HasAileron(aileron)) return 0f;
+
+            float aileronCentroid = aileron.Centroid(WingSpan / 2f);
+            return GetChordAtSpanPosition(aileronCentroid);
+        }
+
+        public float AileronStartPos(AileronGeometryData aileron)
+        {
+            if (!controlGeometryData.HasAileron(aileron)) return 0f;
+
+            return aileron.StartPos(WingSpan / 2f);
+        }
+
+        public float AileronCentroid(AileronGeometryData aileron)
+        {
+            if (!controlGeometryData.HasAileron(aileron)) return 0f;
+
+            return aileron.Centroid(WingSpan / 2f);
+        }
+        
+        public float AileronSpan(AileronGeometryData aileron)
+        {
+            if (!controlGeometryData.HasAileron(aileron)) return 0f;
+
+            return aileron.Span(WingSpan / 2f);
+        }
+
+        public float AileronChord(AileronGeometryData aileron)
+        {
+            if (!controlGeometryData.HasAileron(aileron)) return 0f;
+
+            return aileron.Chord(WingChordAtAileron(aileron));
+        }
+
+        public float AileronPlanformArea(AileronGeometryData aileron)
+        {
+            if (!controlGeometryData.HasAileron(aileron)) return 0f;
+
+            return aileron.PlanformArea(WingSpan / 2f, WingChordAtAileron(aileron));
+        }
+
+        public float AileronsSpan
+        {
+            get
+            {
+                float totalSpan = 0f;
+
+                foreach (AileronGeometryData aileron in controlGeometryData.aileronData)
+                    totalSpan += aileron.Span(WingSpan / 2f);
+
+                return totalSpan;
+            }
+        }
+
+        public float AileronsPlanformArea
+        {
+            get
+            {
+                float planformArea = 0f;
+
+                foreach (AileronGeometryData aileron in controlGeometryData.aileronData)
+                    planformArea += aileron.PlanformArea(WingSpan / 2f, WingChordAtAileron(aileron));
+
+                return planformArea;
+            }
+        }
+
+        public float AileronControlEffectivenessDerivative
+        {
+            get
+            {
+                float liftCurveSlope = AeroMath.LiftSlope(AspectRatio, AngleUnit.Radians);
+                float normalizationFactor = (2f * liftCurveSlope) / (PlanformArea * WingSpan);
+
+                float controlEffectivenessMoment = 0f;
+
+                foreach (AileronGeometryData aileron in controlGeometryData.aileronData)
+                {
+                    float aileronCentroid = aileron.Centroid(WingSpan / 2f);
+                    float wingChordAtAileron = GetChordAtSpanPosition(aileronCentroid);
+                    float aileronChord = aileron.Chord(wingChordAtAileron);
+                    float aileronPlanformArea = aileron.PlanformArea(WingSpan, wingChordAtAileron);
+
+                    float localWingChord = GetChordAtSpanPosition(aileronCentroid);
+                    if (localWingChord <= 0f) continue;
+
+                    float chordRatio = aileronChord / localWingChord;
+                    float aileronEffectivenessFactor = Mathf.Min(1.2f * Mathf.Sqrt(chordRatio), 0.6f);
+
+                    controlEffectivenessMoment += aileronEffectivenessFactor * aileronCentroid * aileronPlanformArea;
+                }
+
+                return 2f * normalizationFactor * controlEffectivenessMoment;
+            }
+        }
+
         public void OnValidate()
         {
             for (int i = 0; i < geometryData.Length; i++)
@@ -134,13 +254,9 @@ namespace Assets.Scripts.Data.Aircraft.Geometry
                 // current segment incidence + twist >= -90 and <= 90
 
                 if (currentGeo.incidence + currentGeo.twist < -90f)
-                {
                     currentGeo.twist = -90f - currentGeo.incidence;
-                }
                 else if (currentGeo.incidence + currentGeo.twist > 90f)
-                {
                     currentGeo.twist = 90f - currentGeo.incidence;
-                }
 
                 // previous segment tip chord = next segment root chord
                 nextGeo.rootChord = currentGeo.tipChord;

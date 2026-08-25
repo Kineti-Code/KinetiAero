@@ -396,32 +396,6 @@ namespace Assets.Scripts.Mathematics
             return maxLiftCoeffient * (0.5f + maxThicknessRatio);
         }
 
-        // TODO: document ts
-        public static float AileronControlEffectivenessDerivative(WingGeometryData wing)
-        {
-            float wingAspectRatio = wing.AspectRatio;
-            float wingPlanformArea = wing.PlanformArea;
-            float wingSpan = wing.WingSpan;
-
-            float liftCurveSlope = LiftSlope(wingAspectRatio, AngleUnit.Radians);
-            float normalizationFactor = (2f * liftCurveSlope) / (wingPlanformArea * wingSpan);
-
-            float controlEffectivenessMoment = 0f;
-
-            foreach (AileronGeometryData aileron in wing.controlGeometryData.aileronData)
-            {
-                float localWingChord = wing.GetChordAtSpanPosition(aileron.Centroid);
-                if (localWingChord <= 0f) continue;
-
-                float chordRatio = aileron.chord / localWingChord;
-                float aileronEffectivenessFactor = Mathf.Min(1.2f * Mathf.Sqrt(chordRatio), 0.6f);
-
-                controlEffectivenessMoment += aileronEffectivenessFactor * aileron.Centroid * aileron.PlanformArea;
-            }
-
-            return 2f * normalizationFactor * controlEffectivenessMoment;
-        }
-
         #endregion
 
         #region Force Calculations

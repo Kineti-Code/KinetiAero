@@ -2,6 +2,7 @@ using Assets.Scripts.Data.Aircraft.Geometry;
 using Assets.Scripts.Data.Aircraft.Physics;
 using Assets.Scripts.Mathematics;
 using System;
+using System.Linq;
 using UnityEditor.ShaderGraph.Internal;
 using UnityEngine;
 
@@ -161,34 +162,9 @@ public class WingControlGeometryData
 {
     public AileronGeometryData[] aileronData;
 
-    public float RollMomentArm(float fuselageRadius, float wingSemiSpan, float wingChord)
+    public bool HasAileron(AileronGeometryData aileron)
     {
-        float sum = 0;
-
-        foreach (AileronGeometryData aileron in aileronData)
-            sum += (aileron.GetCentroid(wingSemiSpan) + fuselageRadius) * aileron.GetPlanformArea(wingSemiSpan, wingChord);
-
-        return sum / AileronPlanformArea(wingSemiSpan, wingChord);
-    }
-
-    public float AileronSpan(float wingSemiSpan)
-    {
-        float totalSpan = 0f;
-
-        foreach (AileronGeometryData aileron in aileronData)
-            totalSpan += aileron.GetSpan(wingSemiSpan);
-
-        return 2f * totalSpan;
-    }
-
-    public float AileronPlanformArea(float wingSemiSpan, float wingChord)
-    {
-        float totalArea = 0f;
-
-        foreach (AileronGeometryData aileron in aileronData)
-            totalArea += aileron.GetPlanformArea(wingSemiSpan, wingChord);
-
-        return 2f * totalArea;
+        return aileronData.Contains(aileron);
     }
 }
 
@@ -211,15 +187,15 @@ public class AileronGeometryData
 
     [Header("Absolute Positioning")]
     [SerializeField, Min(0f)] private float startPos;
-    [SerializeField, Min(0f)] private float span;
+    [SerializeField, Min(0f)] private float semiSpan;
     [SerializeField, Min(0f)] private float chord;
 
     /// <summary>
-    /// Calculates spanwise position of the start of this control surface relative to the span.
+    /// Calculates spanwise position of the start of this control surface relative to the span (position will be positive).
     /// </summary>
     /// <param name="wingSemiSpan">Span of a single wing (meters).</param>
     /// <returns>Spanwise position of inboard position of this surface (meters) from the wing root.</returns>
-    public float GetStartPos(float wingSemiSpan)
+    public float StartPos(float wingSemiSpan)
     {
         return positioningType == PositionType.Relative
             ? inboardPercentage * wingSemiSpan 
@@ -227,15 +203,17 @@ public class AileronGeometryData
     }
 
     /// <summary>
-    /// Calculates span of this control surface.
+    /// Calculates span of this control surface across both wings.
     /// </summary>
     /// <param name="wingSemiSpan">Span of a single wing (meters).</param>
     /// <returns>Span of this control surface (meters).</returns>
-    public float GetSpan(float wingSemiSpan)
+    public float Span(float wingSemiSpan)
     {
-        return positioningType == PositionType.Relative
+        float semiSpan = positioningType == PositionType.Relative
             ? outboardPercentage - inboardPercentage * wingSemiSpan 
-            : span;
+            : this.semiSpan;
+
+        return semiSpan * 2f;
     }
 
     /// <summary>
@@ -243,7 +221,7 @@ public class AileronGeometryData
     /// </summary>
     /// <param name="wingChord">Average chord length of the wing at the position of this control surface (meters).</param>
     /// <returns>Chord length of the control surface (meters).</returns>
-    public float GetChord(float wingChord)
+    public float Chord(float wingChord)
     {
         return positioningType == PositionType.Relative 
             ? chordPercentage * wingChord
@@ -254,24 +232,25 @@ public class AileronGeometryData
     /// Calculates planform area of this control surface.
     /// </summary>
     /// <param name="wingSemiSpan">Span of a single wing (meters).</param>
-    /// <param name="wingChord">Average wing chord at this control surface (meters).</param>
+    /// <param name="wingChord">Wing chord at centroid of this control surface (meters).</param>
     /// <returns>Planform area of the control surface (meters^2).</returns>
-    public float GetPlanformArea(float wingSemiSpan, float wingChord)
+    public float PlanformArea(float wingSemiSpan, float wingChord)
     {
-        return positioningType == PositionType.Relative
-            ? AeroMath.PlanformArea(GetSpan(wingSemiSpan), GetChord(wingChord))
-            : AeroMath.PlanformArea(span, chord);
+        return AeroMath.PlanformArea(
+            Span(wingSemiSpan),
+            Chord(wingChord)
+        );
     }
 
     /// <summary>
-    /// Finds center of this control surface in relation to wing span.
+    /// Finds center of this control surface in relation to wing span (returns positive value).
     /// </summary>
     /// <param name="wingSemiSpan">Span of a single wing (meters).</param>
     /// <returns>Span position of the center of this control surface (meters).</returns>
-    public float GetCentroid(float wingSemiSpan)
+    public float Centroid(float wingSemiSpan)
     {
-        float startPos = GetStartPos(wingSemiSpan);
-        float span = GetSpan(wingSemiSpan);
+        float startPos = StartPos(wingSemiSpan);
+        float span = Span(wingSemiSpan);
 
         return startPos + (span * 0.5f);
     }

@@ -589,8 +589,8 @@ namespace Assets.Scripts.Editor.AeroCreators {
         {
             GUILayout.Label("Combined Geometry");
 
-            float totalSpan = ActiveData.controlGeometryData.AileronSpan(ActiveData.WingSpan);
-            float totalPlanformArea = ActiveData.controlGeometryData.AileronPlanformArea(ActiveData.WingSpan, ActiveData.GetChordAtSpanPosition());
+            float totalSpan = ActiveData.AileronsSpan;
+            float totalPlanformArea = ActiveData.AileronsPlanformArea;
 
             EditorGUILayout.HelpBox($"Span: {totalSpan:F2} m\n" +
                 $"Planform Area: {totalPlanformArea:F2} m²\n", MessageType.Info);
@@ -599,7 +599,7 @@ namespace Assets.Scripts.Editor.AeroCreators {
 
             float totalSpanPercentage = ActiveData.WingSpan > 0 ? totalSpan / ActiveData.WingSpan * 100f : 0f;
             float totalAreaPercentage = ActiveData.PlanformArea > 0 ? totalPlanformArea / ActiveData.PlanformArea * 100f : 0f;
-            float totalRollMomentArm = ActiveData.controlGeometryData.GetRollMomentArm(estimatedFuselageRadius);
+            float totalRollMomentArm = ActiveData.RollMomentArm(estimatedFuselageRadius);
 
             float weightedChordRatioSum = 0f;
             float singleSideAileronArea = totalPlanformArea * 0.5f;
@@ -608,11 +608,12 @@ namespace Assets.Scripts.Editor.AeroCreators {
             {
                 foreach (AileronGeometryData aileron in ActiveData.controlGeometryData.aileronData)
                 {
-                    float localWingChord = ActiveData.GetChordAtSpanPosition(aileron.Centroid);
+                    float localWingChord = ActiveData.WingChordAtAileron(aileron);
+
                     if (localWingChord > 0f)
                     {
-                        float localChordRatio = aileron.chord / localWingChord;
-                        weightedChordRatioSum += localChordRatio * aileron.PlanformArea;
+                        float localChordRatio = ActiveData.AileronChord(aileron) / localWingChord;
+                        weightedChordRatioSum += localChordRatio * ActiveData.AileronPlanformArea(aileron);
                     }
                 }
             }
@@ -620,13 +621,11 @@ namespace Assets.Scripts.Editor.AeroCreators {
             float averageChordRatioFraction = singleSideAileronArea > 0f ? (weightedChordRatioSum / singleSideAileronArea) : 0f;
             float averageChordRatioPercentage = averageChordRatioFraction * 100f;
 
-            float aileronControlEffectivenessDerivative = AeroMath.AileronControlEffectivenessDerivative(ActiveData);
-
             EditorGUILayout.HelpBox($"Span Coverage: {totalSpanPercentage:F2}%\n" +
                 $"Area Coverage: {totalAreaPercentage:F2}%\n" +
                 $"Roll Moment Arm: {totalRollMomentArm:F2} m\n" +
                 $"Average Chord Ratio: {averageChordRatioPercentage:F2}%\n" +
-                $"Aileron Control Effectiveness Derivative: {aileronControlEffectivenessDerivative:F2}", MessageType.Info);
+                $"Aileron Control Effectiveness Derivative: {ActiveData.AileronControlEffectivenessDerivative:F2}", MessageType.Info);
         }
 
         private void DisplayIndividualAileronInfo(int index)
@@ -635,9 +634,9 @@ namespace Assets.Scripts.Editor.AeroCreators {
 
             GUILayout.Label($"Aileron {index} Geometry");
 
-            float planformArea = aileron.PlanformArea;
-            float aspectRatio = AeroMath.AspectRatio(aileron.span, planformArea);
-            float rollArm = estimatedFuselageRadius + aileron.Centroid;
+            float planformArea = ActiveData.AileronPlanformArea(aileron);
+            float aspectRatio = AeroMath.AspectRatio(ActiveData.AileronSpan(aileron), planformArea);
+            float rollArm = estimatedFuselageRadius + ActiveData.AileronCentroid(aileron);
 
             EditorGUILayout.HelpBox($"Planform Area: {planformArea:F2} m²\n" +
                 $"Aspect Ratio: {aspectRatio:F2}\n" +
@@ -645,12 +644,16 @@ namespace Assets.Scripts.Editor.AeroCreators {
 
             GUILayout.Label($"Aileron {index} Wing Relations");
 
+            float aileronStartPos = ActiveData.AileronStartPos(aileron);
+            float aileronSpan = ActiveData.AileronSpan(aileron);
+            float aileronChord = ActiveData.AileronChord(aileron);
+
             float areaPercentage = planformArea / ActiveData.PlanformArea * 100f;
-            float spanPercentage = aileron.span / ActiveData.WingSpan * 100f;
-            float localStartChordPercentage = aileron.chord / (ActiveData.GetChordAtSpanPosition(aileron.startPos) + aileron.chord) * 100f;
-            float localEndChordPercentage = aileron.chord / (ActiveData.GetChordAtSpanPosition(aileron.startPos + aileron.span) + aileron.chord) * 100f;
-            float startPercentage = aileron.startPos / ActiveData.WingSpan * 100f;
-            float endPercentage = (aileron.startPos + aileron.span) / ActiveData.WingSpan * 100f;
+            float spanPercentage = aileronSpan / ActiveData.WingSpan * 100f;
+            float localStartChordPercentage = aileronChord / (ActiveData.GetChordAtSpanPosition(aileronStartPos) + aileronChord) * 100f;
+            float localEndChordPercentage = aileronChord / (ActiveData.GetChordAtSpanPosition(aileronStartPos + aileronSpan) + aileronChord) * 100f;
+            float startPercentage = aileronStartPos / ActiveData.WingSpan * 100f;
+            float endPercentage = (aileronStartPos + aileronSpan) / ActiveData.WingSpan * 100f;
 
             EditorGUILayout.HelpBox($"Aileron/Wing Area: {areaPercentage:F2}%\n" +
                 $"Aileron/Wing Span: {spanPercentage:F2}%\n" +

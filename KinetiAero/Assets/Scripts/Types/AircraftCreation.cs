@@ -173,8 +173,8 @@ public class AileronGeometryData
 {
     private enum PositionType
     {
-        Relative,
-        Absolute
+        Absolute,
+        Relative
     }
 
     [Header("Settings")]

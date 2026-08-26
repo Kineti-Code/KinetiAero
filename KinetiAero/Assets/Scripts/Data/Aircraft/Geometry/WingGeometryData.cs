@@ -16,8 +16,7 @@ namespace Assets.Scripts.Data.Aircraft.Geometry
         // TODO: Document stuff here
         #region Main Wing
 
-        // TODO: rename to semispan position
-        public float GetChordAtSpanPosition(float semiSpanPosition)
+        public float GetChordAtSemispanPosition(float semiSpanPosition)
         {
             float totalSemiSpan = WingSpan * 0.5f;
             float clampedSpanPosition = Mathf.Clamp(semiSpanPosition, 0f, totalSemiSpan);
@@ -129,6 +128,8 @@ namespace Assets.Scripts.Data.Aircraft.Geometry
 
         #endregion
 
+        #region Aileron
+
         public float RollMomentArm(float fuselageRadius)
         {
             float sum = 0;
@@ -149,7 +150,7 @@ namespace Assets.Scripts.Data.Aircraft.Geometry
             if (!controlGeometryData.HasAileron(aileron)) return 0f;
 
             float aileronCentroid = aileron.Centroid(WingSpan / 2f);
-            return GetChordAtSpanPosition(aileronCentroid);
+            return GetChordAtSemispanPosition(aileronCentroid);
         }
 
         public float AileronStartPos(AileronGeometryData aileron)
@@ -225,11 +226,11 @@ namespace Assets.Scripts.Data.Aircraft.Geometry
                 foreach (AileronGeometryData aileron in controlGeometryData.aileronData)
                 {
                     float aileronCentroid = aileron.Centroid(WingSpan / 2f);
-                    float wingChordAtAileron = GetChordAtSpanPosition(aileronCentroid);
+                    float wingChordAtAileron = GetChordAtSemispanPosition(aileronCentroid);
                     float aileronChord = aileron.Chord(wingChordAtAileron);
                     float aileronPlanformArea = aileron.PlanformArea(WingSpan, wingChordAtAileron);
 
-                    float localWingChord = GetChordAtSpanPosition(aileronCentroid);
+                    float localWingChord = GetChordAtSemispanPosition(aileronCentroid);
                     if (localWingChord <= 0f) continue;
 
                     float chordRatio = aileronChord / localWingChord;
@@ -241,6 +242,8 @@ namespace Assets.Scripts.Data.Aircraft.Geometry
                 return 2f * normalizationFactor * controlEffectivenessMoment;
             }
         }
+
+        #endregion
 
         public void OnValidate()
         {

@@ -28,7 +28,7 @@ namespace Assets.Scripts.Editor.AeroCreators {
         private struct LiftSetting
         {
             public InitializationSetting curveInitializationSetting;
-            public float camberEffectivenessFactor;
+            public float camberEffectivenessFactor; // TODO: move this to physics data object
         }
 
         /// <summary>
@@ -72,7 +72,7 @@ namespace Assets.Scripts.Editor.AeroCreators {
         private bool segmentsCreated;
         private bool subdivisionsInitialized;
 
-        private const bool SHOW_PHYSICS_SETTINGS = false;
+        private readonly bool SHOW_PHYSICS_SETTINGS = true;
 
         [MenuItem("Tools/Aircraft Creator/Wing Creator")]
         private static void ShowWindow() => GetWindow<WingCreator>("Wing Creator");
@@ -363,9 +363,10 @@ namespace Assets.Scripts.Editor.AeroCreators {
                     AeroDefinition node = currentDefinition[i];
                     LiftSetting settings = liftSettings[i];
                     if (settings.curveInitializationSetting == InitializationSetting.Manual) continue;
-                    node.liftCurve = GenerateSegmentedAverageLiftCurve(
-                        node.geometry,
+                    node.liftCurve = GenerateLiftCurve(
+                        node.geometry.airfoilProfile.MaxCamberRatio,
                         settings.camberEffectivenessFactor,
+                        node.geometry.airfoilProfile.MaxThicknessRatio,
                         node.physics.oswaldEfficiency
                     );
                 }
@@ -673,14 +674,10 @@ namespace Assets.Scripts.Editor.AeroCreators {
         /// <returns>Lift curve using weighted averages for each geometry section of the wing.</returns>
         private AnimationCurve GenerateSegmentedAverageLiftCurve(AirfoilGeometry geometryData, float camberEffectivenessFactor, float oswaldEfficiency)
         {
-            float mac = AeroMath.PlanformArea(geometryData.span, (geometryData.rootChord + geometryData.tipChord) / 2) / geometryData.span;
-
             return GenerateLiftCurve(
                 geometryData.airfoilProfile.MaxCamberRatio,
                 camberEffectivenessFactor,
                 geometryData.airfoilProfile.MaxThicknessRatio,
-                geometryData.span,
-                mac,
                 oswaldEfficiency
             );
         }
@@ -691,11 +688,9 @@ namespace Assets.Scripts.Editor.AeroCreators {
         /// <param name="maxCamberRatio">Maximum camber to chord ratio.</param>
         /// <param name="camberEffectivenessFactor">Camber effectiveness factor (1-1.1).</param>
         /// <param name="maxThicknessRatio">Maximum thickness to chord ratio.</param>
-        /// <param name="segmentSpan">Wing segment span (meters).</param>
-        /// <param name="MAC">Mean aerodynamic chord (meters).</param>
         /// <param name="oswaldEfficiency">Oswald efficiency factor.</param>
         /// <returns>Lift curve for 3D wing segment.</returns>
-        private AnimationCurve GenerateLiftCurve(float maxCamberRatio, float camberEffectivenessFactor, float maxThicknessRatio, float segmentSpan, float MAC, float oswaldEfficiency)
+        private AnimationCurve GenerateLiftCurve(float maxCamberRatio, float camberEffectivenessFactor, float maxThicknessRatio, float oswaldEfficiency)
         {
             int maxCamberRatioWhole = (int)Units.ConvertNumber(maxCamberRatio, NumberType.Whole);
             int maxThicknessRatioWhole = (int)Units.ConvertNumber(maxThicknessRatio, NumberType.Whole);

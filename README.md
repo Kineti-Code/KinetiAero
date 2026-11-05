@@ -2,7 +2,9 @@
 
 This project will become a desktop application users can install and use to design and test aircraft accurately and with a helpful visual interface.
 
-My personal goal with this project is to bridge the gap between my game development experience and my long-standing passion for aerospace engineering. I also hope to see how I grow over the course of this project and how others use this.
+My personal goal with this project is to bridge the gap between my game development experience and my interest in aerospace engineering. I also hope to see how I grow technically and personally over the course of this project and how others use this software.
+
+yayyyy :D
 
 ## SI Units
 
